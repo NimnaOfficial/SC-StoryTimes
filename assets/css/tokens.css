@@ -199,7 +199,16 @@ html.theme-switching *::after {
 html {
   font-size: calc(16px * var(--ui-scale));
   scroll-padding-block-start: calc(var(--header-height) + 18px);
+  scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom, 0px));
   color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
 }
 
 html[data-theme="dark"],
@@ -243,10 +252,40 @@ body {
   line-height: var(--line-height-body);
   letter-spacing: var(--letter-spacing-extra);
   word-spacing: var(--word-spacing-extra);
-  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
   text-wrap: pretty;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+/* Windows dark-mode safe native <select> options */
+select,
+select option {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+/* Prevent iOS Safari page zoom on <16px inputs on touch devices */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
 }
 
 img,
@@ -267,10 +306,14 @@ textarea {
 a {
   color: var(--accent);
   text-underline-offset: 3px;
+  text-decoration-thickness: from-font;
+  -webkit-tap-highlight-color: transparent;
 }
 
-a:hover {
-  color: var(--accent-hover);
+@media (hover: hover) {
+  a:hover {
+    color: var(--accent-hover);
+  }
 }
 
 /* Guarantee HTML [hidden] always beats component display rules */
@@ -368,14 +411,31 @@ a:hover {
   white-space: nowrap;
   flex-shrink: 0;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition-property: transform, background-color, box-shadow, border-color;
   transition-duration: 150ms;
   transition-timing-function: ease-out;
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--surface-alt);
-  color: var(--ink);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background: var(--surface-alt);
+    color: var(--ink);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    color: var(--accent-ink);
+  }
+
+  .btn-comic-gold:hover:not(:disabled) {
+    filter: brightness(0.96);
+    color: var(--comic-gold-ink);
+  }
+
+  .btn-subtle:hover:not(:disabled) {
+    border-color: var(--border-ink);
+  }
 }
 
 .btn:not(:disabled):active {
@@ -389,11 +449,6 @@ a:hover {
   box-shadow: var(--comic-shadow-sm);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  color: var(--accent-ink);
-}
-
 .btn-comic-gold {
   background: var(--comic-gold);
   color: var(--comic-gold-ink);
@@ -401,18 +456,9 @@ a:hover {
   box-shadow: var(--comic-shadow-sm);
 }
 
-.btn-comic-gold:hover:not(:disabled) {
-  filter: brightness(0.96);
-  color: var(--comic-gold-ink);
-}
-
 .btn-subtle {
   border-color: var(--border-subtle);
   background: var(--surface);
-}
-
-.btn-subtle:hover:not(:disabled) {
-  border-color: var(--border-ink);
 }
 
 .btn-icon {
@@ -479,8 +525,8 @@ kbd {
    ========================================================================== */
 .net-toast {
   position: fixed;
-  bottom: 18px;
-  inset-inline-end: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  inset-inline-end: max(18px, env(safe-area-inset-right, 0px));
   z-index: 1500;
   max-width: min(410px, calc(100% - 28px));
   display: flex;

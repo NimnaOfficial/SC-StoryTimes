@@ -677,12 +677,20 @@ shortcutsBtn.addEventListener("click", () => {
 });
 closeShortcutsBtn.addEventListener("click", () => shortcutsDialog.close());
 shortcutsDialog.addEventListener("close", () => shortcutsTrigger?.focus());
-shortcutsDialog.addEventListener("click", (e) => {
-  const rect = shortcutsDialog.getBoundingClientRect();
-  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
-    shortcutsDialog.close();
-  }
-});
+if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+  const isOutsideShortcuts = (e) => {
+    const rect = shortcutsDialog.getBoundingClientRect();
+    return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+  };
+  let pressedOutsideShortcuts = false;
+  shortcutsDialog.addEventListener("pointerdown", (e) => {
+    pressedOutsideShortcuts = isOutsideShortcuts(e);
+  });
+  shortcutsDialog.addEventListener("pointerup", (e) => {
+    if (pressedOutsideShortcuts && isOutsideShortcuts(e)) shortcutsDialog.close();
+    pressedOutsideShortcuts = false;
+  });
+}
 
 // ============================================================================
 // Flexible, Flicker-Free Double-Buffered PDF.js Engine
@@ -707,10 +715,11 @@ async function extractPdfPageText(pageNum) {
 
 function computeScale(page) {
   const unscaled = page.getViewport({ scale: 1, rotation: state.rotation });
-  const padX = window.innerWidth <= 600 ? 20 : 44;
-  const padY = window.innerWidth <= 600 ? 116 : 132;
+  const isCompactHeight = window.innerHeight <= 460;
+  const padX = window.innerWidth <= 600 ? 18 : 40;
+  const padY = isCompactHeight ? 74 : window.innerWidth <= 600 ? 108 : 124;
   const availW = Math.max(240, pdfStage.clientWidth - padX);
-  const availH = Math.max(280, pdfStage.clientHeight - padY);
+  const availH = Math.max(220, pdfStage.clientHeight - padY);
 
   if (state.fitMode === "page") {
     const wLimit = state.layoutMode === "spread" ? (availW - 20) / 2 : availW;
@@ -861,7 +870,7 @@ async function buildPagesLayout({ scrollToCurrent = false, preserveSlots = false
   state.renderedPages.clear();
 
   pagesContainer.setAttribute("data-layout", state.layoutMode);
-  pagesContainer.innerHTML = "";
+  pagesContainer.replaceChildren();
 
   const firstPage = await state.pdfDoc.getPage(1);
   const baseScale = computeScale(firstPage);
@@ -1608,7 +1617,7 @@ let thumbsRenderedForDoc = null;
 async function renderThumbnails() {
   if (!state.pdfDoc || thumbsRenderedForDoc === state.pdfDoc) return;
   thumbsRenderedForDoc = state.pdfDoc;
-  panelThumbs.innerHTML = "";
+  panelThumbs.replaceChildren();
 
   for (let num = 1; num <= state.totalPages; num += 1) {
     const btn = document.createElement("button");
@@ -1642,8 +1651,7 @@ async function renderThumbnails() {
       await page.render({ canvasContext: ctx, viewport: thumbVp }).promise;
       const slot = panelThumbs.querySelector(`[data-thumb-slot="${num}"]`);
       if (slot) {
-        slot.innerHTML = "";
-        slot.appendChild(canvas);
+        slot.replaceChildren(canvas);
       }
     } catch {}
   }

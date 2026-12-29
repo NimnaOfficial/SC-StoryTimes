@@ -525,7 +525,7 @@ async function init() {
         </div>
       </div>
     `;
-    storyGrid.innerHTML = "";
+    storyGrid.replaceChildren();
   }
 }
 

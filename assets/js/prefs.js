@@ -40,6 +40,13 @@ export function loadPrefs() {
   }
 }
 
+const THEME_META_COLORS = {
+  light: "#faf7f0",
+  dark: "#0b101b",
+  sepia: "#f4ead9",
+  "high-contrast": "#000000",
+};
+
 export function applyPrefs(prefs, { suppressTransitions = false } = {}) {
   const root = document.documentElement;
   if (suppressTransitions) {
@@ -50,8 +57,12 @@ export function applyPrefs(prefs, { suppressTransitions = false } = {}) {
   root.setAttribute("data-text-scale", String(prefs.textScale));
   root.setAttribute("data-reduce-motion", prefs.reduceMotion ? "true" : "false");
 
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute("content", THEME_META_COLORS[prefs.theme] || "#faf7f0");
+  }
+
   if (suppressTransitions) {
-    // Force style flush then re-enable transitions on next frame (better-motion)
     void root.offsetHeight;
     window.requestAnimationFrame(() => root.classList.remove("theme-switching"));
   }
@@ -192,17 +203,21 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
   closeBtn?.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => triggerEl?.focus?.());
 
-  dialog.addEventListener("click", (e) => {
-    const rect = dialog.getBoundingClientRect();
-    if (
-      e.clientX < rect.left ||
-      e.clientX > rect.right ||
-      e.clientY < rect.top ||
-      e.clientY > rect.bottom
-    ) {
-      dialog.close();
-    }
-  });
+  // Progressive enhancement fallback for Safari where <dialog closedby="any"> is not yet native
+  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+    const isOutside = (e) => {
+      const rect = dialog.getBoundingClientRect();
+      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener("pointerdown", (e) => {
+      pressedOutside = isOutside(e);
+    });
+    dialog.addEventListener("pointerup", (e) => {
+      if (pressedOutside && isOutside(e)) dialog.close();
+      pressedOutside = false;
+    });
+  }
 
   dialog.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-pref-key]");

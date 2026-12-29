@@ -19,7 +19,14 @@
       content="https://nimnaofficial.github.io/SC-StoryTimes/stories/from-messy-receipts-to-smart-decisions/cover.jpg"
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <meta name="theme-color" content="#1d4ed8" />
+    <meta name="theme-color" content="#faf7f0" />
+    <link
+      rel="preload"
+      as="image"
+      href="stories/from-messy-receipts-to-smart-decisions/cover.webp"
+      type="image/webp"
+      fetchpriority="high"
+    />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -59,23 +66,26 @@
 
     <header class="site-header">
       <div class="header-inner">
-        <a class="brand-link" href="./">
+        <a class="brand-link" href="./" translate="no">
           <span class="brand-mark" aria-hidden="true">SC</span>
           <span>SC-StoryTimes</span>
         </a>
+
+        <div class="header-actions">
+          <button type="button" id="quick-theme-btn" class="btn btn-subtle btn-sm">
+            <span aria-hidden="true">&#9680;</span>
+            <span data-theme-label>Light</span>
+          </button>
+          <button type="button" id="open-a11y-btn" class="btn btn-subtle btn-sm" aria-label="Display and accessibility settings">
+            <span aria-hidden="true">&#9881;</span>
+            <span>A11y</span>
+          </button>
+        </div>
 
         <nav class="header-nav" aria-label="Primary">
           <a class="nav-link" href="#issues" aria-current="page">Issues</a>
           <a class="nav-link" href="reader.html">PDF Studio</a>
           <a class="nav-link" href="#feedback">Feedback</a>
-          <button type="button" id="quick-theme-btn" class="btn btn-subtle btn-sm">
-            <span aria-hidden="true">&#9680;</span>
-            <span data-theme-label>Light</span>
-          </button>
-          <button type="button" id="open-a11y-btn" class="btn btn-subtle btn-sm">
-            <span aria-hidden="true">&#9881;</span>
-            <span>Accessibility</span>
-          </button>
         </nav>
       </div>
     </header>
@@ -85,11 +95,11 @@
 
       <!-- Comic Hero Spread (Featured Latest Issue) -->
       <section aria-labelledby="featured-heading" id="featured-container">
-        <div class="empty-state">Loading latest issue...</div>
+        <div class="hero-skeleton">Loading latest issue&hellip;</div>
       </section>
 
       <!-- Meet the Cast (Real Cropped Artwork from Issue #1) -->
-      <section aria-labelledby="cast-heading" id="cast-section" hidden>
+      <section aria-labelledby="cast-heading" id="cast-section">
         <div class="section-head">
           <div>
             <h2 id="cast-heading">Inside the story world</h2>
@@ -282,6 +292,7 @@
                     type="email"
                     inputmode="email"
                     autocomplete="email"
+                    spellcheck="false"
                     class="field-input"
                     placeholder="you@example.com"
                     aria-describedby="fb-email-error"
@@ -364,7 +375,7 @@
     </footer>
 
     <!-- Shared Accessibility & Display Dialog -->
-    <dialog id="a11y-dialog" class="a11y-dialog" aria-labelledby="a11y-dialog-title">
+    <dialog id="a11y-dialog" class="a11y-dialog" closedby="any" aria-labelledby="a11y-dialog-title">
       <div class="dialog-header">
         <h2 id="a11y-dialog-title">Display &amp; Accessibility</h2>
         <button type="button" id="close-a11y-btn" class="btn btn-subtle btn-icon" aria-label="Close accessibility settings">
