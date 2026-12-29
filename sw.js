@@ -4,8 +4,8 @@
    seamlessly even if the internet suddenly disconnects.
    ========================================================================== */
 
-const CACHE_VERSION = "sc-storytimes-v4";
-const RUNTIME_CACHE = "sc-storytimes-runtime-v4";
+const CACHE_VERSION = "sc-storytimes-v5";
+const RUNTIME_CACHE = "sc-storytimes-runtime-v5";
 
 const CORE_ASSETS = [
   "./",
