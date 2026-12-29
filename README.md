@@ -1,1 +1,2 @@
-# From_Messy_Receipts_to_Smart_Decisions-Story
+[Read the PDF: From Messy Receipts to Smart Decisions](https://github.io)
+
