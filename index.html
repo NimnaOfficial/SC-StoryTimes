@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SC-StoryTimes — Visual Computer Science Stories</title>
+    <meta
+      name="description"
+      content="Weekly visual Computer Science stories with a built-in accessible PDF reader, screen-reader transcripts, read-aloud audio, and visual comfort filters."
+    />
+    <meta property="og:title" content="SC-StoryTimes — Visual Computer Science Stories" />
+    <meta
+      property="og:description"
+      content="Illustrated Computer Science stories with an accessible PDF reader, synced page transcripts, and exam study notes."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://nimnaofficial.github.io/SC-StoryTimes/stories/from-messy-receipts-to-smart-decisions/cover.jpg"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231d4ed8' stroke='%230f172a' stroke-width='4'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='28' fill='%23ffffff'%3ESC%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("sc_storytimes_prefs_v1");
+          var p = raw ? JSON.parse(raw) : null;
+          var theme =
+            (p && p.theme) ||
+            (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+          if (p && p.font) document.documentElement.setAttribute("data-font", p.font);
+          if (p && p.textScale) document.documentElement.setAttribute("data-text-scale", String(p.textScale));
+          if (p && p.reduceMotion) document.documentElement.setAttribute("data-reduce-motion", "true");
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/css/tokens.css" />
+    <link rel="stylesheet" href="assets/css/main.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand-link" href="./">
+          <span class="brand-mark" aria-hidden="true">SC</span>
+          <span>SC-StoryTimes</span>
+        </a>
+
+        <nav class="header-nav" aria-label="Primary">
+          <a class="nav-link" href="./" aria-current="page">Library</a>
+          <a class="nav-link" href="reader.html">PDF Reader</a>
+          <button type="button" id="quick-theme-btn" class="btn btn-subtle">
+            <span aria-hidden="true">&#9680;</span>
+            <span data-theme-label>Light</span>
+          </button>
+          <button type="button" id="open-a11y-btn" class="btn btn-subtle">
+            <span aria-hidden="true">&#9881;</span>
+            <span>Accessibility</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="page-main" tabindex="-1">
+      <h1 class="sr-only">SC-StoryTimes Computer Science Visual Story Library</h1>
+
+      <!-- Featured Latest Issue -->
+      <section aria-labelledby="featured-heading" id="featured-container">
+        <div class="empty-state">Loading stories...</div>
+      </section>
+
+      <!-- Custom Accessible PDF Studio Callout -->
+      <section class="studio-strip" aria-labelledby="studio-heading">
+        <div>
+          <h2 id="studio-heading">Built with a custom accessible PDF reader</h2>
+          <p>
+            Every story opens inside our distraction-free PDF viewer with continuous Webtoon or single-page
+            reading, synced page-by-page transcripts, read-aloud narration, color-comfort filters, dyslexia-friendly
+            type, and full keyboard controls. You can also open any local PDF to preview it before publishing.
+          </p>
+        </div>
+        <a class="btn btn-primary" href="reader.html?mode=local">Open local PDF</a>
+      </section>
+
+      <!-- All Stories Shelf -->
+      <section class="shelf-section" aria-labelledby="shelf-heading">
+        <div class="shelf-header">
+          <div>
+            <h2 id="shelf-heading">All issues</h2>
+            <p class="shelf-count" id="shelf-count">Showing stories</p>
+          </div>
+
+          <div class="search-controls">
+            <div class="search-field">
+              <label for="story-search" class="sr-only">Search stories by title or CS topic</label>
+              <input
+                id="story-search"
+                name="q"
+                type="search"
+                class="search-input"
+                placeholder="Search OLTP, ETL, OLAP..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="tag-filter-row" id="tag-filters" role="group" aria-label="Filter stories by topic"></div>
+
+        <div class="story-grid" id="story-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p style="margin: 0">
+          SC-StoryTimes by Nimna. Weekly illustrated Computer Science stories.
+        </p>
+        <div class="footer-links">
+          <a href="reader.html?mode=local">Preview a local PDF</a>
+          <a href="https://github.com/NimnaOfficial/SC-StoryTimes" target="_blank" rel="noopener noreferrer">
+            GitHub Repository
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Shared Accessibility & Display Preferences Dialog -->
+    <dialog id="a11y-dialog" class="a11y-dialog" aria-labelledby="a11y-dialog-title">
+      <div class="dialog-header">
+        <h2 id="a11y-dialog-title">Display &amp; Accessibility</h2>
+        <button type="button" id="close-a11y-btn" class="btn btn-subtle btn-icon" aria-label="Close accessibility settings">
+          &#10005;
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <fieldset class="pref-group">
+          <legend>Color theme</legend>
+          <div class="option-grid">
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="light" aria-pressed="false">
+              Paper Light
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="dark" aria-pressed="false">
+              Studio Dark
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="sepia" aria-pressed="false">
+              Warm Sepia
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="high-contrast" aria-pressed="false">
+              High Contrast (AAA)
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset class="pref-group">
+          <legend>Reading typeface</legend>
+          <div class="option-grid option-grid-3">
+            <button type="button" class="choice-btn" data-pref-key="font" data-pref-value="default" aria-pressed="false">
+              Default
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="font" data-pref-value="hyperlegible" aria-pressed="false">
+              Atkinson Hyperlegible
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="font" data-pref-value="dyslexia-friendly" aria-pressed="false">
+              Wide-Spaced
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset class="pref-group">
+          <legend>Interface text size</legend>
+          <div class="option-grid option-grid-3">
+            <button type="button" class="choice-btn" data-pref-key="textScale" data-pref-value="100" aria-pressed="false">
+              100%
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="textScale" data-pref-value="115" aria-pressed="false">
+              115%
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="textScale" data-pref-value="130" aria-pressed="false">
+              130%
+            </button>
+          </div>
+        </fieldset>
+
+        <label class="toggle-row" for="pref-reduce-motion">
+          <span>
+            <strong>Reduce motion</strong><br />
+            <small>Disable smooth scrolling and UI transitions</small>
+          </span>
+          <input id="pref-reduce-motion" type="checkbox" data-pref-key="reduceMotion" />
+        </label>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" id="reset-a11y-btn" class="btn btn-subtle">Reset defaults</button>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('a11y-dialog').close()">
+          Done
+        </button>
+      </div>
+    </dialog>
+
+    <script type="module" src="assets/js/library.js"></script>
+  </body>
+</html>

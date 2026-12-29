@@ -1,0 +1,183 @@
+{
+  "site": {
+    "name": "SC-StoryTimes",
+    "tagline": "Weekly illustrated Computer Science stories with a built-in accessible PDF reader.",
+    "author": "Nimna",
+    "cadence": "New CS story every week"
+  },
+  "stories": [
+    {
+      "slug": "from-messy-receipts-to-smart-decisions",
+      "issue": 1,
+      "title": "From Messy Receipts to Smart Decisions",
+      "subtitle": "Data Warehousing, ETL, Dimensional Modeling & OLAP",
+      "topic": "Data Warehousing",
+      "tags": [
+        "OLTP",
+        "Data Warehouse",
+        "ETL",
+        "Preprocessing",
+        "Star Schema",
+        "SCD",
+        "OLAP"
+      ],
+      "publishedDate": "2026-12-29",
+      "pageCount": 13,
+      "readMinutes": 6,
+      "pdfPath": "stories/from-messy-receipts-to-smart-decisions/story.pdf",
+      "pdfBytes": 6506704,
+      "pdfSizeLabel": "6.2 MB",
+      "archivePdfUrl": "",
+      "coverWebp": "stories/from-messy-receipts-to-smart-decisions/cover.webp",
+      "coverJpg": "stories/from-messy-receipts-to-smart-decisions/cover.jpg",
+      "summary": "When a 5-year sales report freezes MegaMart's checkout registers at 6 PM rush, Nima and Gimi follow a receipt into the Data Warehouse to master S-I-N-T, ETL pipelines, data cleaning, Star vs. Snowflake schemas, SCDs, and the 5 OLAP moves.",
+      "characters": [
+        "Nima (University Student)",
+        "Gimi (AI Guide Robot)",
+        "Dr. Data Audit (Dirty Data Clinic Specialist)"
+      ],
+      "keyTakeaways": [
+        {
+          "term": "OLTP vs. Data Warehouse",
+          "detail": "OLTP handles fast daily CRUD transactions (Read, Add, Change, Delete). A Data Warehouse is a separate, read-only analytical store so heavy reports never freeze operations.",
+          "page": 1
+        },
+        {
+          "term": "S-I-N-T Properties",
+          "detail": "A Data Warehouse is Subject-Oriented, Integrated, Non-Volatile (read-only), and Time-Variant (historical snapshots).",
+          "page": 2
+        },
+        {
+          "term": "SMART KPIs First",
+          "detail": "Design Specific, Measurable, Achievable, Relevant, Time-bound KPIs before building the warehouse so you capture the right source data.",
+          "page": 3
+        },
+        {
+          "term": "ETL & Load Modes",
+          "detail": "Extract from messy sources, Transform (clean, deduplicate, standardize), and Load via Staging into the warehouse using Full Load (initial) or Incremental Load (changes only).",
+          "page": 4
+        },
+        {
+          "term": "Data Warehouse vs. Data Lake & ELT",
+          "detail": "Warehouses enforce Schema-on-Write (ETL); Data Lakes store raw unstructured data with Schema-on-Read (ELT). Apriori mines buying rules using Support and Confidence.",
+          "page": 5
+        },
+        {
+          "term": "Data Cleaning & Binning",
+          "detail": "Handle missing values with same-class mean imputation; smooth random noise with Equal-Frequency or Equal-Width binning using Bin Mean, Bin Median, or Bin Boundaries.",
+          "page": 6
+        },
+        {
+          "term": "Normalization & Reduction",
+          "detail": "Scale large attributes (Min-Max 0 to 1, Z-Score, Decimal Scaling) so big numbers do not bias distance algorithms; use Data Reduction and Discretization to simplify volume.",
+          "page": 7
+        },
+        {
+          "term": "Inmon (Top-Down) vs. Kimball (Bottom-Up)",
+          "detail": "Inmon builds the enterprise Data Warehouse first for consistency; Kimball builds departmental Data Marts first for fast business wins.",
+          "page": 8
+        },
+        {
+          "term": "Star vs. Snowflake & Fact Grain",
+          "detail": "Star Schema uses denormalized dimensions for fast queries; Snowflake normalizes dimensions to save space. Grain defines what one fact row represents; measures are Additive, Semi-Additive, or Non-Additive.",
+          "page": 9
+        },
+        {
+          "term": "Slowly Changing Dimensions (SCDs)",
+          "detail": "Type 0 retains original, Type 1 overwrites, Type 2 adds a new versioned row (preserving history), Type 3 adds a Previous column, Type 4 uses a history table, Type 6 is hybrid.",
+          "page": 10
+        },
+        {
+          "term": "OLAP Engines",
+          "detail": "MOLAP (pre-computed multidimensional cube), ROLAP (relational tables), and HOLAP (hybrid combining both).",
+          "page": 11
+        },
+        {
+          "term": "5 OLAP Operations",
+          "detail": "Slice (1 value on 1 dimension), Dice (filter multiple dimensions), Roll-Up (zoom out to higher summary), Drill-Down (zoom into finer detail), and Pivot (rotate axes).",
+          "page": 12
+        }
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "heading": "MegaMart Checkout Freeze (OLTP vs. Data Warehouse)",
+          "alt": "At MegaMart during the 6 PM rush, a manager orders Register 1 to run a 5-year sales trend. The OLTP register freezes. University student Nima meets Gimi the AI guide robot, who opens a glowing portal into a calm Data Warehouse.",
+          "transcript": "MegaMart Checkout, 6 PM Rush. Manager: 'Run a 5-year sales trend on Register 1 right now!' The registers display OLTP tasks: Read, Add, Change, Delete. Suddenly the screen locks: 'SYSTEM FROZEN!' Nima asks: 'Wait, why did one report freeze the whole store?' Gimi replies: 'Registers are OLTP, built for fast daily tasks, not history! Follow this receipt to our calm Data Warehouse!' Nima steps through the portal: 'Whoa, let's see!'"
+        },
+        {
+          "page": 2,
+          "heading": "The Four Pillars of a Data Warehouse (S-I-N-T)",
+          "alt": "Gimi contrasts busy OLTP checkouts with a calm read-only Data Warehouse, then walks Nima past four golden pillars representing S-I-N-T as Finance, ERP, Sales, HRM, and CRM streams converge.",
+          "transcript": "Gimi explains: 'A Data Warehouse is a central store built for analysis, never daily edits.' Unlike OLTP (Read, Add, Change, Delete), the Data Warehouse is Read-Only. Walking past golden hall pillars, Nima asks: 'So S-I-N-T starts with combining every department by subject?' Pillar S: Subject-Oriented (Sales, HR, Finance). Pillar I: Integrated (ERP, Checkout, CRM). Pillar N: Non-Volatile (Never Deleted, Always Growing). Pillar T: Time-Variant (Year 1 through Year 5). Gimi confirms: 'Yep! Data stays safe as Read-Only snapshots across time.' Memory Trick: S-I-N-T — Subject-Oriented, Integrated, Non-Volatile, Time-Variant. Zero cashier freezes!"
+        },
+        {
+          "page": 3,
+          "heading": "BI Analytics Levels, Architecture Pyramid & SMART KPIs",
+          "alt": "Inside a glowing BI pyramid elevator, Nima and Gimi review Descriptive, Diagnostic, Predictive, and Prescriptive analytics, the Back-End to Front-End BI architecture, and the SMART KPI checklist.",
+          "transcript": "Gimi advises: 'Always design KPIs BEFORE building the Data Warehouse, or you'll miss key data!' Riding a glass elevator, Nima realizes: 'So BI answers past, present, and future questions!' The four analytics levels appear: Descriptive (What happened?), Diagnostic (Why?), Predictive (What next?), and Prescriptive (What should we do?). At the BI pyramid, Gimi explains: 'Back-End collects and stores data (Data Sources, ETL & Data Warehouse). Front-End turns it into visual answers (OLAP & Data Mining, BI Front-End Dashboards, Decisions)!' Finally, check every KPI with the SMART rule: Specific, Measurable, Achievable, Relevant, Time-bound. Nima sums it up: 'Goal first, warehouse second!'"
+        },
+        {
+          "page": 4,
+          "heading": "The ETL Factory & Full vs. Incremental Loading",
+          "alt": "Inside an industrial ETL pipeline, messy receipts from Checkout, CRM, and ERP are Extracted, cleaned in a Transform drum, collected in a Staging Area, and Loaded via Full Load dump trucks or Incremental Load batch and streaming lanes.",
+          "transcript": "Gimi tours the ETL pipeline: 'Step 1: Extract grabs raw data from every messy source!' Pipes pull data from Checkout Register, CRM, and ERP into a Raw Data Stream. Next is Transform: Cleaning, Deduplication, Format Revision, plus Derivation, Joining, Splitting, Summarization, and Encryption. Nima marvels: 'Whoa, it removes duplicates and standardizes every format!' Gimi continues: 'After cleaning in the Staging Area, Load moves it into the warehouse.' At the loading bay, compare Full Load (a dump truck carrying all historical data for the Day One initial load) versus Incremental Load (streaming or batch trucks carrying only new changes)."
+        },
+        {
+          "page": 5,
+          "heading": "Data Warehouse vs. Data Lake, ETL vs. ELT & Apriori",
+          "alt": "Nima inspects orderly Data Warehouse shelves (Schema-on-Write) while Gimi wears a snorkel in a splashing Data Lake pool (Schema-on-Read), followed by an ETL vs ELT diagram and an Apriori data mining scanner linking Laptops to SSDs.",
+          "transcript": "In the Data Warehouse library (Schema-on-Write), Nima notes: 'Neat shelves, strict structure!' Next door at the Data Lake pool (Schema-on-Read), Gimi wears a snorkel and explains: 'Lakes keep raw unstructured data and organize it only when read!' A diagram contrasts ETL (Raw Data -> Extract -> Transform -> Load -> Data Warehouse) with ELT (Raw Data -> Extract -> Load -> Target Warehouse -> Transform). Below, inside a KDD Data Mining chamber scanning shopping baskets, Gimi points to a Laptop and SSD glowing under Support and Confidence gauges: 'Apriori spots hidden buying rules using Support and Confidence!'"
+        },
+        {
+          "page": 6,
+          "heading": "The Dirty Data Clinic: Missing Values & Binning",
+          "alt": "Dr. Data Audit introduces incomplete, noisy, and inconsistent receipt patients, injects Same-Class Mean values for missing data, and sorts noisy numbers into Equal-Frequency and Equal-Width Binning containers.",
+          "transcript": "Dr. Data Audit (Dirty Data Clinic Specialist) welcomes Nima and Gimi: 'Real-world data is dirty, noisy, and inconsistent!' Three receipts lie on clinic beds: Incomplete (Occupation = ?), Noisy (Salary = -10), and Inconsistent (Age 42, Born 1997). Using a Same-Class Mean syringe on a receipt with missing Rs 56,000, Dr. Data Audit explains: 'We fill Missing Values with averages instead of deleting rows!' Next, sorting scattered numbers into buckets: 'To smooth random errors called Noise, group numbers into Binning buckets!' Smooth each bin using Bin Mean, Bin Median, or Bin Boundaries, arranged as either Equal-Frequency (equal count per bin) or Equal-Width (equal range per bin)."
+        },
+        {
+          "page": 7,
+          "heading": "Normalization, Data Reduction & Discretization",
+          "alt": "Dr. Data Audit fires a Normalization Shrink-Ray at giant boulders labeled Rs 150,000 and Rs 56,000 to scale them between 0 and 1, while factory presses demonstrate Data Reduction and Discretization into Young, Middle Age, and Senior.",
+          "transcript": "Dr. Data Audit fires the Normalization Shrink-Ray at giant rock slabs labeled Rs 150,000 and Rs 56,000: 'Huge numbers bias distance algorithms. Time for Normalization!' Nima watches the rocks shrink onto a ruler from 0 to 1 beside Z-Score and Decimal Scaling dials: 'Min-Max shrinks every number cleanly between 0 and 1!' Below, a hydraulic press compresses stacks of paper into a glowing cube while a conveyor stamps labels Young, Middle Age, and Senior: 'Data Reduction shrinks volume. Discretization turns numbers into neat intervals.'"
+        },
+        {
+          "page": 8,
+          "heading": "Data Marts: Inmon (Top-Down) vs. Kimball (Bottom-Up)",
+          "alt": "A holographic city shows a central Data Warehouse tower feeding Purchasing, Sales, and Inventory Data Marts, contrasting Inmon's Top-Down consistency with Kimball's Bottom-Up departmental speed.",
+          "transcript": "Gimi explains above a glowing Data Warehouse skyscraper connected to Purchasing (Dependent), Sales (Independent), and Inventory (Hybrid) buildings: 'Data Marts are smaller, fast stores built for one department.' Looking at two architectural blueprints, Nima asks: 'Wait, Top-Down (Inmon) builds the giant warehouse first, while Bottom-Up (Kimball) starts with marts?' Gimi displays a dashboard: 'Both work! Inmon ensures full enterprise-wide consistency, while Kimball delivers fast early department value.' Nima walks through doors labeled Dimensional Modeling: 'Next stop: how tables connect inside the blueprint.'"
+        },
+        {
+          "page": 9,
+          "heading": "Star vs. Snowflake Schema, Fact Grain & Measures",
+          "alt": "Gimi stands between holographic Star Schema and Snowflake Schema blueprints, while Nima examines Fact Grain with a magnifying glass beside Additive, Semi-Additive, and Non-Additive measure blocks and four Fact Table types.",
+          "transcript": "Gimi compares two holographic blueprints: 'Star Schema is fast and simple (Fact Table directly linked to Customer, Product, Store, Date). Snowflake normalizes dimensions (splitting Product and Date into Category and Sub-category tables) to save space!' Inspecting a receipt with a magnifying glass, Nima realizes: 'So Grain means the exact level of detail in one fact row!' A Fact Table stack shows 3 Measures: Additive (Sales Rs), Semi-Additive (Stock Balance), and Non-Additive (Discount %). Gimi holds up 4 Fact Table cards — Transaction, Periodic Snapshot, Accumulating Snapshot, and Factless (Attendance): 'Pick the Fact Table type that fits how events happen!'"
+        },
+        {
+          "page": 10,
+          "heading": "Dimension Tables, Surrogate Keys & Slowly Changing Dimensions",
+          "alt": "Gimi presents a Dimension Table powered by a Surrogate Key, then walks Nima down a vault hallway showing SCD Type 0, Type 1 Overwrite, Type 2 Active/Expired rows, Type 3 Previous City column, Type 4 history table, and Type 6 Hybrid.",
+          "transcript": "Gimi explains: 'Dimensions give context (Who, What, Where, When) using Surrogate Keys!' (showing Date, Junk, Range/Band, Rapidly Changing dimensions, and City -> District -> Country hierarchies). Looking at a customer map, Nima asks: 'Maya moved from Colombo to Kandy! What happens to her old 2024 receipts?' Walking past vault doors, Gimi explains: 'SCD Type 0 stays locked. SCD Type 1 overwrites Colombo with Kandy. SCD Type 2 adds a new row (Active/Expired) so old sales still credit Colombo!' Down the hall, Type 3 stores a 'Previous City' column, while plaques show Type 4 (Separate history table) and Type 6 (Hybrid). Summary: 'SCDs protect history: Type 1 overwrites, Type 2 adds rows, Type 3 adds columns.'"
+        },
+        {
+          "page": 11,
+          "heading": "OLAP Engines & The Multidimensional Cube",
+          "alt": "Gimi introduces OLAP vs OLTP, displays three engine chambers for MOLAP, ROLAP, and HOLAP, and unveils a glowing 3D OLAP cube across Time, Location, and Product dimensions.",
+          "transcript": "Inside the OLAP command center, Gimi greets Nima: 'Welcome to OLAP, built to explore millions of summaries in seconds!' Three chambers show the 3 Engines: MOLAP (Cube), ROLAP (Relational), and HOLAP (Hybrid). Before a glowing 3D sales cube indexed by Time (Jan, Feb, Mar), Location (Colombo, Gampaha, Kandy), and Product (400ml / 1L), Nima exclaims: 'Whoa! Every cell holds pre-computed sales across Time, Location, and Product!' Nima reaches toward the cube: 'Now let's slice it!'"
+        },
+        {
+          "page": 12,
+          "heading": "The 5 OLAP Moves: Slice, Dice, Roll-Up, Drill-Down, Pivot",
+          "alt": "Five sequential comic panels illustrate Gimi and Nima performing Slice, Dice, Roll-Up, Drill-Down, and Pivot on the glowing multidimensional sales cube.",
+          "transcript": "1. SLICE: Pick 1 value on 1 dimension (Month = January) to get a flat 2D sheet. 2. DICE: Filter multiple dimensions (Jan-Feb x Colombo-Gampaha) to extract a smaller sub-cube. Gimi: 'Isolated!' 3. ROLL-UP: Zoom out to a higher summary (January, February, March combined into Quarter 1). 4. DRILL-DOWN: Zoom back in for finer detail (Quarter 1 expanded back into January, February, March). 5. PIVOT: Rotate the cube axes (Location and Product) to view data from a fresh angle. Nima: 'Five moves, instant answers!' Gimi: 'Data, re-oriented!'"
+        },
+        {
+          "page": 13,
+          "heading": "Exam Summary Roadmap: From Raw Receipt to Smart Decision",
+          "alt": "Back at a smoothly running MegaMart with a +5% SMART KPI display, Nima and Gimi high-five overlooking a bright city beneath a recap roadmap of S-I-N-T, SMART KPIs, ETL, Preprocessing, Star vs Snowflake, SCDs, and 5 OLAP Moves.",
+          "transcript": "Back at MegaMart, cashiers ring up customers smoothly while a screen displays SMART KPI Monthly Sales Growth +5%. Nima smiles: 'Cashiers stay fast on OLTP, while leaders steer with OLAP and KPIs!' Finale Banner: 'FROM RAW RECEIPT TO SMART DECISION: GO SMASH 60+ MARKS!' Recap nodes: S-I-N-T (Subject-Oriented, Integrated, Non-Volatile, Time-Variant), SMART KPIs (Design before DW), ETL (Extract -> Transform -> Load; Full vs. Incremental), Preprocessing (Mean Imputation, Binning, Min-Max 0 to 1), Star vs. Snowflake (Fact Grain & Measures), SCDs (Type 1 Overwrite, Type 2 New Row, Type 3 New Column), and 5 OLAP Moves (Slice, Dice, Roll-Up, Drill-Down, Pivot). Nima and Gimi high-five: 'Clean, structured, and exam-ready! I've got this!'"
+        }
+      ]
+    }
+  ]
+}

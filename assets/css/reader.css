@@ -1,0 +1,596 @@
+/* ==========================================================================
+   SC-StoryTimes — Bespoke Accessible PDF Reader Styles
+   ========================================================================== */
+
+.reader-body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Top Reader Toolbar */
+.reader-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--border-ink);
+  z-index: 60;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.toolbar-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 340px;
+}
+
+.reader-story-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segmented-control {
+  display: inline-flex;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.segmented-control button {
+  min-height: 38px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.segmented-control button + button {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.segmented-control button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.zoom-readout {
+  min-width: 54px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.page-jump-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.page-jump-input {
+  width: 56px;
+  min-height: 38px;
+  padding: 4px 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Main Workspace Shell: Left Thumb Rail | Center PDF Stage | Right A11y/Transcript Panel */
+.reader-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 340px;
+  position: relative;
+}
+
+.reader-workspace[data-left-open="false"][data-right-open="true"] {
+  grid-template-columns: 0px minmax(0, 1fr) 340px;
+}
+
+.reader-workspace[data-left-open="true"][data-right-open="false"] {
+  grid-template-columns: 210px minmax(0, 1fr) 0px;
+}
+
+.reader-workspace[data-left-open="false"][data-right-open="false"] {
+  grid-template-columns: 0px minmax(0, 1fr) 0px;
+}
+
+/* Left Panel: Thumbnails & Bookmarks */
+.reader-sidebar-left {
+  background: var(--surface);
+  border-right: 2px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reader-workspace[data-left-open="false"] .reader-sidebar-left {
+  display: none;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1.5px solid var(--border-subtle);
+  background: var(--surface-alt);
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+
+.panel-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.panel-tab {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel-tab[aria-selected="true"] {
+  background: var(--surface);
+  border-color: var(--border-ink);
+}
+
+.thumb-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.thumb-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  cursor: pointer;
+  text-align: center;
+}
+
+.thumb-btn[aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: var(--comic-shadow-sm);
+}
+
+.thumb-canvas-wrap {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.thumb-canvas-wrap canvas {
+  width: 100%;
+  height: auto;
+}
+
+.thumb-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Center PDF Stage */
+.pdf-stage {
+  position: relative;
+  overflow: auto;
+  background: var(--surface-alt);
+  padding: 24px 18px 80px;
+  outline-offset: -4px;
+}
+
+.pdf-pages-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  margin: 0 auto;
+}
+
+.pdf-pages-container[data-layout="spread"] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.pdf-page-slot {
+  position: relative;
+  background: #ffffff;
+  border: 2px solid var(--border-ink);
+  box-shadow: var(--comic-shadow);
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdf-page-slot canvas {
+  display: block;
+}
+
+.pdf-page-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.84);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.pdf-page-loading {
+  padding: 40px 24px;
+  color: #334155;
+  font-weight: 600;
+}
+
+/* Visual Comfort & Color-Vision Filters applied ONLY to rendered PDF canvases */
+.pdf-stage[data-page-filter="warm"] .pdf-page-slot canvas {
+  filter: sepia(0.24) saturate(0.95) brightness(var(--pdf-brightness, 1)) contrast(var(--pdf-contrast, 1));
+}
+
+.pdf-stage[data-page-filter="invert"] .pdf-page-slot canvas {
+  filter: invert(0.91) hue-rotate(180deg) brightness(var(--pdf-brightness, 1)) contrast(var(--pdf-contrast, 1));
+}
+
+.pdf-stage[data-page-filter="contrast"] .pdf-page-slot canvas {
+  filter: contrast(calc(1.24 * var(--pdf-contrast, 1))) saturate(1.1) brightness(var(--pdf-brightness, 1));
+}
+
+.pdf-stage[data-page-filter="grayscale"] .pdf-page-slot canvas {
+  filter: grayscale(1) brightness(var(--pdf-brightness, 1)) contrast(var(--pdf-contrast, 1));
+}
+
+.pdf-stage[data-page-filter="protanopia"] .pdf-page-slot canvas {
+  filter: url(#cvd-protanopia) brightness(var(--pdf-brightness, 1)) contrast(var(--pdf-contrast, 1));
+}
+
+.pdf-stage[data-page-filter="deuteranopia"] .pdf-page-slot canvas {
+  filter: url(#cvd-deuteranopia) brightness(var(--pdf-brightness, 1)) contrast(var(--pdf-contrast, 1));
+}
+
+.pdf-stage[data-page-filter="tritanopia"] .pdf-page-slot canvas {
+  filter: url(#cvd-tritanopia) brightness(var(--pdf-brightness, 1)) contrast(var(--pdf-contrast, 1));
+}
+
+.pdf-stage[data-page-filter="none"] .pdf-page-slot canvas {
+  filter: brightness(var(--pdf-brightness, 1)) contrast(var(--pdf-contrast, 1));
+}
+
+/* Reading Ruler / Focus Spotlight (ADHD & Low-Vision Aid) */
+.reading-ruler-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  display: none;
+}
+
+.reading-ruler-overlay[data-active="true"] {
+  display: block;
+}
+
+.reading-ruler-top,
+.reading-ruler-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: rgba(15, 23, 42, 0.56);
+}
+
+.reading-ruler-top {
+  top: 0;
+  height: var(--ruler-top, 260px);
+  border-bottom: 2px solid var(--focus-ring);
+}
+
+.reading-ruler-bottom {
+  top: calc(var(--ruler-top, 260px) + var(--ruler-height, 220px));
+  bottom: 0;
+  border-top: 2px solid var(--focus-ring);
+}
+
+/* Right Panel: Synced Transcript, Read-Aloud TTS & Exam Cheat Sheet */
+.reader-sidebar-right {
+  background: var(--surface);
+  border-left: 2px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reader-workspace[data-right-open="false"] .reader-sidebar-right {
+  display: none;
+}
+
+.right-panel-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tts-card {
+  padding: 12px;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tts-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.transcript-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.transcript-page-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.transcript-section-label {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--highlight);
+}
+
+.transcript-text {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: var(--line-height-body);
+}
+
+.takeaway-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.takeaway-item {
+  padding: 12px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
+.takeaway-item h3 {
+  margin: 0 0 6px;
+  font-size: 0.96rem;
+  font-family: var(--font-display);
+}
+
+.takeaway-item p {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+/* Local PDF Dropzone */
+.local-dropzone {
+  max-width: 580px;
+  margin: 48px auto;
+  padding: 36px 28px;
+  text-align: center;
+  background: var(--surface);
+  border: 3px dashed var(--border-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--comic-shadow);
+}
+
+.local-dropzone[data-dragover="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.local-dropzone h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+}
+
+.local-dropzone p {
+  margin: 0 0 20px;
+  color: var(--ink-muted);
+}
+
+/* Bottom Status & Scrubber Bar */
+.reader-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-top: 2px solid var(--border-ink);
+  z-index: 60;
+}
+
+.progress-scrub-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 520px;
+}
+
+.progress-scrub-wrap input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+  min-height: 32px;
+}
+
+/* Zen Mode hides chrome with floating exit button */
+.reader-body[data-zen="true"] .reader-toolbar,
+.reader-body[data-zen="true"] .reader-footer,
+.reader-body[data-zen="true"] .reader-sidebar-left,
+.reader-body[data-zen="true"] .reader-sidebar-right {
+  display: none !important;
+}
+
+.reader-body[data-zen="true"] .reader-workspace {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.zen-exit-btn {
+  display: none;
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 90;
+}
+
+.reader-body[data-zen="true"] .zen-exit-btn {
+  display: inline-flex;
+}
+
+/* Keyboard Shortcuts Table */
+.shortcut-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  align-items: center;
+  margin: 0;
+}
+
+.shortcut-list dt {
+  text-align: right;
+}
+
+.shortcut-list dd {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+/* Mobile & Tablet Overlays for Drawers */
+@media (max-width: 980px) {
+  .reader-workspace,
+  .reader-workspace[data-left-open="true"][data-right-open="true"],
+  .reader-workspace[data-left-open="true"][data-right-open="false"],
+  .reader-workspace[data-left-open="false"][data-right-open="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reader-sidebar-left,
+  .reader-sidebar-right {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 50;
+    width: min(330px, 88vw);
+    box-shadow: var(--comic-shadow);
+  }
+
+  .reader-sidebar-left {
+    left: 0;
+  }
+
+  .reader-sidebar-right {
+    right: 0;
+  }
+
+  .toolbar-title-wrap {
+    max-width: 210px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hide-xs {
+    display: none !important;
+  }
+
+  .reader-toolbar {
+    padding: 6px 10px;
+  }
+
+  .pdf-stage {
+    padding: 14px 8px 70px;
+  }
+}

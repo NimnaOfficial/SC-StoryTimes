@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Accessible PDF Reader — SC-StoryTimes</title>
+    <meta
+      name="description"
+      content="SC-StoryTimes creative accessible PDF reader with Webtoon scroll, synced transcripts, read-aloud audio, reading ruler, and visual comfort filters."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231d4ed8' stroke='%230f172a' stroke-width='4'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='28' fill='%23ffffff'%3ESC%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("sc_storytimes_prefs_v1");
+          var p = raw ? JSON.parse(raw) : null;
+          var theme =
+            (p && p.theme) ||
+            (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+          if (p && p.font) document.documentElement.setAttribute("data-font", p.font);
+          if (p && p.textScale) document.documentElement.setAttribute("data-text-scale", String(p.textScale));
+          if (p && p.reduceMotion) document.documentElement.setAttribute("data-reduce-motion", "true");
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/css/tokens.css" />
+    <link rel="stylesheet" href="assets/css/main.css" />
+    <link rel="stylesheet" href="assets/css/reader.css" />
+  </head>
+  <body class="reader-body" data-zen="false">
+    <a class="skip-link" href="#pdf-stage">Skip to PDF pages</a>
+    <div id="live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Color-Vision Assist SVG Filters (Contrast-Enhancing Daltonization Shifts) -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="cvd-protanopia">
+          <feColorMatrix
+            type="matrix"
+            values="0.85 0.15 0    0 0
+                    0.10 0.85 0.05 0 0
+                    0.15 0.25 0.85 0 0
+                    0    0    0    1 0"
+          />
+        </filter>
+        <filter id="cvd-deuteranopia">
+          <feColorMatrix
+            type="matrix"
+            values="0.90 0.10 0    0 0
+                    0.05 0.80 0.15 0 0
+                    0.10 0.30 0.85 0 0
+                    0    0    0    1 0"
+          />
+        </filter>
+        <filter id="cvd-tritanopia">
+          <feColorMatrix
+            type="matrix"
+            values="0.95 0.05 0    0 0
+                    0    0.90 0.10 0 0
+                    0.20 0.25 0.80 0 0
+                    0    0    0    1 0"
+          />
+        </filter>
+      </defs>
+    </svg>
+
+    <!-- Floating Exit Zen Mode Button -->
+    <button type="button" id="exit-zen-btn" class="btn btn-primary zen-exit-btn">
+      Exit Focus Mode (Esc)
+    </button>
+
+    <!-- Top Toolbar -->
+    <header class="reader-toolbar" aria-label="PDF reader controls">
+      <div class="toolbar-group">
+        <a class="btn btn-subtle" href="./" aria-label="Back to story library">
+          <span aria-hidden="true">&#8592;</span>
+          <span class="hide-xs">Library</span>
+        </a>
+
+        <button
+          type="button"
+          id="toggle-left-btn"
+          class="btn btn-subtle"
+          aria-pressed="false"
+          aria-controls="sidebar-left"
+          aria-label="Toggle pages and bookmarks panel"
+        >
+          <span aria-hidden="true">&#9776;</span>
+          <span class="hide-xs">Pages</span>
+        </button>
+
+        <div class="toolbar-title-wrap">
+          <h1 id="reader-title" class="reader-story-title">SC-StoryTimes Reader</h1>
+        </div>
+      </div>
+
+      <!-- Layout & Zoom -->
+      <div class="toolbar-group">
+        <div class="segmented-control" role="group" aria-label="Page layout mode">
+          <button type="button" data-mode="webtoon" aria-pressed="true">Webtoon</button>
+          <button type="button" data-mode="single" aria-pressed="false">Single</button>
+          <button type="button" data-mode="spread" aria-pressed="false" class="hide-xs">2-Page</button>
+        </div>
+
+        <button type="button" id="zoom-out-btn" class="btn btn-subtle btn-icon" aria-label="Zoom out">
+          &#8722;
+        </button>
+        <span id="zoom-readout" class="zoom-readout" aria-live="off">Fit</span>
+        <button type="button" id="zoom-in-btn" class="btn btn-subtle btn-icon" aria-label="Zoom in">
+          +
+        </button>
+        <button type="button" id="fit-width-btn" class="btn btn-subtle hide-xs">Fit width</button>
+        <button type="button" id="fit-page-btn" class="btn btn-subtle hide-xs">Fit page</button>
+      </div>
+
+      <!-- Accessibility, Audio, Transcript & File Actions -->
+      <div class="toolbar-group">
+        <button
+          type="button"
+          id="tts-quick-btn"
+          class="btn btn-subtle"
+          aria-pressed="false"
+          aria-label="Read current page aloud"
+        >
+          <span aria-hidden="true">&#9654;</span>
+          <span class="hide-xs" data-tts-label>Read aloud</span>
+        </button>
+
+        <button
+          type="button"
+          id="toggle-ruler-btn"
+          class="btn btn-subtle hide-xs"
+          aria-pressed="false"
+          aria-label="Toggle reading spotlight ruler"
+        >
+          Ruler
+        </button>
+
+        <button
+          type="button"
+          id="toggle-right-btn"
+          class="btn btn-subtle"
+          aria-pressed="true"
+          aria-controls="sidebar-right"
+        >
+          <span class="hide-xs">Transcript &amp; Notes</span>
+          <span class="sr-only">Toggle transcript and exam notes panel</span>
+        </button>
+
+        <button type="button" id="open-a11y-btn" class="btn btn-subtle" aria-label="Open visual comfort and accessibility settings">
+          <span aria-hidden="true">&#9881;</span>
+          <span class="hide-xs">Accessibility</span>
+        </button>
+
+        <button type="button" id="zen-btn" class="btn btn-subtle hide-xs" aria-label="Enter distraction-free focus mode">
+          Focus
+        </button>
+
+        <button type="button" id="shortcuts-btn" class="btn btn-subtle btn-icon hide-xs" aria-label="Keyboard shortcuts">
+          ?
+        </button>
+
+        <label class="btn btn-subtle" for="local-pdf-input" title="Preview a PDF from your device">
+          <span>Open PDF</span>
+          <input id="local-pdf-input" type="file" accept="application/pdf,.pdf" class="sr-only" />
+        </label>
+
+        <a id="download-pdf-link" class="btn btn-primary hide-xs" href="#" download hidden>
+          Download
+        </a>
+      </div>
+    </header>
+
+    <!-- Main 3-Pane Reader Workspace -->
+    <div id="reader-workspace" class="reader-workspace" data-left-open="false" data-right-open="true">
+      <!-- Left Rail: Page Thumbnails & Bookmarks -->
+      <aside id="sidebar-left" class="reader-sidebar-left" aria-label="Page thumbnails and bookmarks">
+        <div class="panel-header">
+          <div class="panel-tabs" role="tablist" aria-label="Sidebar view">
+            <button
+              type="button"
+              id="tab-thumbs"
+              class="panel-tab"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-thumbs"
+            >
+              Pages
+            </button>
+            <button
+              type="button"
+              id="tab-bookmarks"
+              class="panel-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-bookmarks"
+            >
+              Bookmarks (<span id="bookmark-count">0</span>)
+            </button>
+          </div>
+          <button type="button" id="close-left-btn" class="btn btn-subtle btn-icon" aria-label="Close pages panel">
+            &#10005;
+          </button>
+        </div>
+
+        <div id="panel-thumbs" class="thumb-list" role="tabpanel" aria-labelledby="tab-thumbs"></div>
+        <div id="panel-bookmarks" class="thumb-list" role="tabpanel" aria-labelledby="tab-bookmarks" hidden></div>
+      </aside>
+
+      <!-- Center PDF Canvas Stage -->
+      <main
+        id="pdf-stage"
+        class="pdf-stage"
+        tabindex="0"
+        role="region"
+        aria-label="Comic story PDF pages"
+        data-page-filter="none"
+      >
+        <div id="pdf-pages-container" class="pdf-pages-container" data-layout="webtoon">
+          <div class="empty-state">Loading story PDF...</div>
+        </div>
+      </main>
+
+      <!-- Right Rail: Synced Transcript, Read-Aloud & Exam Cheat Sheet -->
+      <aside id="sidebar-right" class="reader-sidebar-right" aria-label="Accessible transcript and study notes">
+        <div class="panel-header">
+          <div class="panel-tabs" role="tablist" aria-label="Companion panel">
+            <button
+              type="button"
+              id="tab-transcript"
+              class="panel-tab"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-transcript"
+            >
+              Transcript
+            </button>
+            <button
+              type="button"
+              id="tab-notes"
+              class="panel-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-notes"
+            >
+              Exam Notes
+            </button>
+          </div>
+          <button type="button" id="close-right-btn" class="btn btn-subtle btn-icon" aria-label="Close companion panel">
+            &#10005;
+          </button>
+        </div>
+
+        <div id="panel-transcript" class="right-panel-body" role="tabpanel" aria-labelledby="tab-transcript">
+          <section class="tts-card" aria-label="Read aloud narration controls">
+            <div class="tts-controls-row">
+              <button type="button" id="tts-play-btn" class="btn btn-primary">Play page</button>
+              <button type="button" id="tts-stop-btn" class="btn btn-subtle" disabled>Stop</button>
+            </div>
+            <label class="toggle-row" for="tts-auto-advance">
+              <span><small><strong>Auto-advance</strong> to next page</small></span>
+              <input id="tts-auto-advance" type="checkbox" checked />
+            </label>
+          </section>
+
+          <article id="transcript-content" class="transcript-box" aria-live="off">
+            <p class="transcript-text">Select a story or open a local PDF to view its synced page transcript.</p>
+          </article>
+        </div>
+
+        <div id="panel-notes" class="right-panel-body" role="tabpanel" aria-labelledby="tab-notes" hidden>
+          <p class="transcript-section-label">Key CS concepts in this issue</p>
+          <ul id="takeaway-list" class="takeaway-list"></ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Reading Ruler Overlay -->
+    <div id="reading-ruler" class="reading-ruler-overlay" data-active="false" aria-hidden="true">
+      <div class="reading-ruler-top"></div>
+      <div class="reading-ruler-bottom"></div>
+    </div>
+
+    <!-- Bottom Navigation & Progress Scrubber -->
+    <footer class="reader-footer" aria-label="Page navigation">
+      <div class="toolbar-group">
+        <button type="button" id="prev-page-btn" class="btn btn-subtle" aria-label="Previous page">
+          <span aria-hidden="true">&#8592;</span>
+          <span class="hide-xs">Previous</span>
+        </button>
+
+        <form id="page-jump-form" class="page-jump-form">
+          <label for="page-jump-input" class="sr-only">Jump to page number</label>
+          <input
+            id="page-jump-input"
+            type="number"
+            min="1"
+            max="1"
+            value="1"
+            inputmode="numeric"
+            class="page-jump-input"
+          />
+          <span>/ <span id="page-total">1</span></span>
+        </form>
+
+        <button type="button" id="next-page-btn" class="btn btn-subtle" aria-label="Next page">
+          <span class="hide-xs">Next</span>
+          <span aria-hidden="true">&#8594;</span>
+        </button>
+      </div>
+
+      <div class="progress-scrub-wrap hide-xs">
+        <label for="page-scrubber" class="sr-only">Scrub through pages</label>
+        <input id="page-scrubber" type="range" min="1" max="1" value="1" />
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" id="bookmark-btn" class="btn btn-subtle" aria-pressed="false">
+          <span aria-hidden="true">&#9734;</span>
+          <span class="hide-xs" data-bookmark-label>Bookmark</span>
+        </button>
+        <button type="button" id="share-page-btn" class="btn btn-subtle hide-xs">Copy page link</button>
+        <button type="button" id="fullscreen-btn" class="btn btn-subtle hide-xs">Fullscreen</button>
+      </div>
+    </footer>
+
+    <!-- Accessibility & Visual Comfort Settings Dialog -->
+    <dialog id="a11y-dialog" class="a11y-dialog" aria-labelledby="a11y-dialog-title">
+      <div class="dialog-header">
+        <h2 id="a11y-dialog-title">Display &amp; Accessibility</h2>
+        <button type="button" id="close-a11y-btn" class="btn btn-subtle btn-icon" aria-label="Close accessibility settings">
+          &#10005;
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <fieldset class="pref-group">
+          <legend>Interface theme</legend>
+          <div class="option-grid">
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="light" aria-pressed="false">
+              Paper Light
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="dark" aria-pressed="false">
+              Studio Dark
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="sepia" aria-pressed="false">
+              Warm Sepia
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="theme" data-pref-value="high-contrast" aria-pressed="false">
+              High Contrast (AAA)
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset class="pref-group" data-reader-only>
+          <legend>PDF page visual comfort &amp; color-vision filter</legend>
+          <div class="option-grid">
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="none" aria-pressed="false">
+              Original Colors
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="warm" aria-pressed="false">
+              Warm Night Tint
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="invert" aria-pressed="false">
+              Smart Dark Pages
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="contrast" aria-pressed="false">
+              High Contrast Boost
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="grayscale" aria-pressed="false">
+              Grayscale
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="protanopia" aria-pressed="false">
+              Protanopia Assist
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="deuteranopia" aria-pressed="false">
+              Deuteranopia Assist
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="pageFilter" data-pref-value="tritanopia" aria-pressed="false">
+              Tritanopia Assist
+            </button>
+          </div>
+        </fieldset>
+
+        <div class="slider-row" data-reader-only>
+          <label for="pref-brightness">
+            <span>Page brightness</span>
+            <output data-output-for="brightness">100%</output>
+          </label>
+          <input id="pref-brightness" type="range" min="70" max="130" step="5" value="100" data-pref-key="brightness" />
+        </div>
+
+        <div class="slider-row" data-reader-only>
+          <label for="pref-contrast">
+            <span>Page contrast</span>
+            <output data-output-for="contrast">100%</output>
+          </label>
+          <input id="pref-contrast" type="range" min="80" max="150" step="5" value="100" data-pref-key="contrast" />
+        </div>
+
+        <div class="slider-row" data-reader-only>
+          <label for="pref-tts-rate">
+            <span>Read-aloud speed</span>
+            <output data-output-for="ttsRate">1.00x</output>
+          </label>
+          <input id="pref-tts-rate" type="range" min="0.75" max="1.75" step="0.1" value="1.0" data-pref-key="ttsRate" />
+        </div>
+
+        <fieldset class="pref-group">
+          <legend>Reading typeface (transcript &amp; UI)</legend>
+          <div class="option-grid option-grid-3">
+            <button type="button" class="choice-btn" data-pref-key="font" data-pref-value="default" aria-pressed="false">
+              Default
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="font" data-pref-value="hyperlegible" aria-pressed="false">
+              Atkinson Hyperlegible
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="font" data-pref-value="dyslexia-friendly" aria-pressed="false">
+              Wide-Spaced
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset class="pref-group">
+          <legend>Interface text size</legend>
+          <div class="option-grid option-grid-3">
+            <button type="button" class="choice-btn" data-pref-key="textScale" data-pref-value="100" aria-pressed="false">
+              100%
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="textScale" data-pref-value="115" aria-pressed="false">
+              115%
+            </button>
+            <button type="button" class="choice-btn" data-pref-key="textScale" data-pref-value="130" aria-pressed="false">
+              130%
+            </button>
+          </div>
+        </fieldset>
+
+        <label class="toggle-row" for="pref-reduce-motion">
+          <span>
+            <strong>Reduce motion</strong><br />
+            <small>Disable smooth scrolling and UI transitions</small>
+          </span>
+          <input id="pref-reduce-motion" type="checkbox" data-pref-key="reduceMotion" />
+        </label>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" id="reset-a11y-btn" class="btn btn-subtle">Reset defaults</button>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('a11y-dialog').close()">
+          Done
+        </button>
+      </div>
+    </dialog>
+
+    <!-- Keyboard Shortcuts Dialog -->
+    <dialog id="shortcuts-dialog" class="a11y-dialog" aria-labelledby="shortcuts-title">
+      <div class="dialog-header">
+        <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
+        <button type="button" id="close-shortcuts-btn" class="btn btn-subtle btn-icon" aria-label="Close shortcuts dialog">
+          &#10005;
+        </button>
+      </div>
+      <div class="dialog-body">
+        <dl class="shortcut-list">
+          <dt><kbd>&larr;</kbd> / <kbd>K</kbd></dt>
+          <dd>Previous page</dd>
+          <dt><kbd>&rarr;</kbd> / <kbd>J</kbd></dt>
+          <dd>Next page</dd>
+          <dt><kbd>+</kbd> / <kbd>-</kbd></dt>
+          <dd>Zoom in or zoom out</dd>
+          <dt><kbd>0</kbd></dt>
+          <dd>Reset zoom to Fit width</dd>
+          <dt><kbd>S</kbd></dt>
+          <dd>Start or stop Read Aloud narration</dd>
+          <dt><kbd>T</kbd></dt>
+          <dd>Toggle Transcript &amp; Exam Notes panel</dd>
+          <dt><kbd>G</kbd></dt>
+          <dd>Toggle Pages &amp; Bookmarks rail</dd>
+          <dt><kbd>B</kbd></dt>
+          <dd>Bookmark current page</dd>
+          <dt><kbd>R</kbd></dt>
+          <dd>Toggle Reading Spotlight Ruler</dd>
+          <dt><kbd>Z</kbd></dt>
+          <dd>Toggle Focus (Zen) Mode</dd>
+          <dt><kbd>F</kbd></dt>
+          <dd>Toggle Fullscreen</dd>
+          <dt><kbd>A</kbd></dt>
+          <dd>Open Accessibility &amp; Visual Comfort settings</dd>
+          <dt><kbd>?</kbd></dt>
+          <dd>Show this keyboard shortcuts guide</dd>
+        </dl>
+      </div>
+      <div class="dialog-footer">
+        <span></span>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('shortcuts-dialog').close()">
+          Close
+        </button>
+      </div>
+    </dialog>
+
+    <script type="module" src="assets/js/reader.js"></script>
+  </body>
+</html>

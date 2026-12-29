@@ -1,0 +1,12 @@
+# Local draft PDFs before running scripts/publish_story.py
+drafts/
+
+# Python cache
+__pycache__/
+*.pyc
+.venv/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
