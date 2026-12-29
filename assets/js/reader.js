@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SC-StoryTimes — Bespoke Accessible PDF.js Reader Engine
+   SC-StoryTimes — Modern Student PDF.js Studio & Energetic Comic Audio Engine
    ========================================================================== */
 
 import * as pdfjsLib from "../vendor/pdfjs/pdf.min.mjs";
@@ -21,10 +21,12 @@ const a11yModal = initA11yDialog({ includeReaderControls: true });
 
 // DOM refs
 const workspace = document.getElementById("reader-workspace");
+const backdrop = document.getElementById("drawer-backdrop");
 const pdfStage = document.getElementById("pdf-stage");
 const pagesContainer = document.getElementById("pdf-pages-container");
 const readerTitle = document.getElementById("reader-title");
 const downloadLink = document.getElementById("download-pdf-link");
+const progressFill = document.getElementById("reading-progress-fill");
 
 const toggleLeftBtn = document.getElementById("toggle-left-btn");
 const closeLeftBtn = document.getElementById("close-left-btn");
@@ -37,44 +39,66 @@ const panelThumbs = document.getElementById("panel-thumbs");
 const panelBookmarks = document.getElementById("panel-bookmarks");
 const bookmarkCountEl = document.getElementById("bookmark-count");
 
-const tabTranscript = document.getElementById("tab-transcript");
-const tabNotes = document.getElementById("tab-notes");
-const panelTranscript = document.getElementById("panel-transcript");
-const panelNotes = document.getElementById("panel-notes");
+const rightTabs = [
+  { key: "listen", tab: document.getElementById("tab-listen"), panel: document.getElementById("panel-listen") },
+  { key: "notes", tab: document.getElementById("tab-notes"), panel: document.getElementById("panel-notes") },
+  { key: "quiz", tab: document.getElementById("tab-quiz"), panel: document.getElementById("panel-quiz") },
+  { key: "mynotes", tab: document.getElementById("tab-mynotes"), panel: document.getElementById("panel-mynotes") },
+];
+
 const transcriptContent = document.getElementById("transcript-content");
 const takeawayList = document.getElementById("takeaway-list");
+const toggleRecallBtn = document.getElementById("toggle-recall-btn");
+const quizContainer = document.getElementById("quiz-container");
+const quizScoreText = document.getElementById("quiz-score-text");
+const quizResetBtn = document.getElementById("quiz-reset-btn");
+
+const pageNoteInput = document.getElementById("page-note-input");
+const notePageLabel = document.getElementById("note-page-label");
+const savedNotesList = document.getElementById("saved-notes-list");
+const exportNotesBtn = document.getElementById("export-notes-btn");
+const pomoDisplay = document.getElementById("pomo-display");
+const pomoToggleBtn = document.getElementById("pomo-toggle-btn");
+const pomoResetBtn = document.getElementById("pomo-reset-btn");
 
 const prevPageBtn = document.getElementById("prev-page-btn");
 const nextPageBtn = document.getElementById("next-page-btn");
 const pageJumpForm = document.getElementById("page-jump-form");
 const pageJumpInput = document.getElementById("page-jump-input");
 const pageTotalEl = document.getElementById("page-total");
-const pageScrubber = document.getElementById("page-scrubber");
 
 const zoomOutBtn = document.getElementById("zoom-out-btn");
 const zoomInBtn = document.getElementById("zoom-in-btn");
 const zoomReadout = document.getElementById("zoom-readout");
 const fitWidthBtn = document.getElementById("fit-width-btn");
 const fitPageBtn = document.getElementById("fit-page-btn");
+const rotateBtn = document.getElementById("rotate-btn");
 
 const bookmarkBtn = document.getElementById("bookmark-btn");
 const sharePageBtn = document.getElementById("share-page-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
 const zenBtn = document.getElementById("zen-btn");
 const exitZenBtn = document.getElementById("exit-zen-btn");
-
 const toggleRulerBtn = document.getElementById("toggle-ruler-btn");
 const readingRuler = document.getElementById("reading-ruler");
 
 const ttsQuickBtn = document.getElementById("tts-quick-btn");
 const ttsPlayBtn = document.getElementById("tts-play-btn");
+const ttsPauseBtn = document.getElementById("tts-pause-btn");
 const ttsStopBtn = document.getElementById("tts-stop-btn");
 const ttsAutoAdvance = document.getElementById("tts-auto-advance");
+const ttsVoiceSelect = document.getElementById("tts-voice-select");
+const studioRateInput = document.getElementById("studio-tts-rate");
+const studioRateOut = document.getElementById("studio-tts-rate-out");
+const studioPitchInput = document.getElementById("studio-tts-pitch");
+const studioPitchOut = document.getElementById("studio-tts-pitch-out");
 
 const shortcutsBtn = document.getElementById("shortcuts-btn");
 const shortcutsDialog = document.getElementById("shortcuts-dialog");
 const closeShortcutsBtn = document.getElementById("close-shortcuts-btn");
 const localPdfInput = document.getElementById("local-pdf-input");
+
+const initialPrefs = loadPrefs();
 
 // Reader State
 const state = {
@@ -82,17 +106,33 @@ const state = {
   pdfDoc: null,
   totalPages: 0,
   currentPage: 1,
-  layoutMode: loadPrefs().readingMode || "webtoon", // webtoon | single | spread
-  fitMode: "width", // width | page | custom
+  layoutMode: initialPrefs.readingMode || "single", // single | webtoon | spread
+  fitMode: (initialPrefs.readingMode || "single") === "webtoon" ? "width" : "page",
   zoom: 1.0,
+  rotation: 0,
   bookmarks: new Set(),
+  notes: {},
+  recallBlurred: false,
+  quizAnswers: {},
   extractedTextCache: new Map(),
   renderTasks: new Map(),
   renderedPages: new Set(),
   observer: null,
   rulerActive: false,
   rulerTop: 240,
-  isSpeaking: false,
+  // Audio state
+  voices: [],
+  ttsStyle: initialPrefs.ttsStyle || "energetic-boy",
+  ttsVoiceName: initialPrefs.ttsVoiceName || "auto",
+  ttsRate: Number(initialPrefs.ttsRate) || 1.08,
+  ttsPitch: Number(initialPrefs.ttsPitch) || 1.18,
+  ttsActive: false,
+  ttsPaused: false,
+  ttsSessionId: 0,
+  currentBeats: [],
+  // Pomodoro state
+  pomoSeconds: 25 * 60,
+  pomoTimer: null,
   localObjectUrl: null,
 };
 
@@ -113,75 +153,413 @@ function applyReaderVisualPrefs(prefs) {
   pdfStage.style.setProperty("--pdf-brightness", String((prefs.brightness || 100) / 100));
   pdfStage.style.setProperty("--pdf-contrast", String((prefs.contrast || 100) / 100));
 }
-
-applyReaderVisualPrefs(loadPrefs());
+applyReaderVisualPrefs(initialPrefs);
 window.addEventListener("sc:prefs-changed", (e) => applyReaderVisualPrefs(e.detail));
 
 // ============================================================================
-// Side Panels & Tabs
+// Flexible Drawers & Backdrop (Overlay below 1180px, Docked Right above)
 // ============================================================================
+function isOverlayViewport() {
+  return window.innerWidth <= 1180;
+}
+
+function updateBackdrop() {
+  const leftOpen = workspace.getAttribute("data-left-open") === "true";
+  const rightOpen = workspace.getAttribute("data-right-open") === "true";
+  const show = leftOpen || (rightOpen && isOverlayViewport());
+  backdrop.setAttribute("data-visible", String(show));
+}
+
 function setLeftOpen(open) {
   workspace.setAttribute("data-left-open", String(open));
   toggleLeftBtn.setAttribute("aria-pressed", String(open));
+  if (open && isOverlayViewport()) {
+    workspace.setAttribute("data-right-open", "false");
+    toggleRightBtn.setAttribute("aria-pressed", "false");
+  }
+  updateBackdrop();
   if (open && state.pdfDoc) renderThumbnails();
-  window.setTimeout(() => rerenderVisibleLayout(), 60);
 }
 
 function setRightOpen(open) {
   workspace.setAttribute("data-right-open", String(open));
   toggleRightBtn.setAttribute("aria-pressed", String(open));
-  window.setTimeout(() => rerenderVisibleLayout(), 60);
+  if (open && isOverlayViewport()) {
+    workspace.setAttribute("data-left-open", "false");
+    toggleLeftBtn.setAttribute("aria-pressed", "false");
+  }
+  updateBackdrop();
+  if (!isOverlayViewport()) {
+    scheduleRefit();
+  }
 }
 
-// Collapse companion drawer by default on narrow viewports so pages take priority
-if (window.innerWidth < 980) {
+// Start with Study Studio closed on narrow/laptop screens so the comic page shines at 100% width
+if (isOverlayViewport()) {
   setRightOpen(false);
 }
+
+backdrop.addEventListener("click", () => {
+  setLeftOpen(false);
+  if (isOverlayViewport()) setRightOpen(false);
+});
 
 toggleLeftBtn.addEventListener("click", () => {
   const open = workspace.getAttribute("data-left-open") === "true";
   setLeftOpen(!open);
-  announce(open ? "Closed pages panel." : "Opened pages and bookmarks panel.");
+  announce(open ? "Closed pages drawer." : "Opened pages and bookmarks drawer.");
 });
 closeLeftBtn.addEventListener("click", () => setLeftOpen(false));
 
 toggleRightBtn.addEventListener("click", () => {
   const open = workspace.getAttribute("data-right-open") === "true";
   setRightOpen(!open);
-  announce(open ? "Closed transcript and notes panel." : "Opened transcript and exam notes panel.");
+  announce(open ? "Closed Study Studio." : "Opened Study Studio.");
 });
 closeRightBtn.addEventListener("click", () => setRightOpen(false));
 
-function activateTab(activeBtn, inactiveBtn, activePanel, inactivePanel) {
-  activeBtn.setAttribute("aria-selected", "true");
-  inactiveBtn.setAttribute("aria-selected", "false");
-  activePanel.hidden = false;
-  inactivePanel.hidden = true;
+// Left tabs
+function activateLeftTab(isThumbs) {
+  tabThumbs.setAttribute("aria-selected", String(isThumbs));
+  tabBookmarks.setAttribute("aria-selected", String(!isThumbs));
+  panelThumbs.hidden = !isThumbs;
+  panelBookmarks.hidden = isThumbs;
+  if (!isThumbs) renderBookmarksList();
 }
+tabThumbs.addEventListener("click", () => activateLeftTab(true));
+tabBookmarks.addEventListener("click", () => activateLeftTab(false));
 
-tabThumbs.addEventListener("click", () => activateTab(tabThumbs, tabBookmarks, panelThumbs, panelBookmarks));
-tabBookmarks.addEventListener("click", () => {
-  activateTab(tabBookmarks, tabThumbs, panelBookmarks, panelThumbs);
-  renderBookmarksList();
+// Right 4-tab Study Studio
+function activateRightTab(key) {
+  rightTabs.forEach((item) => {
+    const active = item.key === key;
+    item.tab.setAttribute("aria-selected", String(active));
+    item.panel.hidden = !active;
+  });
+}
+rightTabs.forEach((item) => {
+  item.tab.addEventListener("click", () => activateRightTab(item.key));
 });
-tabTranscript.addEventListener("click", () =>
-  activateTab(tabTranscript, tabNotes, panelTranscript, panelNotes)
-);
-tabNotes.addEventListener("click", () => activateTab(tabNotes, tabTranscript, panelNotes, panelTranscript));
 
 // ============================================================================
-// Reading Spotlight Ruler (ADHD & Low-Vision Aid)
+// Energetic Young-Boy & Multi-Character Comic Read-Aloud Engine
+// ============================================================================
+function scoreYoungBoyVoice(voice) {
+  const name = (voice.name || "").toLowerCase();
+  const lang = (voice.lang || "").toLowerCase();
+  if (!lang.startsWith("en")) return -100;
+
+  let score = 0;
+  if (lang === "en-us" || lang === "en-gb") score += 20;
+  if (name.includes("natural") || name.includes("online") || name.includes("neural")) score += 75;
+  if (name.includes("google us english") || name.includes("google uk english male")) score += 60;
+
+  // Bright, energetic, clear young male / friendly narrator voices
+  const preferredMale = ["andrew", "brian", "christopher", "guy", "eric", "steffan", "liam", "ryan", "aaron", "alex", "oliver", "daniel", "sam"];
+  if (preferredMale.some((k) => name.includes(k))) score += 55;
+
+  // Slightly deprioritize flat legacy desktop voices when Neural/Online voices exist
+  if (name.includes("david") && !name.includes("natural")) score -= 25;
+  if (name.includes("zira") || name.includes("mark")) score -= 15;
+  return score;
+}
+
+function populateVoices() {
+  if (!("speechSynthesis" in window)) return;
+  const all = window.speechSynthesis.getVoices() || [];
+  const english = all.filter((v) => (v.lang || "").toLowerCase().startsWith("en"));
+  english.sort((a, b) => scoreYoungBoyVoice(b) - scoreYoungBoyVoice(a));
+  state.voices = english;
+
+  const prevVal = state.ttsVoiceName || "auto";
+  ttsVoiceSelect.innerHTML = `<option value="auto">Auto (Best Energetic Young Voice)</option>`;
+  english.forEach((v) => {
+    const opt = document.createElement("option");
+    opt.value = v.name;
+    opt.textContent = `${v.name.replace(/Microsoft |Google /g, "")} (${v.lang})`;
+    ttsVoiceSelect.appendChild(opt);
+  });
+  ttsVoiceSelect.value = english.some((v) => v.name === prevVal) ? prevVal : "auto";
+}
+
+if ("speechSynthesis" in window) {
+  populateVoices();
+  window.speechSynthesis.addEventListener("voiceschanged", populateVoices);
+}
+
+function resolveSelectedVoice() {
+  if (!state.voices.length) populateVoices();
+  if (state.ttsVoiceName !== "auto") {
+    const exact = state.voices.find((v) => v.name === state.ttsVoiceName);
+    if (exact) return exact;
+  }
+  return state.voices[0] || null;
+}
+
+function syncVoiceStudioUI() {
+  document.querySelectorAll("[data-tts-style]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-tts-style") === state.ttsStyle));
+  });
+  studioRateInput.value = String(state.ttsRate);
+  studioRateOut.textContent = `${Number(state.ttsRate).toFixed(2)}x`;
+  studioPitchInput.value = String(state.ttsPitch);
+  studioPitchOut.textContent = `${Number(state.ttsPitch).toFixed(2)}x`;
+
+  ttsQuickBtn.setAttribute("aria-pressed", String(state.ttsActive));
+  const label = ttsQuickBtn.querySelector("[data-tts-label]");
+  const icon = ttsQuickBtn.querySelector("[data-tts-icon]");
+  if (label) label.textContent = state.ttsActive ? (state.ttsPaused ? "Resume" : "Stop") : "Listen";
+  if (icon) icon.innerHTML = state.ttsActive && !state.ttsPaused ? "&#9632;" : "&#9654;";
+
+  ttsPlayBtn.textContent = state.ttsActive ? "Restart" : "Play Page";
+  ttsPauseBtn.disabled = !state.ttsActive;
+  ttsPauseBtn.textContent = state.ttsPaused ? "Resume" : "Pause";
+  ttsStopBtn.disabled = !state.ttsActive;
+}
+
+document.querySelectorAll("[data-tts-style]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const style = btn.getAttribute("data-tts-style");
+    state.ttsStyle = style;
+    if (style === "energetic-boy") {
+      state.ttsRate = 1.08;
+      state.ttsPitch = 1.22;
+    } else if (style === "comic-cast") {
+      state.ttsRate = 1.08;
+      state.ttsPitch = 1.18;
+    } else {
+      state.ttsRate = 0.96;
+      state.ttsPitch = 1.04;
+    }
+    savePrefs({ ttsStyle: style, ttsRate: state.ttsRate, ttsPitch: state.ttsPitch });
+    syncVoiceStudioUI();
+    announce(`Voice style set to ${btn.textContent.trim()}.`);
+  });
+});
+
+ttsVoiceSelect.addEventListener("change", () => {
+  state.ttsVoiceName = ttsVoiceSelect.value;
+  savePrefs({ ttsVoiceName: state.ttsVoiceName });
+});
+
+studioRateInput.addEventListener("input", () => {
+  state.ttsRate = Number(studioRateInput.value);
+  savePrefs({ ttsRate: state.ttsRate });
+  syncVoiceStudioUI();
+});
+
+studioPitchInput.addEventListener("input", () => {
+  state.ttsPitch = Number(studioPitchInput.value);
+  savePrefs({ ttsPitch: state.ttsPitch });
+  syncVoiceStudioUI();
+});
+
+syncVoiceStudioUI();
+
+// Parse a page's comic transcript into lively speaker beats
+function parsePageBeats(pageMeta, fallbackText) {
+  if (!pageMeta) {
+    if (!fallbackText) return [];
+    return fallbackText
+      .split(/(?<=[.!?])\s+/)
+      .filter(Boolean)
+      .map((line) => ({ speaker: "Narrator", text: line.trim() }));
+  }
+
+  const raw = pageMeta.transcript || pageMeta.alt || "";
+  const sentences = raw.match(/[^.!?]+[.!?]+['"]?|[^.!?]+$/g) || [raw];
+  const beats = [];
+  let currentSpeaker = "Narrator";
+
+  sentences.forEach((part) => {
+    const clean = part.trim();
+    if (!clean) return;
+
+    const lower = clean.toLowerCase();
+    if (/^nima\b/.test(lower) || lower.includes("nima asks") || lower.includes("nima exclaims") || lower.includes("nima realizes") || lower.includes("nima marvels") || lower.includes("nima smiles") || lower.includes("nima notes") || lower.includes("nima sums")) {
+      currentSpeaker = "Nima";
+    } else if (/^gimi\b/.test(lower) || lower.includes("gimi replies") || lower.includes("gimi explains") || lower.includes("gimi confirms") || lower.includes("gimi advises") || lower.includes("gimi tours") || lower.includes("gimi continues") || lower.includes("gimi greets") || lower.includes("gimi compares")) {
+      currentSpeaker = "Gimi";
+    } else if (lower.includes("dr. data audit")) {
+      currentSpeaker = "Dr. Data Audit";
+    } else if (/^manager\b/.test(lower)) {
+      currentSpeaker = "Manager";
+    } else if (/^(memory trick|finale banner|summary|1\.|2\.|3\.|4\.|5\.)/.test(lower)) {
+      currentSpeaker = "Narrator";
+    }
+
+    beats.push({ speaker: currentSpeaker, text: clean });
+  });
+
+  return beats;
+}
+
+function getBeatProsody(beat) {
+  let pitch = state.ttsPitch;
+  let rate = state.ttsRate;
+
+  if (state.ttsStyle === "comic-cast") {
+    if (beat.speaker === "Nima") {
+      pitch = Math.min(1.55, state.ttsPitch + 0.08);
+      rate = Math.min(1.7, state.ttsRate + 0.04);
+    } else if (beat.speaker === "Gimi") {
+      pitch = Math.min(1.65, state.ttsPitch + 0.2);
+      rate = Math.min(1.7, state.ttsRate + 0.07);
+    } else if (beat.speaker === "Dr. Data Audit") {
+      pitch = Math.max(0.75, state.ttsPitch - 0.28);
+      rate = Math.max(0.85, state.ttsRate - 0.08);
+    } else if (beat.speaker === "Manager") {
+      pitch = Math.max(0.82, state.ttsPitch - 0.16);
+      rate = Math.min(1.7, state.ttsRate + 0.08);
+    } else {
+      pitch = Math.max(0.95, state.ttsPitch - 0.04);
+    }
+  } else if (state.ttsStyle === "energetic-boy") {
+    // Expressive energetic young boy cadence: upbeat lift on exclamations & questions
+    if (beat.text.includes("!")) {
+      pitch = Math.min(1.55, pitch + 0.07);
+      rate = Math.min(1.7, rate + 0.04);
+    } else if (beat.text.includes("?")) {
+      pitch = Math.min(1.55, pitch + 0.05);
+    }
+  }
+
+  return { pitch, rate };
+}
+
+function highlightBeat(index) {
+  transcriptContent.querySelectorAll(".beat-btn").forEach((el) => {
+    const active = Number(el.dataset.beatIndex) === index;
+    el.setAttribute("data-speaking", String(active));
+    if (active) {
+      el.scrollIntoView?.({ block: "nearest", behavior: "auto" });
+    }
+  });
+}
+
+function stopSpeech(quiet = false) {
+  state.ttsSessionId += 1;
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  state.ttsActive = false;
+  state.ttsPaused = false;
+  highlightBeat(-1);
+  syncVoiceStudioUI();
+  if (!quiet) announce("Stopped audio narration.");
+}
+
+function speakFromBeat(startIndex = 0) {
+  if (!("speechSynthesis" in window)) {
+    announce("Read aloud is not supported in this browser.");
+    return;
+  }
+  if (!state.currentBeats.length) {
+    announce("No text transcript is available for this page.");
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  const sessionId = ++state.ttsSessionId;
+  const pageAtStart = state.currentPage;
+  const voice = resolveSelectedVoice();
+
+  state.ttsActive = true;
+  state.ttsPaused = false;
+  syncVoiceStudioUI();
+
+  const speakIndex = (idx) => {
+    if (sessionId !== state.ttsSessionId) return;
+    if (idx >= state.currentBeats.length) {
+      highlightBeat(-1);
+      if (ttsAutoAdvance.checked && pageAtStart < state.totalPages) {
+        goToPage(pageAtStart + 1, { scroll: true });
+        window.setTimeout(() => {
+          if (sessionId === state.ttsSessionId) speakFromBeat(0);
+        }, 420);
+      } else {
+        state.ttsActive = false;
+        state.ttsPaused = false;
+        syncVoiceStudioUI();
+        announce("Finished reading this story.");
+      }
+      return;
+    }
+
+    const beat = state.currentBeats[idx];
+    highlightBeat(idx);
+
+    const spokenText = beat.text.replace(/['"]/g, "");
+    const utter = new SpeechSynthesisUtterance(spokenText);
+    if (voice) utter.voice = voice;
+    utter.lang = voice?.lang || "en-US";
+    const { pitch, rate } = getBeatProsody(beat);
+    utter.pitch = pitch;
+    utter.rate = rate;
+
+    utter.onend = () => {
+      if (sessionId !== state.ttsSessionId) return;
+      window.setTimeout(() => speakIndex(idx + 1), 110);
+    };
+    utter.onerror = (ev) => {
+      if (ev.error === "interrupted" || ev.error === "canceled") return;
+      if (sessionId === state.ttsSessionId) {
+        state.ttsActive = false;
+        state.ttsPaused = false;
+        highlightBeat(-1);
+        syncVoiceStudioUI();
+      }
+    };
+
+    window.speechSynthesis.speak(utter);
+  };
+
+  speakIndex(startIndex);
+}
+
+ttsPlayBtn.addEventListener("click", () => speakFromBeat(0));
+ttsStopBtn.addEventListener("click", () => stopSpeech());
+ttsPauseBtn.addEventListener("click", () => {
+  if (!("speechSynthesis" in window) || !state.ttsActive) return;
+  if (state.ttsPaused) {
+    window.speechSynthesis.resume();
+    state.ttsPaused = false;
+    announce("Resumed audio narration.");
+  } else {
+    window.speechSynthesis.pause();
+    state.ttsPaused = true;
+    announce("Paused audio narration.");
+  }
+  syncVoiceStudioUI();
+});
+
+ttsQuickBtn.addEventListener("click", () => {
+  if (state.ttsActive && !state.ttsPaused) {
+    stopSpeech();
+  } else if (state.ttsActive && state.ttsPaused) {
+    window.speechSynthesis.resume();
+    state.ttsPaused = false;
+    syncVoiceStudioUI();
+  } else {
+    speakFromBeat(0);
+  }
+});
+
+window.addEventListener("beforeunload", () => stopSpeech(true));
+
+// ============================================================================
+// Reading Spotlight Ruler, Zen Mode, Fullscreen & Shortcuts
 // ============================================================================
 function setRulerActive(active) {
   state.rulerActive = active;
   readingRuler.setAttribute("data-active", String(active));
   toggleRulerBtn.setAttribute("aria-pressed", String(active));
   updateRulerPosition(state.rulerTop);
-  announce(active ? "Reading spotlight ruler enabled. Move pointer or press Shift plus Up or Down." : "Reading spotlight ruler disabled.");
+  announce(active ? "Reading spotlight ruler enabled." : "Reading spotlight ruler disabled.");
 }
 
 function updateRulerPosition(y) {
-  const bandHeight = 230;
+  const bandHeight = 220;
   const clamped = Math.max(0, Math.min(window.innerHeight - bandHeight, y - bandHeight / 2));
   state.rulerTop = clamped + bandHeight / 2;
   readingRuler.style.setProperty("--ruler-top", `${clamped}px`);
@@ -193,15 +571,11 @@ window.addEventListener("pointermove", (e) => {
   if (state.rulerActive) updateRulerPosition(e.clientY);
 });
 
-// ============================================================================
-// Zen Mode, Fullscreen & Shortcuts Dialog
-// ============================================================================
 function setZenMode(active) {
   document.body.setAttribute("data-zen", String(active));
   announce(active ? "Focus mode enabled. Press Escape to exit." : "Exited focus mode.");
-  window.setTimeout(() => rerenderVisibleLayout(), 60);
+  scheduleRefit();
 }
-
 zenBtn.addEventListener("click", () => setZenMode(true));
 exitZenBtn.addEventListener("click", () => setZenMode(false));
 
@@ -209,13 +583,13 @@ fullscreenBtn.addEventListener("click", async () => {
   try {
     if (!document.fullscreenElement) {
       await document.documentElement.requestFullscreen();
-      announce("Entered fullscreen mode.");
+      announce("Entered fullscreen.");
     } else {
       await document.exitFullscreen();
-      announce("Exited fullscreen mode.");
+      announce("Exited fullscreen.");
     }
   } catch {
-    announce("Fullscreen is not available in this browser.");
+    announce("Fullscreen is unavailable in this browser.");
   }
 });
 
@@ -235,85 +609,7 @@ shortcutsDialog.addEventListener("click", (e) => {
 });
 
 // ============================================================================
-// Read-Aloud Text-to-Speech (Web Speech API)
-// ============================================================================
-function stopSpeech(quiet = false) {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
-  state.isSpeaking = false;
-  syncTtsButtons();
-  if (!quiet) announce("Stopped read aloud.");
-}
-
-function syncTtsButtons() {
-  ttsQuickBtn.setAttribute("aria-pressed", String(state.isSpeaking));
-  const label = ttsQuickBtn.querySelector("[data-tts-label]");
-  if (label) label.textContent = state.isSpeaking ? "Stop audio" : "Read aloud";
-  ttsPlayBtn.textContent = state.isSpeaking ? "Restart page" : "Play page";
-  ttsStopBtn.disabled = !state.isSpeaking;
-}
-
-async function getPageSpokenText(pageNum) {
-  const metaPage = state.story?.pages?.find((p) => p.page === pageNum);
-  if (metaPage) {
-    return `Page ${pageNum}. ${metaPage.heading || ""}. ${metaPage.transcript || metaPage.alt || ""}`;
-  }
-  const extracted = await extractPdfPageText(pageNum);
-  if (extracted) {
-    return `Page ${pageNum}. ${extracted}`;
-  }
-  return `Page ${pageNum} is an illustrated comic page without an embedded text transcript.`;
-}
-
-async function speakCurrentPage() {
-  if (!("speechSynthesis" in window)) {
-    announce("Read aloud is not supported in this browser.");
-    return;
-  }
-  window.speechSynthesis.cancel();
-  const pageAtStart = state.currentPage;
-  const text = await getPageSpokenText(pageAtStart);
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.rate = Number(loadPrefs().ttsRate) || 1.0;
-  utterance.lang = "en-US";
-
-  utterance.onstart = () => {
-    state.isSpeaking = true;
-    syncTtsButtons();
-  };
-  utterance.onend = () => {
-    if (!state.isSpeaking) return;
-    if (ttsAutoAdvance.checked && pageAtStart < state.totalPages) {
-      goToPage(pageAtStart + 1, { scroll: true });
-      window.setTimeout(() => speakCurrentPage(), 350);
-    } else {
-      state.isSpeaking = false;
-      syncTtsButtons();
-      announce("Finished reading story aloud.");
-    }
-  };
-  utterance.onerror = () => {
-    state.isSpeaking = false;
-    syncTtsButtons();
-  };
-
-  state.isSpeaking = true;
-  syncTtsButtons();
-  window.speechSynthesis.speak(utterance);
-}
-
-ttsPlayBtn.addEventListener("click", () => speakCurrentPage());
-ttsStopBtn.addEventListener("click", () => stopSpeech());
-ttsQuickBtn.addEventListener("click", () => {
-  if (state.isSpeaking) stopSpeech();
-  else speakCurrentPage();
-});
-
-window.addEventListener("beforeunload", () => stopSpeech(true));
-
-// ============================================================================
-// PDF.js Rendering Engine
+// Flexible, Flicker-Free Double-Buffered PDF.js Engine
 // ============================================================================
 async function extractPdfPageText(pageNum) {
   if (!state.pdfDoc) return "";
@@ -322,7 +618,7 @@ async function extractPdfPageText(pageNum) {
     const page = await state.pdfDoc.getPage(pageNum);
     const content = await page.getTextContent();
     const text = content.items
-      .map((item) => item.str || "")
+      .map((i) => i.str || "")
       .join(" ")
       .replace(/\s+/g, " ")
       .trim();
@@ -334,50 +630,55 @@ async function extractPdfPageText(pageNum) {
 }
 
 function computeScale(page) {
-  const unscaled = page.getViewport({ scale: 1 });
-  const stageWidth = Math.max(280, pdfStage.clientWidth - 48);
-  const stageHeight = Math.max(320, pdfStage.clientHeight - 56);
+  const unscaled = page.getViewport({ scale: 1, rotation: state.rotation });
+  const padX = window.innerWidth <= 600 ? 20 : 44;
+  const padY = window.innerWidth <= 600 ? 116 : 132;
+  const availW = Math.max(240, pdfStage.clientWidth - padX);
+  const availH = Math.max(280, pdfStage.clientHeight - padY);
 
-  if (state.fitMode === "width") {
-    const maxTarget = state.layoutMode === "spread" ? (stageWidth - 24) / 2 : Math.min(stageWidth, 860);
-    return Math.max(0.3, maxTarget / unscaled.width);
-  }
   if (state.fitMode === "page") {
-    const widthLimit = state.layoutMode === "spread" ? (stageWidth - 24) / 2 : stageWidth;
-    return Math.max(0.3, Math.min(widthLimit / unscaled.width, stageHeight / unscaled.height));
+    const wLimit = state.layoutMode === "spread" ? (availW - 20) / 2 : availW;
+    return Math.max(0.25, Math.min(wLimit / unscaled.width, availH / unscaled.height));
+  }
+  if (state.fitMode === "width") {
+    const targetW = state.layoutMode === "spread" ? (availW - 20) / 2 : Math.min(availW, 820);
+    return Math.max(0.25, targetW / unscaled.width);
   }
   return state.zoom;
 }
 
-function updateZoomLabel(scale) {
-  if (state.fitMode === "width") {
-    zoomReadout.textContent = "Fit W";
-  } else if (state.fitMode === "page") {
+function updateZoomUI(scale) {
+  if (state.fitMode === "page") {
     zoomReadout.textContent = "Fit P";
+  } else if (state.fitMode === "width") {
+    zoomReadout.textContent = "Fit W";
   } else {
     zoomReadout.textContent = `${Math.round(scale * 100)}%`;
   }
+  fitPageBtn.setAttribute("aria-pressed", String(state.fitMode === "page"));
+  fitWidthBtn.setAttribute("aria-pressed", String(state.fitMode === "width"));
 }
 
-async function renderPageIntoSlot(pageNum, slot) {
+async function renderPageIntoSlot(pageNum, slot, { force = false } = {}) {
   if (!state.pdfDoc || !slot) return;
-  if (state.renderedPages.has(pageNum)) return;
+  if (!force && state.renderedPages.has(pageNum)) return;
   state.renderedPages.add(pageNum);
 
   try {
     const page = await state.pdfDoc.getPage(pageNum);
     const scale = computeScale(page);
-    updateZoomLabel(scale);
+    updateZoomUI(scale);
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2.25);
-    const cssViewport = page.getViewport({ scale });
-    const hiViewport = page.getViewport({ scale: scale * dpr });
+    const cssVp = page.getViewport({ scale, rotation: state.rotation });
+    const hiVp = page.getViewport({ scale: scale * dpr, rotation: state.rotation });
 
+    // Double-buffer offscreen canvas so resizing/zooming never flashes blank!
     const canvas = document.createElement("canvas");
-    canvas.width = Math.floor(hiViewport.width);
-    canvas.height = Math.floor(hiViewport.height);
-    canvas.style.width = `${Math.floor(cssViewport.width)}px`;
-    canvas.style.height = `${Math.floor(cssViewport.height)}px`;
+    canvas.width = Math.floor(hiVp.width);
+    canvas.height = Math.floor(hiVp.height);
+    canvas.style.width = `${Math.floor(cssVp.width)}px`;
+    canvas.style.height = `${Math.floor(cssVp.height)}px`;
 
     const pageMeta = state.story?.pages?.find((p) => p.page === pageNum);
     canvas.setAttribute("role", "img");
@@ -388,8 +689,6 @@ async function renderPageIntoSlot(pageNum, slot) {
         : `Page ${pageNum} of ${state.totalPages}`
     );
 
-    const ctx = canvas.getContext("2d", { alpha: false });
-
     const prevTask = state.renderTasks.get(pageNum);
     if (prevTask) {
       try {
@@ -397,18 +696,24 @@ async function renderPageIntoSlot(pageNum, slot) {
       } catch {}
     }
 
-    const renderTask = page.render({ canvasContext: ctx, viewport: hiViewport });
-    state.renderTasks.set(pageNum, renderTask);
-    await renderTask.promise;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const task = page.render({ canvasContext: ctx, viewport: hiVp });
+    state.renderTasks.set(pageNum, task);
+    await task.promise;
 
-    slot.style.width = `${Math.floor(cssViewport.width)}px`;
-    slot.style.height = `${Math.floor(cssViewport.height)}px`;
-    slot.innerHTML = `<span class="pdf-page-badge">Page ${pageNum} / ${state.totalPages}</span>`;
-    slot.appendChild(canvas);
+    slot.style.width = `${Math.floor(cssVp.width)}px`;
+    slot.style.height = `${Math.floor(cssVp.height)}px`;
+
+    const oldCanvas = slot.querySelector("canvas");
+    const loadingEl = slot.querySelector(".pdf-page-loading");
+    if (loadingEl) loadingEl.remove();
+    if (oldCanvas) oldCanvas.replaceWith(canvas);
+    else slot.appendChild(canvas);
+
+    updatePannableState();
   } catch (err) {
     if (err?.name === "RenderingCancelledException") return;
     state.renderedPages.delete(pageNum);
-    slot.innerHTML = `<div class="pdf-page-loading">Could not render page ${pageNum}.</div>`;
   }
 }
 
@@ -425,8 +730,47 @@ function getPagesToDisplay() {
   return [state.currentPage];
 }
 
-async function buildPagesLayout({ scrollToCurrent = false } = {}) {
+function scrollStageToPage(pageNum, smooth = false) {
+  const slot = pagesContainer.querySelector(`[data-page-number="${pageNum}"]`);
+  if (!slot) return;
+  const reduce = loadPrefs().reduceMotion;
+  pdfStage.scrollTo({
+    top: Math.max(0, slot.offsetTop - 16),
+    behavior: smooth && !reduce ? "smooth" : "auto",
+  });
+}
+
+async function buildPagesLayout({ scrollToCurrent = false, preserveSlots = false } = {}) {
   if (!state.pdfDoc) return;
+
+  const visiblePages = getPagesToDisplay();
+
+  // If keeping existing slots (zoom/rotate/resize in same mode), update in-place without flashing!
+  const existingSlots = Array.from(pagesContainer.querySelectorAll(".pdf-page-slot"));
+  const samePageSet =
+    preserveSlots &&
+    existingSlots.length === visiblePages.length &&
+    existingSlots.every((el, idx) => Number(el.dataset.pageNumber) === visiblePages[idx]);
+
+  if (samePageSet) {
+    state.renderedPages.clear();
+    if (state.layoutMode === "webtoon") {
+      // Re-render current page + immediate neighbors first
+      const priority = [state.currentPage, state.currentPage - 1, state.currentPage + 1].filter(
+        (n) => n >= 1 && n <= state.totalPages
+      );
+      for (const n of priority) {
+        const slot = pagesContainer.querySelector(`[data-page-number="${n}"]`);
+        if (slot) await renderPageIntoSlot(n, slot, { force: true });
+      }
+    } else {
+      for (const n of visiblePages) {
+        const slot = pagesContainer.querySelector(`[data-page-number="${n}"]`);
+        if (slot) await renderPageIntoSlot(n, slot, { force: true });
+      }
+    }
+    return;
+  }
 
   if (state.observer) {
     state.observer.disconnect();
@@ -445,14 +789,12 @@ async function buildPagesLayout({ scrollToCurrent = false } = {}) {
 
   const firstPage = await state.pdfDoc.getPage(1);
   const baseScale = computeScale(firstPage);
-  const estViewport = firstPage.getViewport({ scale: baseScale });
-  const estW = Math.floor(estViewport.width);
-  const estH = Math.floor(estViewport.height);
-  updateZoomLabel(baseScale);
+  const estVp = firstPage.getViewport({ scale: baseScale, rotation: state.rotation });
+  const estW = Math.floor(estVp.width);
+  const estH = Math.floor(estVp.height);
+  updateZoomUI(baseScale);
 
-  const visiblePages = getPagesToDisplay();
   const frag = document.createDocumentFragment();
-
   visiblePages.forEach((num) => {
     const slot = document.createElement("div");
     slot.className = "pdf-page-slot";
@@ -462,7 +804,6 @@ async function buildPagesLayout({ scrollToCurrent = false } = {}) {
     slot.innerHTML = `<span class="pdf-page-badge">Page ${num} / ${state.totalPages}</span><div class="pdf-page-loading">Rendering page ${num}...</div>`;
     frag.appendChild(slot);
   });
-
   pagesContainer.appendChild(frag);
 
   if (state.layoutMode === "webtoon") {
@@ -482,86 +823,448 @@ async function buildPagesLayout({ scrollToCurrent = false } = {}) {
           setCurrentPageState(bestVisible.num, { announceChange: false });
         }
       },
-      {
-        root: pdfStage,
-        rootMargin: "650px 0px 650px 0px",
-        threshold: [0.05, 0.4, 0.7],
-      }
+      { root: pdfStage, rootMargin: "700px 0px 700px 0px", threshold: [0.05, 0.4, 0.7] }
     );
+    pagesContainer.querySelectorAll(".pdf-page-slot").forEach((s) => state.observer.observe(s));
 
-    pagesContainer.querySelectorAll(".pdf-page-slot").forEach((slot) => state.observer.observe(slot));
-
-    // Render current page immediately for zero perceived wait
-    const activeSlot = pagesContainer.querySelector(`[data-page-number="${state.currentPage}"]`);
-    if (activeSlot) {
-      renderPageIntoSlot(state.currentPage, activeSlot);
-      if (scrollToCurrent) {
-        activeSlot.scrollIntoView({ behavior: "auto", block: "start" });
-      }
+    const currSlot = pagesContainer.querySelector(`[data-page-number="${state.currentPage}"]`);
+    if (currSlot) {
+      await renderPageIntoSlot(state.currentPage, currSlot);
+      if (scrollToCurrent) scrollStageToPage(state.currentPage, false);
     }
   } else {
-    visiblePages.forEach((num) => {
+    for (const num of visiblePages) {
       const slot = pagesContainer.querySelector(`[data-page-number="${num}"]`);
-      renderPageIntoSlot(num, slot);
-    });
+      await renderPageIntoSlot(num, slot);
+    }
     pdfStage.scrollTop = 0;
   }
 }
 
-let resizeTimer = null;
-function rerenderVisibleLayout() {
+let refitTimer = null;
+function scheduleRefit() {
   if (!state.pdfDoc) return;
-  window.clearTimeout(resizeTimer);
-  resizeTimer = window.setTimeout(() => {
-    buildPagesLayout({ scrollToCurrent: state.layoutMode === "webtoon" });
-  }, 120);
+  window.clearTimeout(refitTimer);
+  refitTimer = window.setTimeout(() => {
+    buildPagesLayout({ preserveSlots: true });
+  }, 110);
 }
-window.addEventListener("resize", rerenderVisibleLayout);
+
+const stageResizeObserver = new ResizeObserver(() => {
+  updateBackdrop();
+  if (state.fitMode !== "custom") scheduleRefit();
+});
+stageResizeObserver.observe(pdfStage);
 
 // ============================================================================
-// Page State, Transcript Sync, Bookmarks & Navigation
+// Pro Viewing Gestures: Ctrl+Wheel Zoom, Double-Click Zoom, Drag-Pan & Swipe
+// ============================================================================
+function updatePannableState() {
+  const canPan = pdfStage.scrollWidth > pdfStage.clientWidth + 6;
+  pdfStage.setAttribute("data-pannable", String(canPan));
+}
+
+pdfStage.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      stepZoom(e.deltaY < 0 ? 0.14 : -0.14);
+    }
+  },
+  { passive: false }
+);
+
+pdfStage.addEventListener("dblclick", async (e) => {
+  if (!state.pdfDoc || !e.target.closest(".pdf-page-slot")) return;
+  if (state.fitMode === "custom") {
+    state.fitMode = state.layoutMode === "webtoon" ? "width" : "page";
+  } else {
+    const page = await state.pdfDoc.getPage(state.currentPage);
+    state.fitMode = "custom";
+    state.zoom = Math.min(2.2, Number((computeScale(page) * 1.45).toFixed(2)));
+  }
+  buildPagesLayout({ preserveSlots: true });
+});
+
+// Drag-to-pan when zoomed wider than viewport
+let panStart = null;
+pdfStage.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || pdfStage.getAttribute("data-pannable") !== "true") return;
+  panStart = { x: e.clientX, y: e.clientY, left: pdfStage.scrollLeft, top: pdfStage.scrollTop };
+  pdfStage.setAttribute("data-panning", "true");
+});
+window.addEventListener("pointermove", (e) => {
+  if (!panStart) return;
+  pdfStage.scrollLeft = panStart.left - (e.clientX - panStart.x);
+  pdfStage.scrollTop = panStart.top - (e.clientY - panStart.y);
+});
+window.addEventListener("pointerup", () => {
+  if (!panStart) return;
+  panStart = null;
+  pdfStage.removeAttribute("data-panning");
+});
+
+// Touch Swipe Left/Right for Single & 2-Page modes
+let touchStart = null;
+pdfStage.addEventListener(
+  "touchstart",
+  (e) => {
+    if (e.touches.length === 1 && state.layoutMode !== "webtoon" && pdfStage.scrollWidth <= pdfStage.clientWidth + 8) {
+      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+  },
+  { passive: true }
+);
+pdfStage.addEventListener(
+  "touchend",
+  (e) => {
+    if (!touchStart || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStart.x;
+    const dy = e.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) nextPageBtn.click();
+      else prevPageBtn.click();
+    }
+  },
+  { passive: true }
+);
+
+// ============================================================================
+// Page State, Interactive Dialogue Transcript, Notes, Quiz & Pomodoro
 // ============================================================================
 async function updateTranscriptPanel(pageNum) {
   const pageMeta = state.story?.pages?.find((p) => p.page === pageNum);
+  const extracted = pageMeta ? "" : await extractPdfPageText(pageNum);
+  const beats = parsePageBeats(pageMeta, extracted);
+  state.currentBeats = beats;
+
   if (pageMeta) {
+    const beatsHtml = beats
+      .map(
+        (b, i) => `
+        <button type="button" class="beat-btn" data-beat-index="${i}">
+          <span class="beat-speaker">${escapeHtml(b.speaker)}</span>
+          <span class="beat-line">${escapeHtml(b.text)}</span>
+        </button>
+      `
+      )
+      .join("");
+
     transcriptContent.innerHTML = `
-      <h3 class="transcript-page-heading">Page ${pageNum}: ${escapeHtml(pageMeta.heading)}</h3>
-      <div>
-        <p class="transcript-section-label">Visual scene description</p>
-        <p class="transcript-text">${escapeHtml(pageMeta.alt)}</p>
+      <h3 style="margin: 0; font-family: var(--font-display); font-size: 1.02rem">
+        Page ${pageNum}: ${escapeHtml(pageMeta.heading)}
+      </h3>
+      <div class="scene-summary-box">
+        <strong>Scene:</strong> ${escapeHtml(pageMeta.alt)}
       </div>
-      <div>
-        <p class="transcript-section-label">Panel dialogue &amp; text</p>
-        <p class="transcript-text">${escapeHtml(pageMeta.transcript)}</p>
-      </div>
+      <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--ink-muted); font-weight: 700">
+        Tap any bubble below to jump audio to that line:
+      </p>
+      ${beatsHtml}
     `;
     return;
   }
 
-  const extracted = await extractPdfPageText(pageNum);
-  if (extracted) {
+  if (beats.length) {
     transcriptContent.innerHTML = `
-      <h3 class="transcript-page-heading">Page ${pageNum} extracted text</h3>
-      <p class="transcript-text">${escapeHtml(extracted)}</p>
+      <h3 style="margin: 0; font-family: var(--font-display); font-size: 1rem">Page ${pageNum} Text</h3>
+      ${beats
+        .map(
+          (b, i) => `
+        <button type="button" class="beat-btn" data-beat-index="${i}">
+          <span class="beat-line">${escapeHtml(b.text)}</span>
+        </button>
+      `
+        )
+        .join("")}
     `;
   } else {
     transcriptContent.innerHTML = `
-      <h3 class="transcript-page-heading">Page ${pageNum}</h3>
-      <p class="transcript-text">
-        This page is an illustrated image without embedded PDF text or an attached story transcript.
-        You can still use zoom, color-comfort filters, reading ruler, and bookmarks while reading.
-      </p>
+      <div class="scene-summary-box">
+        <strong>Page ${pageNum}</strong> is an illustrated page without embedded text. Use zoom, filters,
+        bookmarks, and personal notes in the Study Studio!
+      </div>
     `;
   }
 }
 
+transcriptContent.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-beat-index]");
+  if (!btn) return;
+  speakFromBeat(Number(btn.dataset.beatIndex));
+});
+
+// Active Recall Cheat Sheet
+function renderExamNotes(story) {
+  const items = story?.keyTakeaways || [];
+  if (!items.length) {
+    takeawayList.innerHTML = `<li class="takeaway-item"><p style="margin:0">No exam cheat sheet attached to this PDF yet.</p></li>`;
+    return;
+  }
+  takeawayList.innerHTML = items
+    .map(
+      (item, idx) => `
+      <li class="takeaway-item" data-blurred="${state.recallBlurred}" data-card-idx="${idx}">
+        <h3>${escapeHtml(item.term)}</h3>
+        <p class="takeaway-detail" title="Click to reveal or hide">${escapeHtml(item.detail)}</p>
+        <div class="takeaway-actions">
+          <button type="button" class="btn btn-subtle btn-sm" data-note-page="${item.page}">
+            Page ${item.page}
+          </button>
+          ${
+            state.recallBlurred
+              ? `<button type="button" class="btn btn-comic-gold btn-sm" data-reveal-card="${idx}">Reveal</button>`
+              : ""
+          }
+        </div>
+      </li>
+    `
+    )
+    .join("");
+}
+
+toggleRecallBtn.addEventListener("click", () => {
+  state.recallBlurred = !state.recallBlurred;
+  toggleRecallBtn.setAttribute("aria-pressed", String(state.recallBlurred));
+  toggleRecallBtn.textContent = state.recallBlurred ? "Show All" : "Blur Answers";
+  renderExamNotes(state.story);
+  announce(state.recallBlurred ? "Active Recall blur enabled. Click any card to reveal its explanation." : "Showing all exam cheat sheet answers.");
+});
+
+takeawayList.addEventListener("click", (e) => {
+  const pageBtn = e.target.closest("button[data-note-page]");
+  if (pageBtn) {
+    goToPage(Number(pageBtn.dataset.notePage));
+    if (isOverlayViewport()) setRightOpen(false);
+    return;
+  }
+  const revealBtn = e.target.closest("button[data-reveal-card]");
+  const detail = e.target.closest(".takeaway-detail");
+  if (revealBtn || detail) {
+    const card = (revealBtn || detail).closest(".takeaway-item");
+    if (!card) return;
+    const isBlurred = card.getAttribute("data-blurred") === "true";
+    card.setAttribute("data-blurred", String(!isBlurred));
+    const btn = card.querySelector("[data-reveal-card]");
+    if (btn) btn.textContent = isBlurred ? "Hide" : "Reveal";
+  }
+});
+
+// Interactive CS Self-Quiz
+function renderQuiz(story) {
+  const qs = story?.quiz || [];
+  if (!qs.length) {
+    quizScoreText.textContent = "No quiz attached";
+    quizContainer.innerHTML = `<div class="scene-summary-box">Self-quizzes are included with published SC-StoryTimes issues.</div>`;
+    return;
+  }
+
+  let correctCount = 0;
+  Object.entries(state.quizAnswers).forEach(([qi, chosen]) => {
+    if (qs[Number(qi)] && qs[Number(qi)].answerIndex === chosen) correctCount += 1;
+  });
+  quizScoreText.textContent = `Score: ${correctCount} / ${qs.length}`;
+
+  quizContainer.innerHTML = qs
+    .map((q, qi) => {
+      const chosen = state.quizAnswers[qi];
+      const answered = chosen !== undefined;
+      const optionsHtml = q.options
+        .map((opt, oi) => {
+          let stateAttr = "";
+          if (answered) {
+            if (oi === q.answerIndex) stateAttr = 'data-state="correct"';
+            else if (oi === chosen) stateAttr = 'data-state="wrong"';
+          }
+          return `
+            <button
+              type="button"
+              class="quiz-opt-btn"
+              data-quiz-q="${qi}"
+              data-quiz-opt="${oi}"
+              ${stateAttr}
+              ${answered ? "disabled" : ""}
+            >
+              ${String.fromCharCode(65 + oi)}. ${escapeHtml(opt)}
+            </button>
+          `;
+        })
+        .join("");
+
+      const feedbackHtml = answered
+        ? `
+          <div class="quiz-explanation">
+            <strong>${chosen === q.answerIndex ? "Correct!" : "Not quite — check this:"}</strong>
+            ${escapeHtml(q.explanation)}
+            <div style="margin-top: 8px">
+              <button type="button" class="btn btn-subtle btn-sm" data-quiz-page="${q.page}">
+                Review Page ${q.page}
+              </button>
+            </div>
+          </div>
+        `
+        : "";
+
+      return `
+        <article class="quiz-card">
+          <h3 class="quiz-q">Q${qi + 1}. ${escapeHtml(q.question)}</h3>
+          <div class="quiz-options">${optionsHtml}</div>
+          ${feedbackHtml}
+        </article>
+      `;
+    })
+    .join("");
+}
+
+quizContainer.addEventListener("click", (e) => {
+  const pageBtn = e.target.closest("button[data-quiz-page]");
+  if (pageBtn) {
+    goToPage(Number(pageBtn.dataset.quizPage));
+    if (isOverlayViewport()) setRightOpen(false);
+    return;
+  }
+  const optBtn = e.target.closest("button[data-quiz-opt]");
+  if (!optBtn) return;
+  const qi = Number(optBtn.dataset.quizQ);
+  const oi = Number(optBtn.dataset.quizOpt);
+  state.quizAnswers[qi] = oi;
+  const correct = state.story.quiz[qi].answerIndex === oi;
+  renderQuiz(state.story);
+  announce(correct ? `Question ${qi + 1} correct!` : `Question ${qi + 1} incorrect. Read the explanation or jump to page ${state.story.quiz[qi].page}.`);
+});
+
+quizResetBtn.addEventListener("click", () => {
+  state.quizAnswers = {};
+  renderQuiz(state.story);
+  announce("Quiz reset.");
+});
+
+// Personal Per-Page Notes + Export + Pomodoro Timer
+function renderSavedNotesList() {
+  const entries = Object.entries(state.notes)
+    .filter(([, text]) => text && text.trim())
+    .sort((a, b) => Number(a[0]) - Number(b[0]));
+
+  if (!entries.length) {
+    savedNotesList.innerHTML = `<p style="font-size: 0.85rem; color: var(--ink-muted); margin: 0">Your notes for each page will appear here.</p>`;
+    return;
+  }
+  savedNotesList.innerHTML = entries
+    .map(
+      ([pg, text]) => `
+      <div class="saved-note-item">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <strong>Page ${escapeHtml(pg)}</strong>
+          <button type="button" class="btn btn-subtle btn-sm" data-note-jump="${escapeHtml(pg)}">Go</button>
+        </div>
+        <p style="margin: 0; font-size: 0.86rem; white-space: pre-wrap">${escapeHtml(text)}</p>
+      </div>
+    `
+    )
+    .join("");
+}
+
+savedNotesList.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-note-jump]");
+  if (!btn) return;
+  goToPage(Number(btn.dataset.noteJump));
+});
+
+pageNoteInput.addEventListener("input", () => {
+  state.notes[String(state.currentPage)] = pageNoteInput.value;
+  persistProgress();
+  renderSavedNotesList();
+});
+
+exportNotesBtn.addEventListener("click", () => {
+  const title = state.story?.title || readerTitle.textContent;
+  const lines = [`# ${title} — Study Sheet`, `Exported from SC-StoryTimes Studio`, ""];
+
+  if (state.story?.keyTakeaways?.length) {
+    lines.push("## Exam Key Concepts", "");
+    state.story.keyTakeaways.forEach((k) => {
+      lines.push(`- **${k.term}** *(Page ${k.page})*: ${k.detail}`);
+    });
+    lines.push("");
+  }
+
+  const bms = Array.from(state.bookmarks).sort((a, b) => a - b);
+  if (bms.length) {
+    lines.push("## Bookmarked Pages", "");
+    bms.forEach((p) => {
+      const heading = state.story?.pages?.find((pg) => pg.page === p)?.heading || `Page ${p}`;
+      lines.push(`- Page ${p}: ${heading}`);
+    });
+    lines.push("");
+  }
+
+  const noteEntries = Object.entries(state.notes)
+    .filter(([, t]) => t && t.trim())
+    .sort((a, b) => Number(a[0]) - Number(b[0]));
+  if (noteEntries.length) {
+    lines.push("## My Personal Page Notes", "");
+    noteEntries.forEach(([p, t]) => {
+      lines.push(`### Page ${p}`, t.trim(), "");
+    });
+  }
+
+  const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${state.story?.slug || "story"}-study-sheet.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+  announce("Exported your Markdown study sheet.");
+});
+
+// Pomodoro Timer
+function renderPomodoro() {
+  const m = String(Math.floor(state.pomoSeconds / 60)).padStart(2, "0");
+  const s = String(state.pomoSeconds % 60).padStart(2, "0");
+  pomoDisplay.textContent = `${m}:${s}`;
+}
+pomoToggleBtn.addEventListener("click", () => {
+  if (state.pomoTimer) {
+    window.clearInterval(state.pomoTimer);
+    state.pomoTimer = null;
+    pomoToggleBtn.textContent = "Resume";
+  } else {
+    pomoToggleBtn.textContent = "Pause";
+    state.pomoTimer = window.setInterval(() => {
+      if (state.pomoSeconds > 0) {
+        state.pomoSeconds -= 1;
+        renderPomodoro();
+      } else {
+        window.clearInterval(state.pomoTimer);
+        state.pomoTimer = null;
+        pomoToggleBtn.textContent = "Done!";
+        announce("25-minute study sprint complete! Take a short break.");
+      }
+    }, 1000);
+  }
+});
+pomoResetBtn.addEventListener("click", () => {
+  if (state.pomoTimer) {
+    window.clearInterval(state.pomoTimer);
+    state.pomoTimer = null;
+  }
+  state.pomoSeconds = 25 * 60;
+  pomoToggleBtn.textContent = "Start";
+  renderPomodoro();
+});
+
+// ============================================================================
+// Page Navigation, Bookmarks & Persistence
+// ============================================================================
 function updateBookmarkButton() {
   const saved = state.bookmarks.has(state.currentPage);
   bookmarkBtn.setAttribute("aria-pressed", String(saved));
   const star = bookmarkBtn.querySelector("span[aria-hidden]");
-  const label = bookmarkBtn.querySelector("[data-bookmark-label]");
   if (star) star.innerHTML = saved ? "&#9733;" : "&#9734;";
-  if (label) label.textContent = saved ? "Bookmarked" : "Bookmark";
+  bookmarkBtn.setAttribute("aria-label", saved ? `Remove bookmark on page ${state.currentPage}` : `Bookmark page ${state.currentPage}`);
   bookmarkCountEl.textContent = String(state.bookmarks.size);
 }
 
@@ -570,6 +1273,7 @@ function persistProgress() {
   saveReadingProgress(state.story.slug, {
     page: state.currentPage,
     bookmarks: Array.from(state.bookmarks).sort((a, b) => a - b),
+    notes: state.notes,
     updatedAt: Date.now(),
   });
 }
@@ -579,22 +1283,24 @@ function setCurrentPageState(pageNum, { announceChange = true } = {}) {
   state.currentPage = clamped;
 
   pageJumpInput.value = String(clamped);
-  pageScrubber.value = String(clamped);
   prevPageBtn.disabled = clamped <= 1;
   nextPageBtn.disabled = clamped >= state.totalPages;
 
-  // Highlight active thumbnail
+  const pct = state.totalPages > 1 ? ((clamped - 1) / (state.totalPages - 1)) * 100 : 100;
+  progressFill.style.width = `${Math.max(4, pct)}%`;
+
   panelThumbs.querySelectorAll(".thumb-btn").forEach((btn) => {
-    const isCurr = Number(btn.dataset.page) === clamped;
-    if (isCurr) btn.setAttribute("aria-current", "page");
+    if (Number(btn.dataset.page) === clamped) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   });
+
+  notePageLabel.textContent = `Page ${clamped}`;
+  pageNoteInput.value = state.notes[String(clamped)] || "";
 
   updateBookmarkButton();
   updateTranscriptPanel(clamped);
   persistProgress();
 
-  // Keep URL page param synced without cluttering browser history
   if (state.story?.slug) {
     const url = new URL(window.location.href);
     url.searchParams.set("story", state.story.slug);
@@ -615,19 +1321,12 @@ function goToPage(pageNum, { scroll = true } = {}) {
   setCurrentPageState(clamped, { announceChange: true });
 
   if (state.layoutMode === "webtoon") {
-    if (scroll) {
-      const slot = pagesContainer.querySelector(`[data-page-number="${clamped}"]`);
-      if (slot) {
-        const reduce = loadPrefs().reduceMotion;
-        slot.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-      }
-    }
+    if (scroll) scrollStageToPage(clamped, true);
   } else if (changed || scroll) {
-    buildPagesLayout({ scrollToCurrent: false });
+    buildPagesLayout({ scrollToCurrent: false, preserveSlots: false });
   }
 }
 
-// Navigation Listeners
 prevPageBtn.addEventListener("click", () => {
   const step = state.layoutMode === "spread" ? 2 : 1;
   goToPage(state.currentPage - step);
@@ -643,23 +1342,7 @@ pageJumpForm.addEventListener("submit", (e) => {
   if (!Number.isNaN(num)) goToPage(num);
 });
 
-pageScrubber.addEventListener("input", () => {
-  const num = parseInt(pageScrubber.value, 10);
-  if (!Number.isNaN(num)) goToPage(num);
-});
-
-// Layout Mode Controls
-document.querySelectorAll("[data-mode]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const mode = btn.getAttribute("data-mode");
-    state.layoutMode = mode;
-    savePrefs({ readingMode: mode });
-    syncLayoutButtons();
-    buildPagesLayout({ scrollToCurrent: true });
-    announce(`Switched reading layout to ${mode} mode.`);
-  });
-});
-
+// Layout Modes
 function syncLayoutButtons() {
   document.querySelectorAll("[data-mode]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.getAttribute("data-mode") === state.layoutMode));
@@ -667,14 +1350,26 @@ function syncLayoutButtons() {
 }
 syncLayoutButtons();
 
-// Zoom & Fit Controls
+document.querySelectorAll("[data-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const mode = btn.getAttribute("data-mode");
+    state.layoutMode = mode;
+    state.fitMode = mode === "webtoon" ? "width" : "page";
+    savePrefs({ readingMode: mode });
+    syncLayoutButtons();
+    buildPagesLayout({ scrollToCurrent: true, preserveSlots: false });
+    announce(`Switched to ${mode} reading layout.`);
+  });
+});
+
+// Zoom, Fit & Rotate
 async function stepZoom(delta) {
   if (!state.pdfDoc) return;
   const page = await state.pdfDoc.getPage(state.currentPage);
   const currentScale = computeScale(page);
   state.fitMode = "custom";
-  state.zoom = Math.max(0.4, Math.min(2.5, Number((currentScale + delta).toFixed(2))));
-  buildPagesLayout({ scrollToCurrent: true });
+  state.zoom = Math.max(0.35, Math.min(2.6, Number((currentScale + delta).toFixed(2))));
+  buildPagesLayout({ preserveSlots: true });
   announce(`Zoom ${Math.round(state.zoom * 100)} percent.`);
 }
 
@@ -682,13 +1377,18 @@ zoomInBtn.addEventListener("click", () => stepZoom(0.15));
 zoomOutBtn.addEventListener("click", () => stepZoom(-0.15));
 fitWidthBtn.addEventListener("click", () => {
   state.fitMode = "width";
-  buildPagesLayout({ scrollToCurrent: true });
+  buildPagesLayout({ preserveSlots: true });
   announce("Zoom set to fit width.");
 });
 fitPageBtn.addEventListener("click", () => {
   state.fitMode = "page";
-  buildPagesLayout({ scrollToCurrent: true });
+  buildPagesLayout({ preserveSlots: true });
   announce("Zoom set to fit full page.");
+});
+rotateBtn.addEventListener("click", () => {
+  state.rotation = (state.rotation + 90) % 360;
+  buildPagesLayout({ preserveSlots: true });
+  announce(`Rotated page to ${state.rotation} degrees.`);
 });
 
 // Bookmarks
@@ -705,13 +1405,12 @@ function toggleBookmark() {
   persistProgress();
   renderBookmarksList();
 }
-
 bookmarkBtn.addEventListener("click", toggleBookmark);
 
 function renderBookmarksList() {
   const sorted = Array.from(state.bookmarks).sort((a, b) => a - b);
   if (!sorted.length) {
-    panelBookmarks.innerHTML = `<p style="color: var(--ink-muted); font-size: 0.9rem; margin: 4px 0">No bookmarked pages yet. Press <kbd>B</kbd> or click Bookmark on any page.</p>`;
+    panelBookmarks.innerHTML = `<p style="color: var(--ink-muted); font-size: 0.88rem; margin: 4px 0">No saved pages yet. Press <kbd>B</kbd> or click the star on any page.</p>`;
     return;
   }
   panelBookmarks.innerHTML = sorted
@@ -720,7 +1419,7 @@ function renderBookmarksList() {
       return `
         <button type="button" class="thumb-btn" data-jump-page="${num}">
           <span class="thumb-label">&#9733; Page ${num}</span>
-          <span style="font-size: 0.8rem; color: var(--ink-muted)">${escapeHtml(heading)}</span>
+          <span style="font-size: 0.78rem; color: var(--ink-muted)">${escapeHtml(heading)}</span>
         </button>
       `;
     })
@@ -731,19 +1430,19 @@ panelBookmarks.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-jump-page]");
   if (!btn) return;
   goToPage(Number(btn.dataset.jumpPage));
+  setLeftOpen(false);
 });
 
-// Share Direct Page Link
 sharePageBtn.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(window.location.href);
     announce(`Copied link to page ${state.currentPage}.`);
     sharePageBtn.textContent = "Copied!";
     window.setTimeout(() => {
-      sharePageBtn.textContent = "Copy page link";
-    }, 1800);
+      sharePageBtn.textContent = "Share";
+    }, 1600);
   } catch {
-    announce("Could not copy link automatically. Copy the URL from your browser address bar.");
+    announce("Copy the page URL from your browser address bar.");
   }
 });
 
@@ -760,25 +1459,25 @@ async function renderThumbnails() {
     btn.className = "thumb-btn";
     btn.dataset.page = String(num);
     if (num === state.currentPage) btn.setAttribute("aria-current", "page");
-
     const heading = state.story?.pages?.find((p) => p.page === num)?.heading;
     btn.setAttribute("aria-label", heading ? `Jump to page ${num}: ${heading}` : `Jump to page ${num}`);
     btn.innerHTML = `
       <div class="thumb-canvas-wrap" data-thumb-slot="${num}"><small>${num}</small></div>
       <span class="thumb-label">Page ${num}</span>
     `;
-    btn.addEventListener("click", () => goToPage(num));
+    btn.addEventListener("click", () => {
+      goToPage(num);
+      setLeftOpen(false);
+    });
     panelThumbs.appendChild(btn);
   }
 
-  // Render crisp low-res thumbnails sequentially in background
   for (let num = 1; num <= state.totalPages; num += 1) {
     if (thumbsRenderedForDoc !== state.pdfDoc) return;
     try {
       const page = await state.pdfDoc.getPage(num);
       const vp = page.getViewport({ scale: 1 });
-      const scale = 150 / vp.width;
-      const thumbVp = page.getViewport({ scale });
+      const thumbVp = page.getViewport({ scale: 155 / vp.width });
       const canvas = document.createElement("canvas");
       canvas.width = Math.floor(thumbVp.width);
       canvas.height = Math.floor(thumbVp.height);
@@ -789,47 +1488,27 @@ async function renderThumbnails() {
         slot.innerHTML = "";
         slot.appendChild(canvas);
       }
-    } catch {
-      // Ignore canceled thumbnail renders
-    }
+    } catch {}
   }
 }
-
-// Exam Key Takeaways Tab
-function renderExamNotes(story) {
-  const items = story?.keyTakeaways || [];
-  if (!items.length) {
-    takeawayList.innerHTML = `<li class="takeaway-item"><p style="margin:0">No exam summary notes attached to this PDF yet.</p></li>`;
-    return;
-  }
-  takeawayList.innerHTML = items
-    .map(
-      (item) => `
-      <li class="takeaway-item">
-        <h3>${escapeHtml(item.term)}</h3>
-        <p>${escapeHtml(item.detail)}</p>
-        <button type="button" class="btn btn-subtle" data-note-page="${item.page}">
-          Jump to page ${item.page}
-        </button>
-      </li>
-    `
-    )
-    .join("");
-}
-
-takeawayList.addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-note-page]");
-  if (!btn) return;
-  goToPage(Number(btn.dataset.notePage));
-});
 
 // ============================================================================
-// Keyboard Shortcuts (Respects Inputs & Open Dialogs)
+// Keyboard Shortcuts
 // ============================================================================
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.body.getAttribute("data-zen") === "true") {
-    setZenMode(false);
-    return;
+  if (e.key === "Escape") {
+    if (document.body.getAttribute("data-zen") === "true") {
+      setZenMode(false);
+      return;
+    }
+    if (workspace.getAttribute("data-left-open") === "true") {
+      setLeftOpen(false);
+      return;
+    }
+    if (isOverlayViewport() && workspace.getAttribute("data-right-open") === "true") {
+      setRightOpen(false);
+      return;
+    }
   }
 
   const active = document.activeElement;
@@ -841,12 +1520,6 @@ document.addEventListener("keydown", (e) => {
       active.isContentEditable);
   const modalOpen = Boolean(document.querySelector("dialog[open]"));
   if (typing || modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
-
-  if (state.rulerActive && e.shiftKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-    e.preventDefault();
-    updateRulerPosition(state.rulerTop + (e.key === "ArrowDown" ? 40 : -40));
-    return;
-  }
 
   switch (e.key) {
     case "ArrowRight":
@@ -872,7 +1545,7 @@ document.addEventListener("keydown", (e) => {
       break;
     case "0":
       e.preventDefault();
-      fitWidthBtn.click();
+      fitPageBtn.click();
       break;
     case "t":
     case "T":
@@ -922,16 +1595,18 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ============================================================================
-// Loading Published Stories or Local Preview PDFs
+// Loading Published Stories or Local PDF Preview
 // ============================================================================
 async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "", storyMeta = null }) {
   stopSpeech(true);
   state.story = storyMeta;
   state.extractedTextCache.clear();
+  state.quizAnswers = {};
+  state.rotation = 0;
   thumbsRenderedForDoc = null;
 
   readerTitle.textContent = title;
-  document.title = `${title} — SC-StoryTimes Reader`;
+  document.title = `${title} — SC-StoryTimes Studio`;
 
   if (downloadUrl) {
     downloadLink.href = downloadUrl;
@@ -943,34 +1618,33 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
   pagesContainer.innerHTML = `<div class="empty-state">Loading PDF pages...</div>`;
 
   try {
-    const loadingTask = pdfjsLib.getDocument(source);
-    const pdf = await loadingTask.promise;
+    const pdf = await pdfjsLib.getDocument(source).promise;
     state.pdfDoc = pdf;
     state.totalPages = pdf.numPages;
 
     pageTotalEl.textContent = String(pdf.numPages);
     pageJumpInput.max = String(pdf.numPages);
-    pageScrubber.max = String(pdf.numPages);
 
     const saved = storyMeta?.slug ? getReadingProgress(storyMeta.slug) : null;
     state.bookmarks = new Set(saved?.bookmarks || []);
+    state.notes = saved?.notes || {};
     const initialPage = Math.max(1, Math.min(pdf.numPages, startPage || saved?.page || 1));
 
     renderExamNotes(storyMeta);
+    renderQuiz(storyMeta);
+    renderSavedNotesList();
     setCurrentPageState(initialPage, { announceChange: false });
-    await buildPagesLayout({ scrollToCurrent: initialPage > 1 });
+    await buildPagesLayout({ scrollToCurrent: initialPage > 1, preserveSlots: false });
 
-    if (workspace.getAttribute("data-left-open") === "true") {
-      renderThumbnails();
-    }
-    announce(`Loaded ${title}, ${pdf.numPages} pages. Currently on page ${initialPage}.`);
+    if (workspace.getAttribute("data-left-open") === "true") renderThumbnails();
+    announce(`Loaded ${title}, ${pdf.numPages} pages.`);
   } catch (err) {
     pagesContainer.innerHTML = `
       <div class="local-dropzone" role="alert">
         <h2>Could not load this PDF</h2>
-        <p>${escapeHtml(err?.message || "Check the file path or open a local PDF from your computer.")}</p>
+        <p>${escapeHtml(err?.message || "Try opening a local PDF from your device.")}</p>
         <button type="button" class="btn btn-primary" onclick="document.getElementById('local-pdf-input').click()">
-          Choose a PDF file
+          Choose PDF file
         </button>
       </div>
     `;
@@ -979,24 +1653,24 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
 
 function showLocalDropzone() {
   readerTitle.textContent = "Local PDF Preview";
-  document.title = "Local PDF Preview — SC-StoryTimes Reader";
+  document.title = "Local PDF Preview — SC-StoryTimes Studio";
   downloadLink.hidden = true;
   pagesContainer.innerHTML = `
     <div id="dropzone" class="local-dropzone">
-      <h2>Preview any local PDF privately</h2>
-      <p>
-        Drop a story PDF here or choose one from your device. Everything renders locally in your browser —
-        nothing is uploaded — with full access to Webtoon mode, visual comfort filters, reading ruler, and read aloud.
+      <span class="comic-stamp" style="margin-bottom: 12px">PRIVATE PREVIEW</span>
+      <h2 style="margin: 0 0 10px; font-family: var(--font-display)">Drop any PDF here to preview</h2>
+      <p style="margin: 0 0 20px; color: var(--ink-muted)">
+        Renders 100% locally in your browser—nothing is uploaded—with Single, Webtoon, and 2-Page layouts,
+        energetic read aloud, visual comfort filters, reading ruler, and personal study notes.
       </p>
-      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap">
+      <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
         <button type="button" id="dropzone-pick-btn" class="btn btn-primary">Choose PDF file</button>
-        <a class="btn btn-subtle" href="reader.html">Open latest published issue</a>
+        <a class="btn btn-comic-gold" href="reader.html">Open latest CS issue</a>
       </div>
     </div>
   `;
   const dz = document.getElementById("dropzone");
   document.getElementById("dropzone-pick-btn")?.addEventListener("click", () => localPdfInput.click());
-
   ["dragenter", "dragover"].forEach((ev) =>
     dz.addEventListener(ev, (e) => {
       e.preventDefault();
@@ -1027,12 +1701,7 @@ async function openLocalFile(file) {
   const cleanTitle = file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
   await loadPdfDocument(
     { data: new Uint8Array(buffer) },
-    {
-      title: `${cleanTitle} (Local Preview)`,
-      startPage: 1,
-      downloadUrl: "",
-      storyMeta: null,
-    }
+    { title: `${cleanTitle} (Local)`, startPage: 1, downloadUrl: "", storyMeta: null }
   );
 }
 
@@ -1042,14 +1711,17 @@ localPdfInput.addEventListener("change", () => {
   localPdfInput.value = "";
 });
 
-// ============================================================================
-// Bootstrap from URL Parameters
-// ============================================================================
 async function init() {
   const params = new URLSearchParams(window.location.search);
   const modeParam = params.get("mode");
   const slugParam = params.get("story");
   const pageParam = parseInt(params.get("page") || "0", 10);
+  const tabParam = params.get("tab");
+
+  if (tabParam && rightTabs.some((t) => t.key === tabParam)) {
+    activateRightTab(tabParam);
+    setRightOpen(true);
+  }
 
   if (modeParam === "local") {
     showLocalDropzone();
@@ -1058,11 +1730,10 @@ async function init() {
 
   try {
     const resp = await fetch("data/stories.json", { cache: "no-cache" });
-    if (!resp.ok) throw new Error(`Catalog HTTP ${resp.status}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const catalog = await resp.json();
     const stories = catalog.stories || [];
     const target = (slugParam && stories.find((s) => s.slug === slugParam)) || stories[0];
-
     if (!target) {
       showLocalDropzone();
       return;
@@ -1078,7 +1749,7 @@ async function init() {
     pagesContainer.innerHTML = `
       <div class="local-dropzone" role="alert">
         <h2>Could not load story catalog</h2>
-        <p>${escapeHtml(err?.message || "Start a local web server or open a local PDF file directly.")}</p>
+        <p>${escapeHtml(err?.message || "Open via GitHub Pages or a local server.")}</p>
         <button type="button" class="btn btn-primary" onclick="document.getElementById('local-pdf-input').click()">
           Open local PDF
         </button>

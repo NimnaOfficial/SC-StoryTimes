@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SC-StoryTimes — Library Homepage, Shared Chrome & Accessibility Dialog
+   SC-StoryTimes — Comic Studio Homepage, Cast Strip & Formspree Feedback UI
    ========================================================================== */
 
 .site-header {
@@ -8,7 +8,7 @@
   z-index: 100;
   min-height: var(--header-height);
   background: var(--surface);
-  border-bottom: 2px solid var(--border-ink);
+  border-bottom: 2.5px solid var(--border-ink);
 }
 
 .header-inner {
@@ -30,23 +30,24 @@
   color: var(--ink);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   letter-spacing: -0.02em;
 }
 
 .brand-mark {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-ink);
-  border: 2px solid var(--border-ink);
-  box-shadow: 2px 2px 0 var(--border-ink);
-  font-family: var(--font-display);
-  font-size: 0.92rem;
-  font-weight: 700;
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border: 2.5px solid var(--border-ink);
+  box-shadow: 3px 3px 0 var(--border-ink);
+  font-family: var(--font-comic);
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 .header-nav {
@@ -64,7 +65,7 @@
   border-radius: var(--radius-sm);
   color: var(--ink);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.94rem;
 }
 
@@ -82,35 +83,74 @@
 .page-main {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 32px 20px 64px;
+  padding: 28px 20px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
 }
 
-/* Featured Issue Hero (Print Zine Asymmetric Split) */
-.featured-section {
+/* ==========================================================================
+   Comic Issue Hero Spread
+   ========================================================================== */
+.hero-comic-spread {
+  position: relative;
   background: var(--surface);
-  border: 2px solid var(--border-ink);
-  border-radius: var(--radius-md);
+  border: 3px solid var(--border-ink);
+  border-radius: var(--radius-lg);
   box-shadow: var(--comic-shadow);
-  padding: clamp(20px, 3vw, 36px);
+  overflow: hidden;
+}
+
+.hero-top-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-bottom: 2.5px solid var(--border-ink);
+}
+
+.hero-banner-tagline {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.hero-grid {
+  padding: clamp(22px, 3.5vw, 40px);
   display: grid;
-  grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
-  gap: clamp(22px, 3.5vw, 44px);
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 48px);
   align-items: center;
 }
 
 .featured-cover-link {
+  position: relative;
   display: block;
   text-decoration: none;
 }
 
 .featured-cover-frame {
   position: relative;
-  border: 2px solid var(--border-ink);
+  border: 3px solid var(--border-ink);
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface-alt);
   aspect-ratio: 9 / 16;
-  box-shadow: var(--comic-shadow-sm);
+  box-shadow: var(--comic-shadow);
+  transition-property: transform, box-shadow;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .featured-cover-link:hover .featured-cover-frame {
+    transform: translate(-2px, -3px) rotate(-0.8deg);
+    box-shadow: var(--comic-shadow-hover);
+  }
 }
 
 .featured-cover-frame img {
@@ -119,129 +159,233 @@
   object-fit: cover;
 }
 
-.issue-ribbon {
+.cover-corner-stamp {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: -8px;
+  z-index: 3;
+  transform: rotate(-4deg);
+}
+
+.cover-pages-pill {
+  position: absolute;
+  bottom: 12px;
+  inset-inline-end: 12px;
+  z-index: 3;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.featured-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.issue-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.topic-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 4px;
-  background: var(--highlight-soft);
-  color: var(--highlight);
-  border: 1px solid currentColor;
-  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  border: 1.5px solid var(--border-ink);
   font-size: 0.85rem;
-  margin-bottom: 12px;
+  font-weight: 700;
 }
 
 .featured-title {
-  margin: 0 0 10px;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.4vw, 2.55rem);
-  line-height: 1.12;
+  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  line-height: 1.08;
   letter-spacing: -0.025em;
-  max-width: 24ch;
+  max-width: 22ch;
 }
 
 .featured-subtitle {
-  margin: 0 0 14px;
+  margin: 0;
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--accent);
 }
 
-.featured-summary {
-  margin: 0 0 20px;
-  color: var(--ink-muted);
-  max-width: 62ch;
+/* Authentic Comic Speech Bubble */
+.speech-bubble {
+  position: relative;
+  padding: 14px 18px;
+  background: var(--surface-alt);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  max-width: 60ch;
+}
+
+.speech-bubble p {
+  margin: 0;
+  font-size: 0.97rem;
+  color: var(--ink);
 }
 
 .story-meta-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   list-style: none;
   padding: 0;
-  margin: 0 0 22px;
+  margin: 2px 0;
 }
 
 .story-meta-list li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   padding: 4px 10px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .featured-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
+  margin-top: 4px;
 }
 
 .resume-note {
-  margin-top: 14px;
+  margin: 0;
   font-size: 0.9rem;
   color: var(--ink-muted);
 }
 
-/* Reader Feature Strip (Explains the built-in accessible PDF studio) */
-.studio-strip {
-  margin-top: 32px;
-  padding: 20px 24px;
-  background: var(--surface-alt);
-  border: 2px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px;
-  align-items: center;
-}
-
-.studio-strip h2 {
-  margin: 0 0 6px;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-}
-
-.studio-strip p {
-  margin: 0;
-  color: var(--ink-muted);
-  max-width: 64ch;
-  font-size: 0.95rem;
-}
-
-/* Library Shelf Section */
-.shelf-section {
-  margin-top: 44px;
-}
-
-.shelf-header {
+/* ==========================================================================
+   Meet the Comic Cast Strip (Real Cropped Artwork)
+   ========================================================================== */
+.section-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
-.shelf-header h2 {
+.section-head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.65rem;
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
   letter-spacing: -0.02em;
 }
 
-.shelf-count {
+.section-sub {
   margin: 4px 0 0;
   color: var(--ink-muted);
-  font-size: 0.94rem;
+  font-size: 0.95rem;
 }
 
+.cast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.cast-card {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  background: var(--surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--comic-shadow-sm);
+}
+
+.cast-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-sm);
+  border: 2.5px solid var(--border-ink);
+  object-fit: cover;
+  object-position: top center;
+  flex-shrink: 0;
+}
+
+.cast-info {
+  min-width: 0;
+}
+
+.cast-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+.cast-role {
+  margin: 2px 0 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.cast-quote {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   Student PDF Studio Feature Band
+   ========================================================================== */
+.studio-strip {
+  padding: 24px 26px;
+  background: var(--surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--comic-shadow-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+}
+
+.studio-features-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.studio-features-list li {
+  padding: 4px 10px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   All Stories Shelf
+   ========================================================================== */
 .search-controls {
   display: flex;
   flex-wrap: wrap;
@@ -249,43 +393,33 @@
   align-items: center;
 }
 
-.search-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .search-input {
   min-height: 42px;
-  min-width: 240px;
-  padding: 8px 12px;
-  border: 2px solid var(--border-subtle);
+  min-width: 260px;
+  padding: 8px 14px;
+  border: 2px solid var(--border-ink);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-size: 1rem;
 }
 
-.search-input:focus {
-  border-color: var(--accent);
-}
-
 .tag-filter-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .tag-btn {
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 999px;
-  border: 1.5px solid var(--border-subtle);
+  border: 2px solid var(--border-subtle);
   background: var(--surface);
   color: var(--ink);
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.86rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -294,15 +428,14 @@
 }
 
 .tag-btn[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
   border-color: var(--border-ink);
 }
 
-/* Story Grid */
 .story-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 24px;
 }
 
@@ -310,7 +443,7 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 2px solid var(--border-ink);
+  border: 2.5px solid var(--border-ink);
   border-radius: var(--radius-md);
   box-shadow: var(--comic-shadow-sm);
   overflow: hidden;
@@ -320,7 +453,7 @@
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-bottom: 2px solid var(--border-ink);
+  border-bottom: 2.5px solid var(--border-ink);
   background: var(--surface-alt);
 }
 
@@ -348,8 +481,8 @@
 .story-card-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  line-height: 1.25;
+  font-size: 1.24rem;
+  line-height: 1.22;
 }
 
 .story-card-title a {
@@ -365,7 +498,7 @@
 .story-card-summary {
   margin: 0;
   color: var(--ink-muted);
-  font-size: 0.93rem;
+  font-size: 0.92rem;
 }
 
 .story-card-tags {
@@ -374,7 +507,7 @@
   gap: 6px;
   list-style: none;
   padding: 0;
-  margin: 4px 0 0;
+  margin: 2px 0 0;
 }
 
 .story-card-tags li {
@@ -389,7 +522,7 @@
 .story-card-footer {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1.5px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -399,17 +532,16 @@
 .story-card-meta {
   font-size: 0.85rem;
   color: var(--ink-muted);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Weekly Cadence Card */
 .upcoming-card {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   padding: 24px;
-  border: 2px dashed var(--border-subtle);
+  border: 2.5px dashed var(--border-ink);
   border-radius: var(--radius-md);
   background: var(--surface-alt);
 }
@@ -417,13 +549,214 @@
 .upcoming-card h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.2rem;
 }
 
 .upcoming-card p {
   margin: 0;
   color: var(--ink-muted);
   font-size: 0.93rem;
+}
+
+/* ==========================================================================
+   Public Reader Feedback & Next-Topic Request Section (Formspree AJAX)
+   ========================================================================== */
+.feedback-section {
+  background: var(--surface);
+  border: 3px solid var(--border-ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--comic-shadow);
+  overflow: hidden;
+}
+
+.feedback-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.28fr);
+}
+
+.feedback-pitch {
+  padding: clamp(22px, 3vw, 36px);
+  background: var(--surface-alt);
+  border-inline-end: 2.5px solid var(--border-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.feedback-pitch h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 1.95rem);
+  line-height: 1.15;
+}
+
+.feedback-pitch p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.quick-topic-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topic-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--border-ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.topic-chip:hover {
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+}
+
+.feedback-form-wrap {
+  padding: clamp(22px, 3vw, 36px);
+}
+
+.feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.field-hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.field-input,
+.field-select,
+.field-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.field-textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+  border-color: var(--accent);
+}
+
+.field-input[aria-invalid="true"],
+.field-textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+/* Accessible Rating Radio Pills */
+.rating-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.rating-fieldset legend {
+  font-weight: 700;
+  font-size: 0.92rem;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.rating-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rating-option {
+  position: relative;
+}
+
+.rating-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.rating-option label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-subtle);
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.rating-option input:checked + label {
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border-color: var(--border-ink);
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.rating-option input:focus-visible + label {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.form-banner {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-ink);
+  font-weight: 600;
+}
+
+.form-banner-success {
+  background: var(--success-soft);
+  color: var(--ink);
+}
+
+.form-banner-error {
+  background: var(--comic-coral-soft);
+  color: var(--ink);
 }
 
 .empty-state {
@@ -436,7 +769,7 @@
 
 /* Footer */
 .site-footer {
-  border-top: 2px solid var(--border-subtle);
+  border-top: 2.5px solid var(--border-ink);
   background: var(--surface);
   padding: 24px 20px;
 }
@@ -461,10 +794,10 @@
 
 /* Native <dialog> Modal for Accessibility Settings & Shortcuts */
 dialog.a11y-dialog {
-  width: min(520px, calc(100vw - 24px));
-  max-height: calc(100vh - 32px);
+  width: min(540px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
   padding: 0;
-  border: 2px solid var(--border-ink);
+  border: 3px solid var(--border-ink);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
@@ -473,7 +806,7 @@ dialog.a11y-dialog {
 }
 
 dialog.a11y-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.62);
+  background: rgba(15, 23, 42, 0.65);
 }
 
 .dialog-header {
@@ -481,8 +814,8 @@ dialog.a11y-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 2px solid var(--border-subtle);
+  padding: 15px 20px;
+  border-bottom: 2px solid var(--border-ink);
   background: var(--surface-alt);
 }
 
@@ -495,10 +828,10 @@ dialog.a11y-dialog::backdrop {
 .dialog-body {
   padding: 20px;
   overflow-y: auto;
-  max-height: calc(100vh - 150px);
+  max-height: calc(100dvh - 150px);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .pref-group {
@@ -509,8 +842,8 @@ dialog.a11y-dialog::backdrop {
 
 .pref-group legend {
   font-weight: 700;
-  font-size: 0.95rem;
-  margin-bottom: 10px;
+  font-size: 0.94rem;
+  margin-bottom: 8px;
   padding: 0;
 }
 
@@ -531,10 +864,10 @@ dialog.a11y-dialog::backdrop {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: 700;
+  font-size: 0.88rem;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .choice-btn:hover {
@@ -560,7 +893,7 @@ dialog.a11y-dialog::backdrop {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border: 1.5px solid var(--border-subtle);
+  border: 2px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -570,6 +903,7 @@ dialog.a11y-dialog::backdrop {
   height: 22px;
   accent-color: var(--accent);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .slider-row {
@@ -581,7 +915,7 @@ dialog.a11y-dialog::backdrop {
 .slider-row label {
   display: flex;
   justify-content: space-between;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.9rem;
 }
 
@@ -600,28 +934,42 @@ dialog.a11y-dialog::backdrop {
   background: var(--surface-alt);
 }
 
-/* Responsive */
-@media (max-width: 780px) {
-  .featured-section {
+/* Responsive Breakpoints (content-driven) */
+@media (max-width: 860px) {
+  .hero-grid {
     grid-template-columns: 1fr;
   }
 
   .featured-cover-frame {
-    max-width: 260px;
+    max-width: 250px;
     margin: 0 auto;
+  }
+
+  .feedback-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .feedback-pitch {
+    border-inline-end: 0;
+    border-bottom: 2.5px solid var(--border-ink);
   }
 
   .studio-strip {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 600px) {
+  .form-row-2 {
+    grid-template-columns: 1fr;
+  }
 
   .search-input {
-    min-width: 100%;
+    min-width: 0;
     width: 100%;
   }
 
-  .search-controls,
-  .search-field {
+  .search-controls {
     width: 100%;
   }
 }

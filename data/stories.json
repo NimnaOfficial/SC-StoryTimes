@@ -36,6 +36,100 @@
         "Gimi (AI Guide Robot)",
         "Dr. Data Audit (Dirty Data Clinic Specialist)"
       ],
+      "cast": [
+        {
+          "name": "Nima",
+          "role": "CS University Student",
+          "avatar": "stories/from-messy-receipts-to-smart-decisions/cast-nima.webp",
+          "quote": "Wait, why did one 5-year sales report freeze the whole MegaMart checkout?"
+        },
+        {
+          "name": "Gimi",
+          "role": "AI Guide Robot",
+          "avatar": "stories/from-messy-receipts-to-smart-decisions/cast-gimi.webp",
+          "quote": "Follow this receipt through the portal—let's turn messy data into exam mastery!"
+        },
+        {
+          "name": "Dr. Data Audit",
+          "role": "Dirty Data Clinic Specialist",
+          "avatar": "stories/from-messy-receipts-to-smart-decisions/cast-doctor.webp",
+          "quote": "Real-world data is dirty, noisy, and inconsistent. Time for the Shrink-Ray!"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Why did running a 5-year sales trend freeze Register 1 during the 6 PM rush?",
+          "options": [
+            "Register 1 ran out of receipt paper",
+            "OLTP systems are built for fast daily CRUD transactions, not heavy multi-year historical queries",
+            "Data Warehouses cannot read sales data",
+            "Registers only support OLAP Roll-Up queries"
+          ],
+          "answerIndex": 1,
+          "explanation": "OLTP (Online Transaction Processing) optimizes fast Read/Add/Change/Delete operations. Running massive historical aggregations locks operational tables—that's why we separate analysis into a read-only Data Warehouse.",
+          "page": 1
+        },
+        {
+          "question": "What does the S-I-N-T memory trick for Data Warehouses stand for?",
+          "options": [
+            "Sorted, Indexed, Normalized, Transactional",
+            "Subject-Oriented, Integrated, Non-Volatile, Time-Variant",
+            "Streaming, Incremental, Networked, Tabular",
+            "Structured, Isolated, Numeric, Temporary"
+          ],
+          "answerIndex": 1,
+          "explanation": "Bill Inmon's four defining properties of a Data Warehouse are Subject-Oriented, Integrated, Non-Volatile (read-only), and Time-Variant (historical snapshots).",
+          "page": 2
+        },
+        {
+          "question": "When should you design SMART KPIs in a Business Intelligence project?",
+          "options": [
+            "After building all OLAP cubes",
+            "Only during Incremental Loads",
+            "BEFORE building the Data Warehouse, so you don't miss required source data",
+            "After deleting old OLTP receipts"
+          ],
+          "answerIndex": 2,
+          "explanation": "Goal first, warehouse second! Designing Specific, Measurable, Achievable, Relevant, Time-bound KPIs first ensures the warehouse captures every metric leaders need.",
+          "page": 3
+        },
+        {
+          "question": "Which preprocessing step prevents huge salaries (like Rs 150,000) from biasing distance algorithms?",
+          "options": [
+            "Normalization (such as Min-Max scaling between 0 and 1)",
+            "SCD Type 1 Overwrite",
+            "OLAP Pivot",
+            "Full Load into Staging"
+          ],
+          "answerIndex": 0,
+          "explanation": "Normalization (Min-Max, Z-Score, or Decimal Scaling) shrinks attributes onto a comparable scale so huge numbers don't dominate distance calculations.",
+          "page": 7
+        },
+        {
+          "question": "Maya moved from Colombo to Kandy. Which SCD Type keeps her old 2024 receipts credited to Colombo while recording Kandy for new sales?",
+          "options": [
+            "SCD Type 0 (Retain Original)",
+            "SCD Type 1 (Overwrite)",
+            "SCD Type 2 (Add a new Active/Expired row)",
+            "None—you must delete her 2024 receipts"
+          ],
+          "answerIndex": 2,
+          "explanation": "SCD Type 2 preserves full historical accuracy by expiring the Colombo row and inserting a new Active row for Kandy with a new Surrogate Key.",
+          "page": 10
+        },
+        {
+          "question": "Which OLAP move zooms out from January, February, and March sales to show one combined Quarter 1 summary?",
+          "options": [
+            "Slice",
+            "Drill-Down",
+            "Roll-Up",
+            "Pivot"
+          ],
+          "answerIndex": 2,
+          "explanation": "Roll-Up aggregates data up a concept hierarchy (Month → Quarter). Drill-Down goes the opposite way (Quarter → Month).",
+          "page": 12
+        }
+      ],
       "keyTakeaways": [
         {
           "term": "OLTP vs. Data Warehouse",

@@ -1,20 +1,23 @@
 /* ==========================================================================
-   SC-StoryTimes — Shared Preferences, Theme & Accessibility Dialog Controller
+   SC-StoryTimes — Shared Preferences, Theme Suppression & A11y Dialog
    ========================================================================== */
 
-const PREFS_KEY = "sc_storytimes_prefs_v1";
+const PREFS_KEY = "sc_storytimes_prefs_v2";
 
 export const DEFAULT_PREFS = {
   theme: "light", // light | dark | sepia | high-contrast
   font: "default", // default | hyperlegible | dyslexia-friendly
   textScale: "100", // 100 | 115 | 130
   reduceMotion: false,
-  // Reader-specific visual comfort & speech prefs
-  pageFilter: "none", // none | warm | invert | contrast | grayscale | protanopia | deuteranopia | tritanopia
+  // Reader visual comfort & audio prefs
+  pageFilter: "none",
   brightness: 100,
   contrast: 100,
-  readingMode: "webtoon", // webtoon | single | spread
-  ttsRate: 1.0,
+  readingMode: "single", // single | webtoon | spread (single fits whole comic page cleanly!)
+  ttsStyle: "energetic-boy", // energetic-boy | comic-cast | calm-study
+  ttsVoiceName: "auto",
+  ttsRate: 1.08,
+  ttsPitch: 1.18,
 };
 
 export function loadPrefs() {
@@ -37,14 +40,33 @@ export function loadPrefs() {
   }
 }
 
+export function applyPrefs(prefs, { suppressTransitions = false } = {}) {
+  const root = document.documentElement;
+  if (suppressTransitions) {
+    root.classList.add("theme-switching");
+  }
+  root.setAttribute("data-theme", prefs.theme);
+  root.setAttribute("data-font", prefs.font);
+  root.setAttribute("data-text-scale", String(prefs.textScale));
+  root.setAttribute("data-reduce-motion", prefs.reduceMotion ? "true" : "false");
+
+  if (suppressTransitions) {
+    // Force style flush then re-enable transitions on next frame (better-motion)
+    void root.offsetHeight;
+    window.requestAnimationFrame(() => root.classList.remove("theme-switching"));
+  }
+}
+
 export function savePrefs(next) {
-  const merged = { ...loadPrefs(), ...next };
+  const prev = loadPrefs();
+  const merged = { ...prev, ...next };
+  const themeChanged = prev.theme !== merged.theme;
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(merged));
   } catch {
-    // Ignore storage quota / private mode failures
+    // Ignore private mode storage errors
   }
-  applyPrefs(merged);
+  applyPrefs(merged, { suppressTransitions: themeChanged });
   window.dispatchEvent(new CustomEvent("sc:prefs-changed", { detail: merged }));
   return merged;
 }
@@ -52,21 +74,11 @@ export function savePrefs(next) {
 export function resetPrefs() {
   try {
     localStorage.removeItem(PREFS_KEY);
-  } catch {
-    // Ignore
-  }
+  } catch {}
   const fresh = { ...DEFAULT_PREFS };
-  applyPrefs(fresh);
+  applyPrefs(fresh, { suppressTransitions: true });
   window.dispatchEvent(new CustomEvent("sc:prefs-changed", { detail: fresh }));
   return fresh;
-}
-
-export function applyPrefs(prefs) {
-  const root = document.documentElement;
-  root.setAttribute("data-theme", prefs.theme);
-  root.setAttribute("data-font", prefs.font);
-  root.setAttribute("data-text-scale", String(prefs.textScale));
-  root.setAttribute("data-reduce-motion", prefs.reduceMotion ? "true" : "false");
 }
 
 export function announce(message) {
@@ -89,11 +101,9 @@ export function getReadingProgress(slug) {
 
 export function saveReadingProgress(slug, data) {
   try {
-    const prev = getReadingProgress(slug) || { bookmarks: [] };
+    const prev = getReadingProgress(slug) || { bookmarks: [], notes: {} };
     localStorage.setItem(`sc_progress_${slug}`, JSON.stringify({ ...prev, ...data }));
-  } catch {
-    // Ignore
-  }
+  } catch {}
 }
 
 export function initA11yDialog({ includeReaderControls = false } = {}) {
@@ -119,7 +129,11 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
           el.value = String(current[key]);
           const out = dialog.querySelector(`[data-output-for="${key}"]`);
           if (out) {
-            out.textContent = key === "ttsRate" ? `${Number(current[key]).toFixed(2)}x` : `${current[key]}%`;
+            if (key === "ttsRate" || key === "ttsPitch") {
+              out.textContent = `${Number(current[key]).toFixed(2)}x`;
+            } else {
+              out.textContent = `${current[key]}%`;
+            }
           }
         }
       });
@@ -131,10 +145,10 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
         sepia: "Theme: Warm Sepia",
         "high-contrast": "Theme: High Contrast",
       };
-      quickThemeBtn.setAttribute("aria-label", `${labels[current.theme] || "Change theme"}. Click to switch theme.`);
+      quickThemeBtn.setAttribute("aria-label", `${labels[current.theme] || "Theme"}. Click to switch.`);
       const span = quickThemeBtn.querySelector("[data-theme-label]");
       if (span) {
-        const short = { light: "Light", dark: "Dark", sepia: "Sepia", "high-contrast": "High Contrast" };
+        const short = { light: "Light", dark: "Dark", sepia: "Sepia", "high-contrast": "AAA" };
         span.textContent = short[current.theme] || "Theme";
       }
     }
@@ -153,7 +167,7 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
     });
   }
 
-  if (!dialog) return;
+  if (!dialog) return {};
 
   if (!includeReaderControls) {
     dialog.querySelectorAll("[data-reader-only]").forEach((el) => {
@@ -175,26 +189,19 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
   };
 
   openBtn?.addEventListener("click", () => openModal(openBtn));
+  closeBtn?.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => triggerEl?.focus?.());
 
-  closeBtn?.addEventListener("click", () => {
-    dialog.close();
-  });
-
-  dialog.addEventListener("close", () => {
-    if (triggerEl && typeof triggerEl.focus === "function") {
-      triggerEl.focus();
-    }
-  });
-
-  // Close when clicking outside dialog card
   dialog.addEventListener("click", (e) => {
     const rect = dialog.getBoundingClientRect();
-    const inside =
-      e.clientX >= rect.left &&
-      e.clientX <= rect.right &&
-      e.clientY >= rect.top &&
-      e.clientY <= rect.bottom;
-    if (!inside) dialog.close();
+    if (
+      e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom
+    ) {
+      dialog.close();
+    }
   });
 
   dialog.addEventListener("click", (e) => {

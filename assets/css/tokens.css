@@ -1,33 +1,45 @@
 /* ==========================================================================
-   SC-StoryTimes Design System Tokens & Accessibility Foundations
-   Editorial Comic-Zine Palette + 4 WCAG-verified Themes
+   SC-StoryTimes Design System Tokens — Indie Graphic-Novel & Study Studio
+   4 WCAG-Verified Themes + Halftone Comic Texture + Accessible Typography
    ========================================================================== */
 
 :root {
-  /* Paper Light (Default) */
-  --bg: #f7f9fc;
+  /* Paper Light (Default — Archival Comic Stock + Ink + Cobalt + Comic Gold) */
+  --bg: #faf7f0;
+  --bg-pattern: radial-gradient(rgba(15, 23, 42, 0.065) 1.2px, transparent 1.2px);
   --surface: #ffffff;
-  --surface-alt: #edf2f7;
+  --surface-alt: #f1ede2;
   --surface-elevated: #ffffff;
+  --stage-bg: #e7e2d6;
+
   --ink: #0f172a;
   --ink-muted: #475569;
   --accent: #1d4ed8;
   --accent-hover: #1e40af;
   --accent-soft: #dbeafe;
   --accent-ink: #ffffff;
-  --highlight: #b45309;
-  --highlight-soft: #fef3c7;
+
+  --comic-gold: #facc15;
+  --comic-gold-ink: #0f172a;
+  --comic-coral: #e11d48;
+  --comic-coral-soft: #ffe4e6;
+  --highlight: #9a3412;
+  --highlight-soft: #ffedd5;
+
   --border-ink: #0f172a;
   --border-subtle: #cbd5e1;
   --focus-ring: #d97706;
   --danger: #b91c1c;
   --success: #15803d;
+  --success-soft: #dcfce7;
 
-  /* Print-inspired comic offset shadow (no generic SaaS blur) */
-  --comic-shadow: 5px 5px 0 var(--border-ink);
+  /* Authentic print comic ink shadows */
+  --comic-shadow: 6px 6px 0 var(--border-ink);
   --comic-shadow-sm: 3px 3px 0 var(--border-ink);
+  --comic-shadow-hover: 8px 8px 0 var(--border-ink);
 
   /* Typography */
+  --font-comic: "Bangers", "Space Grotesk", system-ui, sans-serif;
   --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
   --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -38,87 +50,123 @@
   --line-height-body: 1.65;
 
   /* Layout */
-  --header-height: 68px;
-  --max-width: 1180px;
+  --header-height: 66px;
+  --max-width: 1200px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 }
 
 /* Studio Dark Theme */
 [data-theme="dark"] {
-  --bg: #0d1117;
-  --surface: #161b22;
-  --surface-alt: #1e2631;
-  --surface-elevated: #1c222b;
-  --ink: #f1f5f9;
+  --bg: #0b101b;
+  --bg-pattern: radial-gradient(rgba(148, 163, 184, 0.1) 1.2px, transparent 1.2px);
+  --surface: #131b2e;
+  --surface-alt: #1b253d;
+  --surface-elevated: #1c2640;
+  --stage-bg: #070b13;
+
+  --ink: #f8fafc;
   --ink-muted: #cbd5e1;
-  --accent: #60a5fa;
-  --accent-hover: #93c5fd;
-  --accent-soft: #1e3a5f;
-  --accent-ink: #09101d;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-soft: #172d4a;
+  --accent-ink: #07101f;
+
+  --comic-gold: #facc15;
+  --comic-gold-ink: #0f172a;
+  --comic-coral: #fb7185;
+  --comic-coral-soft: #3b1322;
   --highlight: #fbbf24;
-  --highlight-soft: #3b2d0c;
+  --highlight-soft: #362809;
+
   --border-ink: #64748b;
-  --border-subtle: #303946;
-  --focus-ring: #fbbf24;
+  --border-subtle: #2c3954;
+  --focus-ring: #facc15;
   --danger: #f87171;
   --success: #4ade80;
-  --comic-shadow: 5px 5px 0 #000000;
-  --comic-shadow-sm: 3px 3px 0 #000000;
+  --success-soft: #0f2f1e;
+
+  --comic-shadow: 6px 6px 0 #02040a;
+  --comic-shadow-sm: 3px 3px 0 #02040a;
+  --comic-shadow-hover: 8px 8px 0 #02040a;
 }
 
 /* Warm Sepia Theme */
 [data-theme="sepia"] {
-  --bg: #f6efe2;
-  --surface: #fcf8f0;
-  --surface-alt: #ebe0cc;
-  --surface-elevated: #fffdf8;
-  --ink: #291e14;
-  --ink-muted: #5b4938;
+  --bg: #f4ead9;
+  --bg-pattern: radial-gradient(rgba(41, 30, 20, 0.07) 1.2px, transparent 1.2px);
+  --surface: #fcf7ee;
+  --surface-alt: #eadcc4;
+  --surface-elevated: #fffbf3;
+  --stage-bg: #dfd0b6;
+
+  --ink: #271c12;
+  --ink-muted: #5a4736;
   --accent: #1e40af;
   --accent-hover: #1e3a8a;
-  --accent-soft: #e0e7ff;
+  --accent-soft: #dde5fb;
   --accent-ink: #ffffff;
+
+  --comic-gold: #f59e0b;
+  --comic-gold-ink: #1c140c;
+  --comic-coral: #be123c;
+  --comic-coral-soft: #fce7f3;
   --highlight: #92400e;
-  --highlight-soft: #f5e1be;
-  --border-ink: #291e14;
-  --border-subtle: #d4c3a8;
+  --highlight-soft: #f5dfbb;
+
+  --border-ink: #271c12;
+  --border-subtle: #cbb799;
   --focus-ring: #1e40af;
   --danger: #991b1b;
   --success: #166534;
+  --success-soft: #dcfce7;
 }
 
 /* High Contrast Theme (WCAG AAA) */
 [data-theme="high-contrast"] {
   --bg: #000000;
+  --bg-pattern: none;
   --surface: #000000;
   --surface-alt: #141414;
   --surface-elevated: #000000;
+  --stage-bg: #050505;
+
   --ink: #ffffff;
   --ink-muted: #ffee58;
   --accent: #ffee58;
   --accent-hover: #ffffff;
-  --accent-soft: #222200;
+  --accent-soft: #262600;
   --accent-ink: #000000;
+
+  --comic-gold: #ffee58;
+  --comic-gold-ink: #000000;
+  --comic-coral: #ff77aa;
+  --comic-coral-soft: #2b0014;
   --highlight: #00ffff;
   --highlight-soft: #002b2b;
+
   --border-ink: #ffffff;
   --border-subtle: #ffee58;
   --focus-ring: #00ffff;
   --danger: #ff6b6b;
   --success: #69f0ae;
-  --comic-shadow: 4px 4px 0 #ffee58;
-  --comic-shadow-sm: 2px 2px 0 #ffee58;
+  --success-soft: #002b18;
+
+  --comic-shadow: 5px 5px 0 #ffee58;
+  --comic-shadow-sm: 3px 3px 0 #ffee58;
+  --comic-shadow-hover: 6px 6px 0 #00ffff;
 }
 
 /* Accessible Font Modes */
 [data-font="hyperlegible"] {
+  --font-comic: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-display: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
 }
 
 [data-font="dyslexia-friendly"] {
+  --font-comic: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-display: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
   --letter-spacing-extra: 0.045em;
@@ -126,13 +174,19 @@
   --line-height-body: 1.85;
 }
 
-/* UI Text Scale */
 [data-text-scale="115"] {
   --ui-scale: 1.15;
 }
 
 [data-text-scale="130"] {
   --ui-scale: 1.3;
+}
+
+/* Suppress transition smear during theme switch (better-motion) */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 /* Base Reset */
@@ -144,7 +198,7 @@
 
 html {
   font-size: calc(16px * var(--ui-scale));
-  scroll-padding-top: calc(var(--header-height) + 18px);
+  scroll-padding-block-start: calc(var(--header-height) + 18px);
   color-scheme: light;
 }
 
@@ -156,13 +210,16 @@ html[data-theme="high-contrast"] {
 body {
   margin: 0;
   background-color: var(--bg);
+  background-image: var(--bg-pattern);
+  background-size: 16px 16px;
   color: var(--ink);
   font-family: var(--font-body);
   line-height: var(--line-height-body);
   letter-spacing: var(--letter-spacing-extra);
   word-spacing: var(--word-spacing-extra);
   -webkit-font-smoothing: antialiased;
-  min-height: 100vh;
+  min-height: 100dvh;
+  text-wrap: pretty;
 }
 
 img,
@@ -189,24 +246,28 @@ a:hover {
   color: var(--accent-hover);
 }
 
-/* Visible Keyboard Focus (WCAG 2.4.7 & 2.4.11 & 2.4.13) */
+/* Guarantee HTML [hidden] always beats component display rules */
+[hidden] {
+  display: none !important;
+}
+
+/* Visible Keyboard Focus (WCAG 2.4.7, 2.4.11, 2.4.13) */
 :focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-/* Skip Link (First Focusable Element) */
 .skip-link {
   position: fixed;
   top: -120px;
-  left: 16px;
+  inset-inline-start: 16px;
   z-index: 2000;
   padding: 12px 18px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
   font-weight: 700;
   text-decoration: none;
-  border: 2px solid var(--border-ink);
+  border: 2.5px solid var(--border-ink);
   border-radius: var(--radius-sm);
   box-shadow: var(--comic-shadow-sm);
 }
@@ -215,7 +276,6 @@ a:hover {
   top: 14px;
 }
 
-/* Screen-reader-only utility */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -228,7 +288,7 @@ a:hover {
   border: 0;
 }
 
-/* Reduced Motion Respect (WCAG 2.3.3 + Manual Toggle) */
+/* Reduced Motion Respect */
 [data-reduce-motion="true"] *,
 [data-reduce-motion="true"] *::before,
 [data-reduce-motion="true"] *::after {
@@ -249,42 +309,49 @@ a:hover {
   }
 }
 
-/* Forced Colors / Windows High Contrast Preservation */
 @media (forced-colors: active) {
   :focus-visible {
     outline: 3px solid Highlight;
   }
   .btn,
   .story-card,
-  .featured-cover-frame,
+  .comic-panel,
   dialog {
     border: 2px solid CanvasText;
   }
 }
 
-/* Shared Buttons (min 40px height, 44px on touch) */
+/* Comic-Style Interactive Buttons (min 40px desktop, 44px touch, exact 0.96 press scale) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
-  min-width: 42px;
-  padding: 0 16px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 0 15px;
   border-radius: var(--radius-sm);
   border: 2px solid var(--border-ink);
   background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
-  font-size: 0.94rem;
+  font-weight: 700;
+  font-size: 0.92rem;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
+  transition-property: transform, background-color, box-shadow, border-color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
   background: var(--surface-alt);
   color: var(--ink);
+}
+
+.btn:not(:disabled):active {
+  transform: scale(0.96);
 }
 
 .btn-primary {
@@ -294,9 +361,21 @@ a:hover {
   box-shadow: var(--comic-shadow-sm);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
   color: var(--accent-ink);
+}
+
+.btn-comic-gold {
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border-color: var(--border-ink);
+  box-shadow: var(--comic-shadow-sm);
+}
+
+.btn-comic-gold:hover:not(:disabled) {
+  filter: brightness(0.96);
+  color: var(--comic-gold-ink);
 }
 
 .btn-subtle {
@@ -304,12 +383,19 @@ a:hover {
   background: var(--surface);
 }
 
-.btn-subtle:hover {
+.btn-subtle:hover:not(:disabled) {
   border-color: var(--border-ink);
 }
 
 .btn-icon {
   padding: 0 10px;
+}
+
+.btn-sm {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 11px;
+  font-size: 0.85rem;
 }
 
 .btn[aria-pressed="true"] {
@@ -319,7 +405,7 @@ a:hover {
 }
 
 .btn:disabled {
-  opacity: 0.48;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -330,6 +416,23 @@ a:hover {
   }
 }
 
+/* Comic Stamp Badge */
+.comic-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border: 2px solid var(--border-ink);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--border-ink);
+  font-family: var(--font-comic);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
 kbd {
   display: inline-block;
   padding: 2px 6px;
@@ -337,8 +440,8 @@ kbd {
   font-size: 0.8em;
   line-height: 1.3;
   background: var(--surface-alt);
-  border: 1px solid var(--border-subtle);
-  border-bottom-width: 2px;
+  border: 1.5px solid var(--border-subtle);
+  border-bottom-width: 2.5px;
   border-radius: 4px;
   color: var(--ink);
 }

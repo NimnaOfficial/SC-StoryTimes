@@ -2,16 +2,16 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SC-StoryTimes — Visual Computer Science Stories</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SC-StoryTimes — Visual Computer Science Comics &amp; Study Studio</title>
     <meta
       name="description"
-      content="Weekly visual Computer Science stories with a built-in accessible PDF reader, screen-reader transcripts, read-aloud audio, and visual comfort filters."
+      content="Weekly illustrated Computer Science comic stories with a custom accessible PDF studio, energetic read-aloud narration, interactive CS quizzes, and exam cheat sheets."
     />
-    <meta property="og:title" content="SC-StoryTimes — Visual Computer Science Stories" />
+    <meta property="og:title" content="SC-StoryTimes — Visual Computer Science Comics" />
     <meta
       property="og:description"
-      content="Illustrated Computer Science stories with an accessible PDF reader, synced page transcripts, and exam study notes."
+      content="Master Computer Science exams through illustrated comics, an accessible PDF studio, active-recall notes, and interactive quizzes."
     />
     <meta property="og:type" content="website" />
     <meta
@@ -21,18 +21,20 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231d4ed8' stroke='%230f172a' stroke-width='4'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='28' fill='%23ffffff'%3ESC%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23facc15' stroke='%230f172a' stroke-width='5'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='28' fill='%230f172a'%3ESC%3C/text%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bangers&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem("sc_storytimes_prefs_v1");
+          var raw = localStorage.getItem("sc_storytimes_prefs_v2");
           var p = raw ? JSON.parse(raw) : null;
           var theme =
             (p && p.theme) ||
@@ -61,13 +63,14 @@
         </a>
 
         <nav class="header-nav" aria-label="Primary">
-          <a class="nav-link" href="./" aria-current="page">Library</a>
-          <a class="nav-link" href="reader.html">PDF Reader</a>
-          <button type="button" id="quick-theme-btn" class="btn btn-subtle">
+          <a class="nav-link" href="#issues" aria-current="page">Issues</a>
+          <a class="nav-link" href="reader.html">PDF Studio</a>
+          <a class="nav-link" href="#feedback">Feedback</a>
+          <button type="button" id="quick-theme-btn" class="btn btn-subtle btn-sm">
             <span aria-hidden="true">&#9680;</span>
             <span data-theme-label>Light</span>
           </button>
-          <button type="button" id="open-a11y-btn" class="btn btn-subtle">
+          <button type="button" id="open-a11y-btn" class="btn btn-subtle btn-sm">
             <span aria-hidden="true">&#9881;</span>
             <span>Accessibility</span>
           </button>
@@ -76,62 +79,240 @@
     </header>
 
     <main id="main-content" class="page-main" tabindex="-1">
-      <h1 class="sr-only">SC-StoryTimes Computer Science Visual Story Library</h1>
+      <h1 class="sr-only">SC-StoryTimes Visual Computer Science Comics &amp; Study Library</h1>
 
-      <!-- Featured Latest Issue -->
+      <!-- Comic Hero Spread (Featured Latest Issue) -->
       <section aria-labelledby="featured-heading" id="featured-container">
-        <div class="empty-state">Loading stories...</div>
+        <div class="empty-state">Loading latest issue...</div>
       </section>
 
-      <!-- Custom Accessible PDF Studio Callout -->
+      <!-- Meet the Cast (Real Cropped Artwork from Issue #1) -->
+      <section aria-labelledby="cast-heading" id="cast-section" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="cast-heading">Inside the story world</h2>
+            <p class="section-sub">Learn complex Computer Science concepts alongside Nima and Gimi every week.</p>
+          </div>
+        </div>
+        <div class="cast-grid" id="cast-grid"></div>
+      </section>
+
+      <!-- Custom Accessible PDF Study Studio Callout -->
       <section class="studio-strip" aria-labelledby="studio-heading">
         <div>
-          <h2 id="studio-heading">Built with a custom accessible PDF reader</h2>
-          <p>
-            Every story opens inside our distraction-free PDF viewer with continuous Webtoon or single-page
-            reading, synced page-by-page transcripts, read-aloud narration, color-comfort filters, dyslexia-friendly
-            type, and full keyboard controls. You can also open any local PDF to preview it before publishing.
+          <span class="comic-stamp" style="margin-bottom: 10px">STUDENT PDF STUDIO</span>
+          <h2 id="studio-heading" style="margin: 0 0 6px; font-family: var(--font-display)">
+            Built for distraction-free comic reading &amp; exam prep
+          </h2>
+          <p style="margin: 0; color: var(--ink-muted); max-width: 64ch">
+            Every issue opens inside our flexible PDF previewer with Single-Page, Webtoon Scroll, and
+            2-Page modes, energetic character read-aloud audio, Active Recall exam notes, self-quizzes,
+            personal page notes export, and private local PDF previewing.
           </p>
+          <ul class="studio-features-list" aria-label="Included study tools">
+            <li>Energetic Young-Boy &amp; Cast Audio</li>
+            <li>Active Recall Blur Notes</li>
+            <li>6-Question Self-Quiz</li>
+            <li>Personal Notes Export (.md)</li>
+            <li>Color-Vision &amp; Dark Page Filters</li>
+          </ul>
         </div>
-        <a class="btn btn-primary" href="reader.html?mode=local">Open local PDF</a>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <a class="btn btn-primary" href="reader.html">Open PDF Studio</a>
+          <a class="btn btn-comic-gold" href="reader.html?mode=local">Preview local PDF</a>
+        </div>
       </section>
 
-      <!-- All Stories Shelf -->
-      <section class="shelf-section" aria-labelledby="shelf-heading">
-        <div class="shelf-header">
+      <!-- All Published Issues Shelf -->
+      <section id="issues" class="shelf-section" aria-labelledby="shelf-heading">
+        <div class="section-head">
           <div>
-            <h2 id="shelf-heading">All issues</h2>
-            <p class="shelf-count" id="shelf-count">Showing stories</p>
+            <h2 id="shelf-heading">All published CS issues</h2>
+            <p class="section-sub" id="shelf-count">Loading issues...</p>
           </div>
 
           <div class="search-controls">
-            <div class="search-field">
-              <label for="story-search" class="sr-only">Search stories by title or CS topic</label>
-              <input
-                id="story-search"
-                name="q"
-                type="search"
-                class="search-input"
-                placeholder="Search OLTP, ETL, OLAP..."
-                autocomplete="off"
-              />
-            </div>
+            <label for="story-search" class="sr-only">Search stories by title or CS topic</label>
+            <input
+              id="story-search"
+              name="q"
+              type="search"
+              class="search-input"
+              placeholder="Search OLTP, ETL, SCD, OLAP..."
+              autocomplete="off"
+            />
           </div>
         </div>
 
         <div class="tag-filter-row" id="tag-filters" role="group" aria-label="Filter stories by topic"></div>
-
         <div class="story-grid" id="story-grid"></div>
+      </section>
+
+      <!-- Public Reader Feedback & Next-Topic Request (Formspree Vanilla JS AJAX) -->
+      <section id="feedback" class="feedback-section" aria-labelledby="feedback-heading">
+        <div class="feedback-grid">
+          <div class="feedback-pitch">
+            <span class="comic-stamp" style="align-self: flex-start">READER VOICE</span>
+            <h2 id="feedback-heading">Share feedback or vote on next week's CS comic</h2>
+            <p>
+              Tell Nimna what helped you study, report anything tricky in the PDF reader, or request
+              the Computer Science subject you want turned into an illustrated story next.
+            </p>
+
+            <div>
+              <p style="font-weight: 700; font-size: 0.88rem; margin: 0 0 8px; color: var(--ink)">
+                Tap a topic to quick-fill a request:
+              </p>
+              <div class="quick-topic-group" id="quick-topic-chips">
+                <button type="button" class="topic-chip" data-topic-idea="SQL Joins, Indexing & Query Optimization">
+                  SQL &amp; Indexing
+                </button>
+                <button type="button" class="topic-chip" data-topic-idea="Operating Systems: Threads, Deadlocks & Scheduling">
+                  OS &amp; Deadlocks
+                </button>
+                <button type="button" class="topic-chip" data-topic-idea="Computer Networks: TCP/IP, DNS & HTTP Explained">
+                  Networking &amp; TCP/IP
+                </button>
+                <button type="button" class="topic-chip" data-topic-idea="Algorithms: Big-O, BFS, DFS & Shortest Paths">
+                  Algorithms &amp; Graphs
+                </button>
+                <button type="button" class="topic-chip" data-topic-idea="Machine Learning Basics & Overfitting">
+                  ML Fundamentals
+                </button>
+              </div>
+            </div>
+
+            <div class="speech-bubble" style="margin-top: auto">
+              <p>
+                <strong>Nima &amp; Gimi:</strong> "Every note goes straight to the creator's inbox—no
+                account needed!"
+              </p>
+            </div>
+          </div>
+
+          <div class="feedback-form-wrap">
+            <div id="feedback-status-banner" class="form-banner" hidden role="status" aria-live="polite"></div>
+
+            <form
+              id="feedback-form"
+              class="feedback-form"
+              action="https://formspree.io/f/mrpkjrvy"
+              method="POST"
+              novalidate
+            >
+              <!-- Formspree Subject & Spam Honeypot -->
+              <input type="hidden" name="_subject" id="fb-subject" value="[SC-StoryTimes] New Reader Feedback" />
+              <div class="sr-only" aria-hidden="true">
+                <label for="fb-gotcha">Leave this field empty</label>
+                <input id="fb-gotcha" type="text" name="_gotcha" tabindex="-1" autocomplete="off" />
+              </div>
+
+              <fieldset class="rating-fieldset">
+                <legend>How is the reading &amp; study experience so far?</legend>
+                <div class="rating-options">
+                  <div class="rating-option">
+                    <input type="radio" id="rate-5" name="rating" value="5/5 - Awesome!" checked />
+                    <label for="rate-5">5/5 Awesome</label>
+                  </div>
+                  <div class="rating-option">
+                    <input type="radio" id="rate-4" name="rating" value="4/5 - Super helpful" />
+                    <label for="rate-4">4/5 Helpful</label>
+                  </div>
+                  <div class="rating-option">
+                    <input type="radio" id="rate-3" name="rating" value="3/5 - Good" />
+                    <label for="rate-3">3/5 Good</label>
+                  </div>
+                  <div class="rating-option">
+                    <input type="radio" id="rate-2" name="rating" value="2/5 - Needs polish" />
+                    <label for="rate-2">2/5 Needs polish</label>
+                  </div>
+                  <div class="rating-option">
+                    <input type="radio" id="rate-1" name="rating" value="1/5 - Had an issue" />
+                    <label for="rate-1">1/5 Issue</label>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="form-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="fb-category">Feedback type</label>
+                  <select id="fb-category" name="category" class="field-select">
+                    <option value="Story Feedback">Story feedback</option>
+                    <option value="Next CS Topic Request">Request next CS topic</option>
+                    <option value="PDF Studio Idea or Bug">PDF reader idea / bug</option>
+                    <option value="Accessibility Suggestion">Accessibility suggestion</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="fb-story">Related issue</label>
+                  <select id="fb-story" name="story" class="field-select">
+                    <option value="General Site & PDF Studio">General site &amp; PDF studio</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="fb-name">Your name or nickname <span class="field-hint">(optional)</span></label>
+                  <input
+                    id="fb-name"
+                    name="name"
+                    type="text"
+                    class="field-input"
+                    autocomplete="name"
+                    placeholder="e.g. CS Undergrad"
+                  />
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="fb-email">Email <span class="field-hint">(optional, for replies)</span></label>
+                  <input
+                    id="fb-email"
+                    name="email"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    class="field-input"
+                    placeholder="you@example.com"
+                    aria-describedby="fb-email-error"
+                  />
+                  <p id="fb-email-error" class="field-error" hidden></p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fb-message">Your feedback or CS topic idea <span aria-hidden="true">*</span></label>
+                <textarea
+                  id="fb-message"
+                  name="message"
+                  class="field-textarea"
+                  required
+                  placeholder="Share what you liked, what felt tricky, or which CS exam topic you want next..."
+                  aria-describedby="fb-message-error"
+                ></textarea>
+                <p id="fb-message-error" class="field-error" hidden></p>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+                <span class="field-hint">Delivered securely via Formspree without leaving the page.</span>
+                <button type="submit" id="fb-submit-btn" class="btn btn-primary">Send feedback</button>
+              </div>
+            </form>
+          </div>
+        </div>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="footer-inner">
         <p style="margin: 0">
-          SC-StoryTimes by Nimna. Weekly illustrated Computer Science stories.
+          SC-StoryTimes by Nimna &mdash; Weekly illustrated Computer Science stories.
         </p>
         <div class="footer-links">
+          <a href="reader.html">PDF Studio</a>
           <a href="reader.html?mode=local">Preview a local PDF</a>
+          <a href="#feedback">Send feedback</a>
           <a href="https://github.com/NimnaOfficial/SC-StoryTimes" target="_blank" rel="noopener noreferrer">
             GitHub Repository
           </a>
@@ -139,7 +320,7 @@
       </div>
     </footer>
 
-    <!-- Shared Accessibility & Display Preferences Dialog -->
+    <!-- Shared Accessibility & Display Dialog -->
     <dialog id="a11y-dialog" class="a11y-dialog" aria-labelledby="a11y-dialog-title">
       <div class="dialog-header">
         <h2 id="a11y-dialog-title">Display &amp; Accessibility</h2>
@@ -200,7 +381,7 @@
         <label class="toggle-row" for="pref-reduce-motion">
           <span>
             <strong>Reduce motion</strong><br />
-            <small>Disable smooth scrolling and UI transitions</small>
+            <small>Disable smooth scrolling and card tilt transitions</small>
           </span>
           <input id="pref-reduce-motion" type="checkbox" data-pref-key="reduceMotion" />
         </label>
