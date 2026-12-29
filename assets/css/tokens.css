@@ -207,6 +207,32 @@ html[data-theme="high-contrast"] {
   color-scheme: dark;
 }
 
+/* Hide scrollbars cleanly across all browsers while keeping full wheel, touch & keyboard scroll */
+html,
+body,
+.pdf-stage,
+.drawer-scroll-body,
+.floating-dock,
+.panel-tabs,
+.dialog-body,
+.thumb-list {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.pdf-stage::-webkit-scrollbar,
+.drawer-scroll-body::-webkit-scrollbar,
+.floating-dock::-webkit-scrollbar,
+.panel-tabs::-webkit-scrollbar,
+.dialog-body::-webkit-scrollbar,
+.thumb-list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 body {
   margin: 0;
   background-color: var(--bg);
@@ -218,6 +244,7 @@ body {
   letter-spacing: var(--letter-spacing-extra);
   word-spacing: var(--word-spacing-extra);
   -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
   min-height: 100dvh;
   text-wrap: pretty;
 }
@@ -340,6 +367,7 @@ a:hover {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  touch-action: manipulation;
   transition-property: transform, background-color, box-shadow, border-color;
   transition-duration: 150ms;
   transition-timing-function: ease-out;
@@ -444,4 +472,177 @@ kbd {
   border-bottom-width: 2.5px;
   border-radius: 4px;
   color: var(--ink);
+}
+
+/* ==========================================================================
+   Global Network Toast (Offline / Online / Rollback Feedback)
+   ========================================================================== */
+.net-toast {
+  position: fixed;
+  bottom: 18px;
+  inset-inline-end: 18px;
+  z-index: 1500;
+  max-width: min(410px, calc(100% - 28px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 2.5px solid var(--border-ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--comic-shadow);
+  font-size: 0.88rem;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(14px);
+  transition-property: opacity, transform;
+  transition-duration: 240ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.net-toast[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.net-toast-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+
+.net-toast-warn .net-toast-dot {
+  background: var(--comic-gold);
+  box-shadow: 0 0 0 2px var(--border-ink);
+}
+
+.net-toast-success .net-toast-dot {
+  background: var(--success);
+}
+
+.net-toast-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.net-toast-close {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 6px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.net-toast-close:hover {
+  background: var(--surface-alt);
+}
+
+/* ==========================================================================
+   Deliberate, Gated Micro-Motions (better-motion + WCAG reduced-motion)
+   ========================================================================== */
+@keyframes sc-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sc-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sc-eq-bounce {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sc-quiz-pop {
+  0% {
+    transform: scale(0.98);
+  }
+  55% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes sc-quiz-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .anim-enter {
+    animation: sc-enter-up 300ms ease-out both;
+  }
+  html:not([data-reduce-motion="true"]) .anim-delay-1 {
+    animation-delay: 100ms;
+  }
+  html:not([data-reduce-motion="true"]) .anim-delay-2 {
+    animation-delay: 200ms;
+  }
+  html:not([data-reduce-motion="true"]) dialog.a11y-dialog[open] {
+    animation: sc-dialog-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+
+/* Live Audio Equalizer Wave Indicator */
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  vertical-align: middle;
+}
+
+.eq-bars span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom center;
+  transform: scaleY(0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .eq-bars[data-playing="true"] span:nth-child(1) {
+    animation: sc-eq-bounce 520ms ease-in-out infinite;
+  }
+  html:not([data-reduce-motion="true"]) .eq-bars[data-playing="true"] span:nth-child(2) {
+    animation: sc-eq-bounce 430ms ease-in-out 110ms infinite;
+  }
+  html:not([data-reduce-motion="true"]) .eq-bars[data-playing="true"] span:nth-child(3) {
+    animation: sc-eq-bounce 580ms ease-in-out 200ms infinite;
+  }
 }

@@ -11,6 +11,12 @@ import {
   savePrefs,
   saveReadingProgress,
 } from "./prefs.js";
+import {
+  fetchCatalogResilient,
+  friendlyErrorMessage,
+  initOfflineAndResilience,
+  showToast,
+} from "./net.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "../vendor/pdfjs/pdf.worker.min.mjs",
@@ -18,6 +24,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 ).href;
 
 const a11yModal = initA11yDialog({ includeReaderControls: true });
+initOfflineAndResilience();
 
 // DOM refs
 const workspace = document.getElementById("reader-workspace");
@@ -52,6 +59,7 @@ const toggleRecallBtn = document.getElementById("toggle-recall-btn");
 const quizContainer = document.getElementById("quiz-container");
 const quizScoreText = document.getElementById("quiz-score-text");
 const quizResetBtn = document.getElementById("quiz-reset-btn");
+const quizMetaBadge = document.getElementById("quiz-meta-badge");
 
 const pageNoteInput = document.getElementById("page-note-input");
 const notePageLabel = document.getElementById("note-page-label");
@@ -83,9 +91,11 @@ const toggleRulerBtn = document.getElementById("toggle-ruler-btn");
 const readingRuler = document.getElementById("reading-ruler");
 
 const ttsQuickBtn = document.getElementById("tts-quick-btn");
+const topbarEq = document.getElementById("topbar-eq");
 const ttsPlayBtn = document.getElementById("tts-play-btn");
 const ttsPauseBtn = document.getElementById("tts-pause-btn");
 const ttsStopBtn = document.getElementById("tts-stop-btn");
+const ttsSampleBtn = document.getElementById("tts-sample-btn");
 const ttsAutoAdvance = document.getElementById("tts-auto-advance");
 const ttsVoiceSelect = document.getElementById("tts-voice-select");
 const studioRateInput = document.getElementById("studio-tts-rate");
@@ -113,6 +123,8 @@ const state = {
   bookmarks: new Set(),
   notes: {},
   recallBlurred: false,
+  activeQuiz: [],
+  lastQuizSignature: "",
   quizAnswers: {},
   extractedTextCache: new Map(),
   renderTasks: new Map(),
@@ -120,12 +132,12 @@ const state = {
   observer: null,
   rulerActive: false,
   rulerTop: 240,
-  // Audio state
+  // Audio state (warm, friendly emotional young-boy defaults)
   voices: [],
   ttsStyle: initialPrefs.ttsStyle || "energetic-boy",
   ttsVoiceName: initialPrefs.ttsVoiceName || "auto",
-  ttsRate: Number(initialPrefs.ttsRate) || 1.08,
-  ttsPitch: Number(initialPrefs.ttsPitch) || 1.18,
+  ttsRate: Number(initialPrefs.ttsRate) || 1.05,
+  ttsPitch: Number(initialPrefs.ttsPitch) || 1.14,
   ttsActive: false,
   ttsPaused: false,
   ttsSessionId: 0,
@@ -307,9 +319,8 @@ function syncVoiceStudioUI() {
 
   ttsQuickBtn.setAttribute("aria-pressed", String(state.ttsActive));
   const label = ttsQuickBtn.querySelector("[data-tts-label]");
-  const icon = ttsQuickBtn.querySelector("[data-tts-icon]");
   if (label) label.textContent = state.ttsActive ? (state.ttsPaused ? "Resume" : "Stop") : "Listen";
-  if (icon) icon.innerHTML = state.ttsActive && !state.ttsPaused ? "&#9632;" : "&#9654;";
+  if (topbarEq) topbarEq.setAttribute("data-playing", String(state.ttsActive && !state.ttsPaused));
 
   ttsPlayBtn.textContent = state.ttsActive ? "Restart" : "Play Page";
   ttsPauseBtn.disabled = !state.ttsActive;
@@ -322,11 +333,11 @@ document.querySelectorAll("[data-tts-style]").forEach((btn) => {
     const style = btn.getAttribute("data-tts-style");
     state.ttsStyle = style;
     if (style === "energetic-boy") {
-      state.ttsRate = 1.08;
-      state.ttsPitch = 1.22;
+      state.ttsRate = 1.05;
+      state.ttsPitch = 1.14;
     } else if (style === "comic-cast") {
-      state.ttsRate = 1.08;
-      state.ttsPitch = 1.18;
+      state.ttsRate = 1.05;
+      state.ttsPitch = 1.12;
     } else {
       state.ttsRate = 0.96;
       state.ttsPitch = 1.04;
@@ -356,14 +367,28 @@ studioPitchInput.addEventListener("input", () => {
 
 syncVoiceStudioUI();
 
-// Parse a page's comic transcript into lively speaker beats
+// Detect warm emotional tone per comic beat for lively expressive delivery
+function detectBeatMood(speaker, text) {
+  const lower = text.toLowerCase();
+  if (lower.includes("frozen") || lower.includes("right now") || lower.includes("locked")) return "Urgent";
+  if (text.includes("?") || lower.includes("wait,")) return "Curious";
+  if (lower.includes("whoa") || lower.includes("smash") || lower.includes("got this") || lower.includes("zero cashier") || lower.includes("instant answers")) {
+    return "Excited";
+  }
+  if (speaker === "Gimi") return "Cheerful";
+  if (speaker === "Dr. Data Audit") return "Wise";
+  if (speaker === "Nima") return "Friendly";
+  return "Warm";
+}
+
+// Parse a page's comic transcript into lively emotion-tagged speaker beats
 function parsePageBeats(pageMeta, fallbackText) {
   if (!pageMeta) {
     if (!fallbackText) return [];
     return fallbackText
       .split(/(?<=[.!?])\s+/)
       .filter(Boolean)
-      .map((line) => ({ speaker: "Narrator", text: line.trim() }));
+      .map((line) => ({ speaker: "Narrator", mood: detectBeatMood("Narrator", line), text: line.trim() }));
   }
 
   const raw = pageMeta.transcript || pageMeta.alt || "";
@@ -388,52 +413,80 @@ function parsePageBeats(pageMeta, fallbackText) {
       currentSpeaker = "Narrator";
     }
 
-    beats.push({ speaker: currentSpeaker, text: clean });
+    beats.push({
+      speaker: currentSpeaker,
+      mood: detectBeatMood(currentSpeaker, clean),
+      text: clean,
+    });
   });
 
   return beats;
 }
 
+// Strip stiff "Nima asks:" stage tags in Comic Cast mode so dialogue feels alive and conversational
+function prepareSpokenText(beat) {
+  let spoken = beat.text.replace(/['"]/g, "");
+  if (state.ttsStyle === "comic-cast") {
+    const stripped = spoken.replace(
+      /^(Nima|Gimi|Manager|Dr\. Data Audit)\s+(asks|replies|explains|confirms|advises|exclaims|realizes|marvels|smiles|notes|sums it up|continues|greets|compares|tours)[^:]*:\s*/i,
+      ""
+    );
+    if (stripped.length >= 6) spoken = stripped;
+  }
+  return spoken;
+}
+
 function getBeatProsody(beat) {
   let pitch = state.ttsPitch;
   let rate = state.ttsRate;
+  let pauseAfterMs = 185;
 
   if (state.ttsStyle === "comic-cast") {
     if (beat.speaker === "Nima") {
-      pitch = Math.min(1.55, state.ttsPitch + 0.08);
-      rate = Math.min(1.7, state.ttsRate + 0.04);
+      pitch = Math.min(1.42, state.ttsPitch + 0.06);
+      rate = Math.min(1.55, state.ttsRate + 0.03);
     } else if (beat.speaker === "Gimi") {
-      pitch = Math.min(1.65, state.ttsPitch + 0.2);
-      rate = Math.min(1.7, state.ttsRate + 0.07);
+      pitch = Math.min(1.48, state.ttsPitch + 0.14);
+      rate = Math.min(1.55, state.ttsRate + 0.05);
     } else if (beat.speaker === "Dr. Data Audit") {
-      pitch = Math.max(0.75, state.ttsPitch - 0.28);
-      rate = Math.max(0.85, state.ttsRate - 0.08);
+      pitch = Math.max(0.8, state.ttsPitch - 0.22);
+      rate = Math.max(0.86, state.ttsRate - 0.06);
+      pauseAfterMs = 240;
     } else if (beat.speaker === "Manager") {
-      pitch = Math.max(0.82, state.ttsPitch - 0.16);
-      rate = Math.min(1.7, state.ttsRate + 0.08);
+      pitch = Math.max(0.86, state.ttsPitch - 0.12);
+      rate = Math.min(1.55, state.ttsRate + 0.08);
     } else {
-      pitch = Math.max(0.95, state.ttsPitch - 0.04);
-    }
-  } else if (state.ttsStyle === "energetic-boy") {
-    // Expressive energetic young boy cadence: upbeat lift on exclamations & questions
-    if (beat.text.includes("!")) {
-      pitch = Math.min(1.55, pitch + 0.07);
-      rate = Math.min(1.7, rate + 0.04);
-    } else if (beat.text.includes("?")) {
-      pitch = Math.min(1.55, pitch + 0.05);
+      pitch = Math.max(0.96, state.ttsPitch - 0.03);
     }
   }
 
-  return { pitch, rate };
+  // Layer warm emotional nuance on top (works in both Energetic Boy & Comic Cast!)
+  if (state.ttsStyle !== "calm-study") {
+    if (beat.mood === "Excited") {
+      pitch = Math.min(1.5, pitch + 0.07);
+      rate = Math.min(1.6, rate + 0.05);
+      pauseAfterMs = 210;
+    } else if (beat.mood === "Curious") {
+      pitch = Math.min(1.48, pitch + 0.05);
+      rate = Math.max(0.92, rate - 0.02);
+      pauseAfterMs = 220;
+    } else if (beat.mood === "Urgent") {
+      rate = Math.min(1.6, rate + 0.07);
+      pauseAfterMs = 150;
+    } else if (beat.mood === "Warm" || beat.mood === "Friendly") {
+      pitch = Math.min(1.44, pitch + 0.02);
+    }
+  }
+
+  return { pitch, rate, pauseAfterMs };
 }
 
 function highlightBeat(index) {
   transcriptContent.querySelectorAll(".beat-btn").forEach((el) => {
     const active = Number(el.dataset.beatIndex) === index;
     el.setAttribute("data-speaking", String(active));
-    if (active) {
-      el.scrollIntoView?.({ block: "nearest", behavior: "auto" });
-    }
+    const eq = el.querySelector(".eq-bars");
+    if (eq) eq.setAttribute("data-playing", String(active && !state.ttsPaused));
   });
 }
 
@@ -451,11 +504,15 @@ function stopSpeech(quiet = false) {
 
 function speakFromBeat(startIndex = 0) {
   if (!("speechSynthesis" in window)) {
-    announce("Read aloud is not supported in this browser.");
+    showToast("Your browser doesn't support Read Aloud voices—use the synced comic transcript right below!", {
+      variant: "warn",
+    });
     return;
   }
   if (!state.currentBeats.length) {
-    announce("No text transcript is available for this page.");
+    showToast("This page doesn't have an attached transcript yet—switch to Issue #1 to hear full character storytelling!", {
+      variant: "info",
+    });
     return;
   }
 
@@ -489,17 +546,16 @@ function speakFromBeat(startIndex = 0) {
     const beat = state.currentBeats[idx];
     highlightBeat(idx);
 
-    const spokenText = beat.text.replace(/['"]/g, "");
-    const utter = new SpeechSynthesisUtterance(spokenText);
+    const utter = new SpeechSynthesisUtterance(prepareSpokenText(beat));
     if (voice) utter.voice = voice;
     utter.lang = voice?.lang || "en-US";
-    const { pitch, rate } = getBeatProsody(beat);
+    const { pitch, rate, pauseAfterMs } = getBeatProsody(beat);
     utter.pitch = pitch;
     utter.rate = rate;
 
     utter.onend = () => {
       if (sessionId !== state.ttsSessionId) return;
-      window.setTimeout(() => speakIndex(idx + 1), 110);
+      window.setTimeout(() => speakIndex(idx + 1), pauseAfterMs);
     };
     utter.onerror = (ev) => {
       if (ev.error === "interrupted" || ev.error === "canceled") return;
@@ -516,6 +572,26 @@ function speakFromBeat(startIndex = 0) {
 
   speakIndex(startIndex);
 }
+
+ttsSampleBtn?.addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) {
+    showToast("Your browser doesn't support Speech Synthesis voices—read along in the Transcript tab below!", {
+      variant: "warn",
+    });
+    return;
+  }
+  stopSpeech(true);
+  const voice = resolveSelectedVoice();
+  const sample = new SpeechSynthesisUtterance(
+    "Hey there! I'm Nima—ready to crack this Computer Science story together? Let's dive in!"
+  );
+  if (voice) sample.voice = voice;
+  sample.lang = voice?.lang || "en-US";
+  sample.pitch = Math.min(1.42, state.ttsPitch + 0.04);
+  sample.rate = state.ttsRate;
+  window.speechSynthesis.speak(sample);
+  announce("Playing friendly voice sample.");
+});
 
 ttsPlayBtn.addEventListener("click", () => speakFromBeat(0));
 ttsStopBtn.addEventListener("click", () => stopSpeech());
@@ -799,6 +875,9 @@ async function buildPagesLayout({ scrollToCurrent = false, preserveSlots = false
     const slot = document.createElement("div");
     slot.className = "pdf-page-slot";
     slot.dataset.pageNumber = String(num);
+    if (state.layoutMode !== "webtoon") {
+      slot.setAttribute("data-page-enter", "true");
+    }
     slot.style.width = `${estW}px`;
     slot.style.height = `${estH}px`;
     slot.innerHTML = `<span class="pdf-page-badge">Page ${num} / ${state.totalPages}</span><div class="pdf-page-loading">Rendering page ${num}...</div>`;
@@ -850,11 +929,18 @@ function scheduleRefit() {
   }, 110);
 }
 
-const stageResizeObserver = new ResizeObserver(() => {
-  updateBackdrop();
-  if (state.fitMode !== "custom") scheduleRefit();
-});
-stageResizeObserver.observe(pdfStage);
+if (typeof ResizeObserver !== "undefined") {
+  const stageResizeObserver = new ResizeObserver(() => {
+    updateBackdrop();
+    if (state.fitMode !== "custom") scheduleRefit();
+  });
+  stageResizeObserver.observe(pdfStage);
+} else {
+  window.addEventListener("resize", () => {
+    updateBackdrop();
+    if (state.fitMode !== "custom") scheduleRefit();
+  });
+}
 
 // ============================================================================
 // Pro Viewing Gestures: Ctrl+Wheel Zoom, Double-Click Zoom, Drag-Pan & Swipe
@@ -945,7 +1031,13 @@ async function updateTranscriptPanel(pageNum) {
       .map(
         (b, i) => `
         <button type="button" class="beat-btn" data-beat-index="${i}">
-          <span class="beat-speaker">${escapeHtml(b.speaker)}</span>
+          <span class="beat-header">
+            <span class="beat-speaker">${escapeHtml(b.speaker)}</span>
+            <span style="display:inline-flex; align-items:center; gap:6px">
+              <span class="beat-mood">${escapeHtml(b.mood || "Warm")}</span>
+              <span class="eq-bars" data-playing="false" aria-hidden="true"><span></span><span></span><span></span></span>
+            </span>
+          </span>
           <span class="beat-line">${escapeHtml(b.text)}</span>
         </button>
       `
@@ -1052,13 +1144,74 @@ takeawayList.addEventListener("click", (e) => {
   }
 });
 
-// Interactive CS Self-Quiz
-function renderQuiz(story) {
-  const qs = story?.quiz || [];
-  if (!qs.length) {
+// ============================================================================
+// Cryptographically Randomized Unique CS Self-Quiz (No 2 Users Get Same Quiz!)
+// ============================================================================
+function cryptoRandomIndex(max) {
+  if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+
+function cryptoShuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = cryptoRandomIndex(i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function generateUniqueQuizSet(story, drawCount = 6) {
+  const bank = story?.quiz || [];
+  if (!bank.length) return [];
+
+  const count = Math.min(drawCount, bank.length);
+  let chosen = [];
+  // Ensure retries never draw the exact same question order/set as the previous round
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    chosen = cryptoShuffle(bank).slice(0, count);
+    const sig = chosen.map((q) => q.question).join("|");
+    if (sig !== state.lastQuizSignature || bank.length <= 1) {
+      state.lastQuizSignature = sig;
+      break;
+    }
+  }
+
+  // Also shuffle A/B/C/D options independently for every single question!
+  return chosen.map((q) => {
+    const tagged = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answerIndex }));
+    const shuffledOpts = cryptoShuffle(tagged);
+    return {
+      question: q.question,
+      options: shuffledOpts.map((o) => o.text),
+      answerIndex: shuffledOpts.findIndex((o) => o.isCorrect),
+      explanation: q.explanation,
+      page: q.page,
+    };
+  });
+}
+
+function renderQuiz(story, { regenerate = false } = {}) {
+  const bank = story?.quiz || [];
+  if (!bank.length) {
     quizScoreText.textContent = "No quiz attached";
+    if (quizMetaBadge) quizMetaBadge.textContent = "Included on published CS issues";
     quizContainer.innerHTML = `<div class="scene-summary-box">Self-quizzes are included with published SC-StoryTimes issues.</div>`;
     return;
+  }
+
+  if (regenerate || !state.activeQuiz.length) {
+    state.activeQuiz = generateUniqueQuizSet(story, 6);
+    state.quizAnswers = {};
+  }
+
+  const qs = state.activeQuiz;
+  if (quizMetaBadge) {
+    quizMetaBadge.textContent = `Unique shuffled set: ${qs.length} of ${bank.length} questions`;
   }
 
   let correctCount = 0;
@@ -1096,7 +1249,7 @@ function renderQuiz(story) {
       const feedbackHtml = answered
         ? `
           <div class="quiz-explanation">
-            <strong>${chosen === q.answerIndex ? "Correct!" : "Not quite — check this:"}</strong>
+            <strong>${chosen === q.answerIndex ? "Nice! Correct!" : "Good try — here's the key idea:"}</strong>
             ${escapeHtml(q.explanation)}
             <div style="margin-top: 8px">
               <button type="button" class="btn btn-subtle btn-sm" data-quiz-page="${q.page}">
@@ -1130,15 +1283,19 @@ quizContainer.addEventListener("click", (e) => {
   const qi = Number(optBtn.dataset.quizQ);
   const oi = Number(optBtn.dataset.quizOpt);
   state.quizAnswers[qi] = oi;
-  const correct = state.story.quiz[qi].answerIndex === oi;
-  renderQuiz(state.story);
-  announce(correct ? `Question ${qi + 1} correct!` : `Question ${qi + 1} incorrect. Read the explanation or jump to page ${state.story.quiz[qi].page}.`);
+  const qObj = state.activeQuiz[qi];
+  const correct = qObj && qObj.answerIndex === oi;
+  renderQuiz(state.story, { regenerate: false });
+  announce(
+    correct
+      ? `Question ${qi + 1} correct!`
+      : `Question ${qi + 1} not quite. Read the explanation or jump to page ${qObj?.page || 1}.`
+  );
 });
 
 quizResetBtn.addEventListener("click", () => {
-  state.quizAnswers = {};
-  renderQuiz(state.story);
-  announce("Quiz reset.");
+  renderQuiz(state.story, { regenerate: true });
+  announce("Generated a brand-new randomized quiz set.");
 });
 
 // Personal Per-Page Notes + Export + Pomodoro Timer
@@ -1631,7 +1788,7 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
     const initialPage = Math.max(1, Math.min(pdf.numPages, startPage || saved?.page || 1));
 
     renderExamNotes(storyMeta);
-    renderQuiz(storyMeta);
+    renderQuiz(storyMeta, { regenerate: true });
     renderSavedNotesList();
     setCurrentPageState(initialPage, { announceChange: false });
     await buildPagesLayout({ scrollToCurrent: initialPage > 1, preserveSlots: false });
@@ -1639,13 +1796,19 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
     if (workspace.getAttribute("data-left-open") === "true") renderThumbnails();
     announce(`Loaded ${title}, ${pdf.numPages} pages.`);
   } catch (err) {
+    const friendly = friendlyErrorMessage(err, "pdf");
     pagesContainer.innerHTML = `
       <div class="local-dropzone" role="alert">
-        <h2>Could not load this PDF</h2>
-        <p>${escapeHtml(err?.message || "Try opening a local PDF from your device.")}</p>
-        <button type="button" class="btn btn-primary" onclick="document.getElementById('local-pdf-input').click()">
-          Choose PDF file
-        </button>
+        <span class="comic-stamp" style="margin-bottom: 12px">OOPS, QUICK HICCUP</span>
+        <h2 style="margin: 0 0 10px; font-family: var(--font-display)">We couldn't open this PDF just yet</h2>
+        <p style="margin: 0 0 18px; color: var(--ink-muted)">${escapeHtml(friendly)}</p>
+        <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
+          <button type="button" class="btn btn-primary" onclick="location.reload()">Try again</button>
+          <button type="button" class="btn btn-comic-gold" onclick="document.getElementById('local-pdf-input').click()">
+            Preview a local PDF
+          </button>
+          <a class="btn btn-subtle" href="./">Back to Library</a>
+        </div>
       </div>
     `;
   }
@@ -1729,11 +1892,16 @@ async function init() {
   }
 
   try {
-    const resp = await fetch("data/stories.json", { cache: "no-cache" });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const catalog = await resp.json();
+    const { data: catalog, fromCache } = await fetchCatalogResilient();
     const stories = catalog.stories || [];
     const target = (slugParam && stories.find((s) => s.slug === slugParam)) || stories[0];
+
+    if (slugParam && target && target.slug !== slugParam) {
+      showToast("That story link wasn't found, so we opened the latest CS issue for you!", { variant: "info" });
+    } else if (fromCache) {
+      showToast("Offline mode: opened from your saved story cache!", { variant: "warn" });
+    }
+
     if (!target) {
       showLocalDropzone();
       return;
@@ -1748,11 +1916,15 @@ async function init() {
   } catch (err) {
     pagesContainer.innerHTML = `
       <div class="local-dropzone" role="alert">
-        <h2>Could not load story catalog</h2>
-        <p>${escapeHtml(err?.message || "Open via GitHub Pages or a local server.")}</p>
-        <button type="button" class="btn btn-primary" onclick="document.getElementById('local-pdf-input').click()">
-          Open local PDF
-        </button>
+        <span class="comic-stamp" style="margin-bottom: 12px">OFFLINE FALLBACK</span>
+        <h2 style="margin: 0 0 10px; font-family: var(--font-display)">Story shelf isn't reachable right now</h2>
+        <p style="margin: 0 0 18px; color: var(--ink-muted)">${escapeHtml(friendlyErrorMessage(err, "catalog"))}</p>
+        <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
+          <button type="button" class="btn btn-primary" onclick="location.reload()">Retry</button>
+          <button type="button" class="btn btn-comic-gold" onclick="document.getElementById('local-pdf-input').click()">
+            Open local PDF
+          </button>
+        </div>
       </div>
     `;
   }

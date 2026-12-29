@@ -18,6 +18,8 @@
       property="og:image"
       content="https://nimnaofficial.github.io/SC-StoryTimes/stories/from-messy-receipts-to-smart-decisions/cover.jpg"
     />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#1d4ed8" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -191,6 +193,13 @@
           </div>
 
           <div class="feedback-form-wrap">
+            <div id="feedback-outbox-bar" class="footer-outbox-bar" hidden>
+              <span id="feedback-outbox-text">1 saved note waiting for internet.</span>
+              <div style="display: flex; gap: 6px">
+                <button type="button" id="fb-retry-outbox-btn" class="btn btn-primary btn-sm">Retry now</button>
+                <button type="button" id="fb-clear-outbox-btn" class="btn btn-subtle btn-sm">Discard</button>
+              </div>
+            </div>
             <div id="feedback-status-banner" class="form-banner" hidden role="status" aria-live="polite"></div>
 
             <form
@@ -304,18 +313,52 @@
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <p style="margin: 0">
-          SC-StoryTimes by Nimna &mdash; Weekly illustrated Computer Science stories.
-        </p>
-        <div class="footer-links">
-          <a href="reader.html">PDF Studio</a>
-          <a href="reader.html?mode=local">Preview a local PDF</a>
-          <a href="#feedback">Send feedback</a>
-          <a href="https://github.com/NimnaOfficial/SC-StoryTimes" target="_blank" rel="noopener noreferrer">
-            GitHub Repository
-          </a>
+    <footer class="site-footer" aria-label="Site footer">
+      <div class="footer-accent-strip" aria-hidden="true"></div>
+      <div class="footer-shell">
+        <div class="footer-grid">
+          <div class="footer-brand-block">
+            <a class="brand-link" href="./">
+              <span class="brand-mark" aria-hidden="true">SC</span>
+              <span>SC-StoryTimes</span>
+            </a>
+            <p class="footer-mission">
+              Turning tricky Computer Science lectures into visual weekly comics you actually remember—complete
+              with expressive voice storytelling, Active Recall notes, and unique randomized quizzes.
+            </p>
+            <span id="footer-net-pill" class="footer-net-pill" data-online="true">
+              Online &amp; ready for offline reading
+            </span>
+          </div>
+
+          <nav class="footer-col" aria-label="Explore stories">
+            <h3>Explore</h3>
+            <ul class="footer-link-list">
+              <li><a href="#issues">All Published Issues</a></li>
+              <li><a href="reader.html">Student PDF Studio</a></li>
+              <li><a href="reader.html?tab=quiz">Randomized CS Exam Quiz</a></li>
+              <li><a href="reader.html?mode=local">Preview a Local PDF</a></li>
+            </ul>
+          </nav>
+
+          <nav class="footer-col" aria-label="Community and tools">
+            <h3>Community &amp; Tools</h3>
+            <ul class="footer-link-list">
+              <li><a href="#feedback">Request Next Week's Topic</a></li>
+              <li><a href="#feedback">Send Reader Feedback</a></li>
+              <li><button type="button" id="footer-open-a11y">Display &amp; Accessibility</button></li>
+              <li>
+                <a href="https://github.com/NimnaOfficial/SC-StoryTimes" target="_blank" rel="noopener noreferrer">
+                  GitHub Repository
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+
+        <div class="footer-colophon">
+          <span>Crafted by Nimna &bull; Weekly Computer Science Stories &bull; Open Source (GNU GPL v3)</span>
+          <a class="btn btn-subtle btn-sm" href="#main-content" id="back-to-top-link">Back to top &#8593;</a>
         </div>
       </div>
     </footer>

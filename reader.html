@@ -8,6 +8,8 @@
       name="description"
       content="SC-StoryTimes flexible accessible PDF reader with energetic character read-aloud audio, Active Recall exam notes, CS self-quizzes, personal study notes, and visual comfort filters."
     />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#1d4ed8" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -121,9 +123,11 @@
           id="tts-quick-btn"
           class="btn btn-comic-gold btn-sm"
           aria-pressed="false"
-          aria-label="Read current page aloud with energetic voice"
+          aria-label="Read current page aloud with friendly voice"
         >
-          <span aria-hidden="true" data-tts-icon>&#9654;</span>
+          <span class="eq-bars" id="topbar-eq" data-playing="false" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
           <span class="hide-xs" data-tts-label>Listen</span>
         </button>
 
@@ -329,22 +333,25 @@
               <button type="button" id="tts-stop-btn" class="btn btn-subtle btn-sm" disabled>
                 Stop
               </button>
+              <button type="button" id="tts-sample-btn" class="btn btn-comic-gold btn-sm" title="Hear a quick sample of this voice">
+                Test Voice
+              </button>
             </div>
 
             <div class="tts-sliders-grid">
               <div class="mini-slider">
                 <label for="studio-tts-rate">
                   <span>Speed</span>
-                  <output id="studio-tts-rate-out">1.08x</output>
+                  <output id="studio-tts-rate-out">1.05x</output>
                 </label>
-                <input id="studio-tts-rate" type="range" min="0.8" max="1.6" step="0.05" value="1.08" />
+                <input id="studio-tts-rate" type="range" min="0.8" max="1.5" step="0.05" value="1.05" />
               </div>
               <div class="mini-slider">
                 <label for="studio-tts-pitch">
-                  <span>Energy / Pitch</span>
-                  <output id="studio-tts-pitch-out">1.18x</output>
+                  <span>Warmth / Pitch</span>
+                  <output id="studio-tts-pitch-out">1.14x</output>
                 </label>
-                <input id="studio-tts-pitch" type="range" min="0.85" max="1.4" step="0.04" value="1.18" />
+                <input id="studio-tts-pitch" type="range" min="0.85" max="1.35" step="0.03" value="1.14" />
               </div>
             </div>
 
@@ -370,11 +377,14 @@
           <ul id="takeaway-list" class="takeaway-list"></ul>
         </div>
 
-        <!-- TAB 3: Interactive CS Self-Quiz -->
+        <!-- TAB 3: Interactive Randomized CS Self-Quiz -->
         <div id="panel-quiz" class="drawer-scroll-body" role="tabpanel" aria-labelledby="tab-quiz" hidden>
           <div class="quiz-score-bar">
-            <span id="quiz-score-text">Score: 0 / 0</span>
-            <button type="button" id="quiz-reset-btn" class="btn btn-subtle btn-sm">Retry Quiz</button>
+            <span id="quiz-score-text">Score: 0 / 6</span>
+            <button type="button" id="quiz-reset-btn" class="btn btn-subtle btn-sm">New Random Quiz</button>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span id="quiz-meta-badge" class="quiz-random-badge">Unique randomized set</span>
           </div>
           <div id="quiz-container" style="display: flex; flex-direction: column; gap: 12px"></div>
         </div>

@@ -1,0 +1,227 @@
+/* ==========================================================================
+   SC-StoryTimes — Offline Engine, Smart Network Rollback & Friendly Errors
+   ========================================================================== */
+
+import { announce } from "./prefs.js";
+
+const CATALOG_CACHE_KEY = "sc_storytimes_catalog_backup_v1";
+const OUTBOX_KEY = "sc_storytimes_feedback_outbox_v1";
+
+/**
+ * Convert technical JS/network/PDF exceptions into warm, clear, actionable human messages.
+ */
+export function friendlyErrorMessage(err, context = "general") {
+  const raw = String(err?.message || err || "").toLowerCase();
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+
+  if (offline || raw.includes("failed to fetch") || raw.includes("networkerror") || raw.includes("load failed")) {
+    if (context === "feedback") {
+      return "Looks like your internet dropped for a second! Don't worry—we safely saved your note on this device and will send it automatically when you're back online.";
+    }
+    if (context === "pdf") {
+      return "Your internet disconnected before this PDF finished downloading. Previously opened stories still work offline, or you can preview any PDF saved on your device.";
+    }
+    return "You appear to be offline right now. Cached stories, notes, and quizzes still work—check your connection and tap Retry when ready.";
+  }
+
+  if (context === "pdf") {
+    if (raw.includes("password")) {
+      return "This PDF is password-protected. Please unlock it first before opening it in SC-StoryTimes Studio.";
+    }
+    if (raw.includes("invalid pdf") || raw.includes("corrupt") || raw.includes("missing")) {
+      return "Hmm, this file doesn't look like a valid PDF (it may be incomplete or renamed). Try choosing another .pdf file.";
+    }
+    if (raw.includes("404") || raw.includes("not found")) {
+      return "We couldn't find that comic PDF at its expected address. Tap below to open the latest published issue instead.";
+    }
+  }
+
+  if (context === "storage") {
+    return "Your browser storage is nearly full, so this note couldn't be saved automatically. Try exporting your Study Sheet (.md) as a backup.";
+  }
+
+  return "Something hiccupped for a moment, but your progress is safe. Try that action again or refresh once you're connected.";
+}
+
+/**
+ * Fetch stories.json with automatic localStorage backup rollback if offline.
+ */
+export async function fetchCatalogResilient() {
+  try {
+    const resp = await fetch("data/stories.json", { cache: "no-cache" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    try {
+      localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ data, savedAt: Date.now() }));
+    } catch {}
+    return { data, fromCache: false };
+  } catch (err) {
+    try {
+      const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.data?.stories) {
+          return { data: parsed.data, fromCache: true };
+        }
+      }
+    } catch {}
+    throw err;
+  }
+}
+
+/**
+ * Feedback Outbox (Smart Rollback Queue when offline or Formspree fails mid-send)
+ */
+export function getQueuedFeedback() {
+  try {
+    const raw = localStorage.getItem(OUTBOX_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function queueFeedbackItem(payload) {
+  const list = getQueuedFeedback();
+  list.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, payload, queuedAt: Date.now() });
+  try {
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify(list));
+  } catch {}
+  return list;
+}
+
+export function clearQueuedFeedback() {
+  try {
+    localStorage.removeItem(OUTBOX_KEY);
+  } catch {}
+}
+
+export async function flushFeedbackOutbox(endpoint) {
+  const list = getQueuedFeedback();
+  if (!list.length || navigator.onLine === false) return { sent: 0, remaining: list.length };
+
+  const remaining = [];
+  let sent = 0;
+
+  for (const item of list) {
+    try {
+      const fd = new FormData();
+      Object.entries(item.payload).forEach(([k, v]) => fd.append(k, String(v ?? "")));
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        body: fd,
+        headers: { Accept: "application/json" },
+      });
+      if (resp.ok) {
+        sent += 1;
+      } else {
+        remaining.push(item);
+      }
+    } catch {
+      remaining.push(item);
+    }
+  }
+
+  try {
+    if (remaining.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(remaining));
+    else localStorage.removeItem(OUTBOX_KEY);
+  } catch {}
+
+  return { sent, remaining: remaining.length };
+}
+
+/**
+ * Non-intrusive Toast & Connection Status Manager + Service Worker Registration
+ */
+let toastEl = null;
+let toastTimer = null;
+
+function ensureToast() {
+  if (toastEl) return toastEl;
+  toastEl = document.createElement("div");
+  toastEl.id = "sc-net-toast";
+  toastEl.className = "net-toast";
+  toastEl.setAttribute("role", "status");
+  toastEl.setAttribute("aria-live", "polite");
+  toastEl.hidden = true;
+  document.body.appendChild(toastEl);
+  return toastEl;
+}
+
+export function showToast(message, { variant = "info", duration = 4200, sticky = false } = {}) {
+  const el = ensureToast();
+  window.clearTimeout(toastTimer);
+  el.className = `net-toast net-toast-${variant}`;
+  el.innerHTML = `
+    <span class="net-toast-dot" aria-hidden="true"></span>
+    <span class="net-toast-msg">${message}</span>
+    <button type="button" class="net-toast-close" aria-label="Dismiss notification">&#10005;</button>
+  `;
+  el.hidden = false;
+  requestAnimationFrame(() => el.setAttribute("data-visible", "true"));
+
+  el.querySelector(".net-toast-close")?.addEventListener("click", () => {
+    el.setAttribute("data-visible", "false");
+    window.setTimeout(() => {
+      el.hidden = true;
+    }, 180);
+  });
+
+  announce(message);
+
+  if (!sticky) {
+    toastTimer = window.setTimeout(() => {
+      el.setAttribute("data-visible", "false");
+      window.setTimeout(() => {
+        el.hidden = true;
+      }, 180);
+    }, duration);
+  }
+}
+
+function updateFooterNetPill(online) {
+  const pill = document.getElementById("footer-net-pill");
+  if (!pill) return;
+  pill.setAttribute("data-online", String(online));
+  pill.textContent = online
+    ? "Online & ready for offline reading"
+    : "Offline mode active — cached stories work";
+}
+
+export function initOfflineAndResilience({ onBackOnline } = {}) {
+  updateFooterNetPill(navigator.onLine !== false);
+
+  if (navigator.onLine === false) {
+    showToast(
+      "You're offline—no problem! Cached comics, PDF Studio, quizzes, and your notes keep working.",
+      { variant: "warn", sticky: true }
+    );
+  }
+
+  window.addEventListener("offline", () => {
+    updateFooterNetPill(false);
+    showToast(
+      "Internet disconnected! Relax—offline mode is active so your comic, notes, and quiz stay safe.",
+      { variant: "warn", sticky: true }
+    );
+  });
+
+  window.addEventListener("online", async () => {
+    updateFooterNetPill(true);
+    showToast("Back online! Connection restored smoothly.", { variant: "success", duration: 3600 });
+    if (typeof onBackOnline === "function") {
+      try {
+        await onBackOnline();
+      } catch {}
+    }
+  });
+
+  // Register Service Worker cleanly (only on http/https origins)
+  if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        // Silently degrade if SW is disabled in private/restricted browser modes
+      });
+    });
+  }
+}

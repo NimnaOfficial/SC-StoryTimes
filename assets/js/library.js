@@ -3,8 +3,25 @@
    ========================================================================== */
 
 import { announce, getReadingProgress, initA11yDialog } from "./prefs.js";
+import {
+  clearQueuedFeedback,
+  fetchCatalogResilient,
+  flushFeedbackOutbox,
+  friendlyErrorMessage,
+  getQueuedFeedback,
+  initOfflineAndResilience,
+  queueFeedbackItem,
+  showToast,
+} from "./net.js";
 
-initA11yDialog({ includeReaderControls: false });
+const a11yModal = initA11yDialog({ includeReaderControls: false });
+document.getElementById("footer-open-a11y")?.addEventListener("click", (e) => {
+  a11yModal?.openModal(e.currentTarget);
+});
+document.getElementById("back-to-top-link")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 const featuredContainer = document.getElementById("featured-container");
 const castSection = document.getElementById("cast-section");
@@ -50,14 +67,14 @@ function renderFeatured(story) {
   const primaryLabel = resumePage ? `Continue on page ${resumePage}` : `Read Issue #${story.issue}`;
 
   featuredContainer.innerHTML = `
-    <article class="hero-comic-spread">
+    <article class="hero-comic-spread anim-enter">
       <div class="hero-top-banner">
         <p class="hero-banner-tagline">Visual Computer Science Stories &mdash; New issue every week</p>
         <span class="comic-stamp">ISSUE #${String(story.issue).padStart(2, "0")} NOW LIVE</span>
       </div>
 
       <div class="hero-grid">
-        <a class="featured-cover-link" href="${readerUrl}" aria-label="Read ${escapeHtml(story.title)}">
+        <a class="featured-cover-link anim-enter anim-delay-1" href="${readerUrl}" aria-label="Read ${escapeHtml(story.title)}">
           <span class="comic-stamp cover-corner-stamp" aria-hidden="true">ISSUE #${String(story.issue).padStart(2, "0")}</span>
           <div class="featured-cover-frame">
             <picture>
@@ -74,7 +91,7 @@ function renderFeatured(story) {
           </div>
         </a>
 
-        <div class="featured-body">
+        <div class="featured-body anim-enter anim-delay-2">
           <div class="issue-meta-strip">
             <span class="topic-pill">${escapeHtml(story.topic)}</span>
             <span style="font-size: 0.88rem; color: var(--ink-muted); font-weight: 600">
@@ -93,8 +110,8 @@ function renderFeatured(story) {
             <li>${story.pageCount} illustrated pages</li>
             <li>~${story.readMinutes} min read</li>
             <li>PDF ${escapeHtml(story.pdfSizeLabel)}</li>
-            ${story.pages?.length ? "<li>Young-boy &amp; Cast Read Aloud</li>" : ""}
-            ${story.quiz?.length ? `<li>${story.quiz.length}-Q Exam Quiz</li>` : ""}
+            ${story.pages?.length ? "<li>Friendly Emotional Voice Audio</li>" : ""}
+            ${story.quiz?.length ? `<li>Randomized Exam Quiz (${story.quiz.length}-Q Bank)</li>` : ""}
           </ul>
 
           <div class="featured-actions">
@@ -284,11 +301,15 @@ searchInput.addEventListener("input", () => {
 });
 
 // ============================================================================
-// Formspree Vanilla JS AJAX Public Feedback Form (https://formspree.io/f/mrpkjrvy)
+// Formspree Vanilla JS AJAX Public Feedback + Offline Rollback Outbox
 // ============================================================================
 function initFeedbackForm() {
   const form = document.getElementById("feedback-form");
   const statusBanner = document.getElementById("feedback-status-banner");
+  const outboxBar = document.getElementById("feedback-outbox-bar");
+  const outboxText = document.getElementById("feedback-outbox-text");
+  const retryOutboxBtn = document.getElementById("fb-retry-outbox-btn");
+  const clearOutboxBtn = document.getElementById("fb-clear-outbox-btn");
   const submitBtn = document.getElementById("fb-submit-btn");
   const emailInput = document.getElementById("fb-email");
   const emailError = document.getElementById("fb-email-error");
@@ -298,7 +319,48 @@ function initFeedbackForm() {
   const subjectInput = document.getElementById("fb-subject");
   const quickChips = document.getElementById("quick-topic-chips");
 
-  if (!form) return;
+  if (!form) return { tryFlushOutbox: async () => {} };
+
+  function renderOutboxBar() {
+    const queued = getQueuedFeedback();
+    if (!queued.length) {
+      outboxBar.hidden = true;
+      return;
+    }
+    outboxBar.hidden = false;
+    outboxText.textContent =
+      queued.length === 1
+        ? "1 feedback note is safely saved offline and will send automatically once internet returns."
+        : `${queued.length} feedback notes are safely saved offline and will send once internet returns.`;
+  }
+
+  async function tryFlushOutbox() {
+    const before = getQueuedFeedback().length;
+    if (!before) return;
+    if (navigator.onLine === false) {
+      showToast("Still offline—your saved feedback stays safe until your connection returns.", { variant: "warn" });
+      return;
+    }
+    const { sent, remaining } = await flushFeedbackOutbox(form.action);
+    renderOutboxBar();
+    if (sent > 0) {
+      statusBanner.className = "form-banner form-banner-success";
+      statusBanner.textContent = `Welcome back online! Sent ${sent} queued feedback ${sent === 1 ? "note" : "notes"} to Nimna automatically.`;
+      statusBanner.hidden = false;
+      showToast(`Delivered ${sent} queued feedback ${sent === 1 ? "note" : "notes"}!`, { variant: "success" });
+    } else if (remaining > 0) {
+      showToast("Couldn't reach Formspree yet—your note is still safely saved for another retry.", { variant: "warn" });
+    }
+  }
+
+  retryOutboxBtn?.addEventListener("click", () => tryFlushOutbox());
+  clearOutboxBtn?.addEventListener("click", () => {
+    clearQueuedFeedback();
+    renderOutboxBar();
+    announce("Cleared queued offline feedback.");
+  });
+
+  renderOutboxBar();
 
   quickChips?.addEventListener("click", (e) => {
     const chip = e.target.closest("button[data-topic-idea]");
@@ -331,7 +393,7 @@ function initFeedbackForm() {
     const emailVal = emailInput.value.trim();
     if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
       emailInput.setAttribute("aria-invalid", "true");
-      emailError.textContent = "Enter a valid email address or leave this blank.";
+      emailError.textContent = "That email looks slightly mistyped—fix it or leave it blank to send anonymously.";
       emailError.hidden = false;
       firstInvalid = emailInput;
     }
@@ -339,26 +401,43 @@ function initFeedbackForm() {
     const msgVal = messageInput.value.trim();
     if (msgVal.length < 4) {
       messageInput.setAttribute("aria-invalid", "true");
-      messageError.textContent = "Write at least a few words of feedback or a topic idea before sending.";
+      messageError.textContent = "Write at least a few words of feedback or a CS topic idea before sending.";
       messageError.hidden = false;
       if (!firstInvalid) firstInvalid = messageInput;
     }
 
     if (firstInvalid) {
       firstInvalid.focus();
-      announce("Please fix the highlighted feedback form fields.");
+      announce("Please fix the highlighted feedback fields.");
       return;
     }
 
     const checkedRating = form.querySelector('input[name="rating"]:checked')?.value || "";
     subjectInput.value = `[SC-StoryTimes] ${categorySelect.value} (${checkedRating})`;
 
+    const formData = new FormData(form);
+    const payloadObj = {};
+    formData.forEach((v, k) => {
+      if (k !== "_gotcha") payloadObj[k] = v;
+    });
+
+    // Smart Offline Rollback: if already offline, queue immediately without losing the user's message!
+    if (navigator.onLine === false) {
+      queueFeedbackItem(payloadObj);
+      form.reset();
+      renderOutboxBar();
+      statusBanner.className = "form-banner form-banner-success";
+      statusBanner.textContent = friendlyErrorMessage("offline", "feedback");
+      statusBanner.hidden = false;
+      announce("Saved your feedback offline. It will send automatically when internet returns.");
+      return;
+    }
+
     const origLabel = submitBtn.textContent;
     submitBtn.disabled = true;
     submitBtn.textContent = "Sending...";
 
     try {
-      const formData = new FormData(form);
       const response = await fetch(form.action, {
         method: "POST",
         body: formData,
@@ -369,7 +448,7 @@ function initFeedbackForm() {
         form.reset();
         statusBanner.className = "form-banner form-banner-success";
         statusBanner.innerHTML = `
-          <strong>Thanks for your feedback!</strong> Your note was delivered to Nimna.
+          <strong>Thanks a ton!</strong> Your note was delivered straight to Nimna.
           <button type="button" id="fb-dismiss-btn" class="btn btn-subtle btn-sm" style="margin-inline-start: 10px">
             Send another
           </button>
@@ -384,39 +463,46 @@ function initFeedbackForm() {
         const data = await response.json().catch(() => null);
         const errText =
           data?.errors?.map((err) => err.message).join(", ") ||
-          "Formspree could not accept the submission right now. Please try again in a moment.";
+          "Formspree hit a brief snag. Your text is still here—please try sending again in a moment.";
         statusBanner.className = "form-banner form-banner-error";
         statusBanner.textContent = errText;
         statusBanner.hidden = false;
         announce(errText);
       }
-    } catch {
-      statusBanner.className = "form-banner form-banner-error";
-      statusBanner.textContent =
-        "Network error while sending feedback. Check your connection and try again.";
+    } catch (err) {
+      // Mid-flight network cut rollback: save to local outbox so the user never loses what they wrote!
+      queueFeedbackItem(payloadObj);
+      form.reset();
+      renderOutboxBar();
+      statusBanner.className = "form-banner form-banner-success";
+      statusBanner.textContent = friendlyErrorMessage(err, "feedback");
       statusBanner.hidden = false;
-      announce("Network error while sending feedback.");
+      announce("Connection dropped mid-send. Your note was saved offline and will retry automatically.");
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = origLabel;
     }
   });
+
+  return { tryFlushOutbox };
 }
 
-initFeedbackForm();
+const feedbackCtrl = initFeedbackForm();
+initOfflineAndResilience({ onBackOnline: () => feedbackCtrl.tryFlushOutbox() });
 
 async function init() {
   try {
-    const resp = await fetch("data/stories.json", { cache: "no-cache" });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const catalog = await resp.json();
+    const { data: catalog, fromCache } = await fetchCatalogResilient();
     allStories = catalog.stories || [];
     renderFeatured(allStories[0]);
     renderCast(allStories[0]);
     renderTagFilters(allStories);
     renderGrid();
 
-    // Populate related issue dropdown in feedback form
+    if (fromCache) {
+      showToast("Loaded your saved offline catalog—stories and quizzes are ready!", { variant: "warn" });
+    }
+
     if (feedbackStorySelect) {
       allStories.forEach((story) => {
         const opt = document.createElement("option");
@@ -428,11 +514,15 @@ async function init() {
         feedbackStorySelect.selectedIndex = 0;
       }
     }
-  } catch {
+  } catch (err) {
     featuredContainer.innerHTML = `
       <div class="empty-state" role="alert">
-        <strong>Could not load the story catalog.</strong>
-        <p style="margin: 8px 0 0">Open this site via GitHub Pages or a local web server (e.g. <code>python -m http.server</code>).</p>
+        <strong>We couldn't load the story shelf right now</strong>
+        <p style="margin: 8px 0 14px; color: var(--ink-muted)">${escapeHtml(friendlyErrorMessage(err, "catalog"))}</p>
+        <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
+          <button type="button" class="btn btn-primary" onclick="location.reload()">Try again</button>
+          <a class="btn btn-comic-gold" href="reader.html?mode=local">Preview a local PDF offline</a>
+        </div>
       </div>
     `;
     storyGrid.innerHTML = "";

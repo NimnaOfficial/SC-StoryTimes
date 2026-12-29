@@ -6,6 +6,7 @@
 .reader-body {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   background: var(--stage-bg);
@@ -225,6 +226,12 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .pdf-page-slot[data-page-enter="true"] {
+    animation: sc-enter-up 180ms ease-out both;
+  }
 }
 
 .pdf-page-slot canvas {
@@ -500,6 +507,23 @@
   box-shadow: var(--comic-shadow-sm);
 }
 
+.beat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.beat-mood {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-subtle);
+}
+
 .beat-speaker {
   font-size: 0.78rem;
   font-weight: 800;
@@ -646,6 +670,28 @@
   background: var(--comic-coral-soft);
   border-color: var(--danger);
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .quiz-opt-btn[data-state="correct"] {
+    animation: sc-quiz-pop 240ms ease-out;
+  }
+  html:not([data-reduce-motion="true"]) .quiz-opt-btn[data-state="wrong"] {
+    animation: sc-quiz-shake 240ms ease-out;
+  }
+}
+
+.quiz-random-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-subtle);
 }
 
 .quiz-explanation {

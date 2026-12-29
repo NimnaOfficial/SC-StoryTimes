@@ -1,0 +1,17 @@
+{
+  "name": "SC-StoryTimes — Visual Computer Science Comics",
+  "short_name": "SC-StoryTimes",
+  "description": "Weekly illustrated Computer Science stories with a custom accessible PDF studio, friendly voice narration, and randomized exam quizzes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f0",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "stories/from-messy-receipts-to-smart-decisions/cover.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg"
+    }
+  ]
+}

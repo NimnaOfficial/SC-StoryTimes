@@ -16,8 +16,8 @@ export const DEFAULT_PREFS = {
   readingMode: "single", // single | webtoon | spread (single fits whole comic page cleanly!)
   ttsStyle: "energetic-boy", // energetic-boy | comic-cast | calm-study
   ttsVoiceName: "auto",
-  ttsRate: 1.08,
-  ttsPitch: 1.18,
+  ttsRate: 1.05,
+  ttsPitch: 1.14,
 };
 
 export function loadPrefs() {
