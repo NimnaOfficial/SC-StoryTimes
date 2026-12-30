@@ -28,7 +28,14 @@ jobs:
         run: python -m py_compile scripts/publish_story.py creator-kit/scripts/build_cast_sheet.py creator-kit/scripts/new_issue_kit.py
 
       - name: Validate creator-kit character canon JSON
-        run: python -c "import json; from pathlib import Path; d=json.loads(Path('creator-kit/canon/character-canon.json').read_text(encoding='utf-8')); assert 'mainCast' in d and 'artDirection' in d; print('OK: character-canon.json')"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d = json.loads(Path("creator-kit/canon/character-canon.json").read_text(encoding="utf-8"))
+          assert "mainCast" in d and "artDirection" in d
+          print("OK: character-canon.json")
+          PY
 
       - name: Validate catalog.json, content.json files, and referenced assets
         run: |
