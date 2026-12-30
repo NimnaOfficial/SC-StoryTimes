@@ -49,14 +49,30 @@ export function createPdfStage({
   function computeScale(page) {
     const unscaled = page.getViewport({ scale: 1, rotation: state.rotation });
     const isCompactHeight = window.innerHeight <= 460;
-    const padX = window.innerWidth <= 600 ? 18 : 40;
-    const padY = isCompactHeight ? 74 : window.innerWidth <= 600 ? 108 : 124;
-    const availW = Math.max(240, dom.pdfStage.clientWidth - padX);
-    const availH = Math.max(220, dom.pdfStage.clientHeight - padY);
+    const isMobilePortrait = window.innerWidth <= 768 && !isCompactHeight;
+    const padX = isMobilePortrait
+      ? window.innerWidth <= 480
+        ? 30
+        : 38
+      : window.innerWidth <= 600
+        ? 22
+        : 40;
+    const padY = isCompactHeight
+      ? 80
+      : isMobilePortrait
+        ? window.innerWidth <= 480
+          ? 126
+          : 134
+        : 128;
+    const availW = Math.max(220, dom.pdfStage.clientWidth - padX);
+    const availH = Math.max(200, dom.pdfStage.clientHeight - padY);
 
     if (state.fitMode === "page") {
       const wLimit = state.layoutMode === "spread" ? (availW - 20) / 2 : availW;
-      return Math.max(0.25, Math.min(wLimit / unscaled.width, availH / unscaled.height));
+      const rawScale = Math.min(wLimit / unscaled.width, availH / unscaled.height);
+      // Slightly zoomed-out mobile framing (~0.89x) keeps generous margins on all 4 sides & clears dock
+      const framedScale = isMobilePortrait ? rawScale * 0.89 : rawScale;
+      return Math.max(0.25, framedScale);
     }
     if (state.fitMode === "width") {
       const targetW = state.layoutMode === "spread" ? (availW - 20) / 2 : Math.min(availW, 820);
@@ -66,15 +82,14 @@ export function createPdfStage({
   }
 
   function updateZoomUI(scale) {
-    if (state.fitMode === "page") {
-      dom.zoomReadout.textContent = "Fit P";
-    } else if (state.fitMode === "width") {
-      dom.zoomReadout.textContent = "Fit W";
-    } else {
-      dom.zoomReadout.textContent = `${Math.round(scale * 100)}%`;
-    }
-    dom.fitPageBtn.setAttribute("aria-pressed", String(state.fitMode === "page"));
-    dom.fitWidthBtn.setAttribute("aria-pressed", String(state.fitMode === "width"));
+    const pct = Math.max(10, Math.round(scale * 100));
+    const modeSuffix =
+      state.fitMode === "page" ? " (Fit Page)" : state.fitMode === "width" ? " (Fit Width)" : "";
+    dom.zoomReadout.textContent = `${pct}%`;
+    dom.zoomReadout.title = `Zoom ${pct}%${modeSuffix}`;
+    dom.zoomReadout.setAttribute("aria-label", `Zoom ${pct} percent${modeSuffix}`);
+    dom.fitPageBtn?.setAttribute("aria-pressed", String(state.fitMode === "page"));
+    dom.fitWidthBtn?.setAttribute("aria-pressed", String(state.fitMode === "width"));
   }
 
   function updatePannableState() {
@@ -324,6 +339,16 @@ export function createPdfStage({
     });
   }
 
+  window.addEventListener("orientationchange", () => {
+    updateBackdrop();
+    if (state.fitMode !== "custom") scheduleRefit();
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      if (state.fitMode !== "custom") scheduleRefit();
+    });
+  }
+
   // ---- Layout Mode Controls ----
   function syncLayoutButtons() {
     document.querySelectorAll("[data-mode]").forEach((btn) => {
@@ -355,23 +380,25 @@ export function createPdfStage({
     announce(`Zoom ${Math.round(state.zoom * 100)} percent.`);
   }
 
-  dom.zoomInBtn.addEventListener("click", () => stepZoom(0.15));
-  dom.zoomOutBtn.addEventListener("click", () => stepZoom(-0.15));
-  dom.fitWidthBtn.addEventListener("click", () => {
+  function rotatePage() {
+    state.rotation = (state.rotation + 90) % 360;
+    buildPagesLayout({ preserveSlots: true });
+    announce(`Rotated page to ${state.rotation} degrees.`);
+  }
+
+  dom.zoomInBtn?.addEventListener("click", () => stepZoom(0.15));
+  dom.zoomOutBtn?.addEventListener("click", () => stepZoom(-0.15));
+  dom.fitWidthBtn?.addEventListener("click", () => {
     state.fitMode = "width";
     buildPagesLayout({ preserveSlots: true });
     announce("Zoom set to fit width.");
   });
-  dom.fitPageBtn.addEventListener("click", () => {
+  dom.fitPageBtn?.addEventListener("click", () => {
     state.fitMode = "page";
     buildPagesLayout({ preserveSlots: true });
     announce("Zoom set to fit full page.");
   });
-  dom.rotateBtn.addEventListener("click", () => {
-    state.rotation = (state.rotation + 90) % 360;
-    buildPagesLayout({ preserveSlots: true });
-    announce(`Rotated page to ${state.rotation} degrees.`);
-  });
+  dom.rotateBtn?.addEventListener("click", rotatePage);
 
   // ---- Gestures: Ctrl+Wheel, Double-Click, Drag-Pan & Swipe ----
   dom.pdfStage.addEventListener(
@@ -496,13 +523,14 @@ export function createPdfStage({
 
   function setRulerActive(active) {
     state.rulerActive = active;
-    dom.readingRuler.setAttribute("data-active", String(active));
-    dom.toggleRulerBtn.setAttribute("aria-pressed", String(active));
+    dom.readingRuler?.setAttribute("data-active", String(active));
+    dom.toggleRulerBtn?.setAttribute("aria-pressed", String(active));
     updateRulerPosition(state.rulerTop);
     announce(active ? "Reading spotlight ruler enabled." : "Reading spotlight ruler disabled.");
+    window.dispatchEvent(new CustomEvent("sc:ruler-changed", { detail: { active } }));
   }
 
-  dom.toggleRulerBtn.addEventListener("click", () => setRulerActive(!state.rulerActive));
+  dom.toggleRulerBtn?.addEventListener("click", () => setRulerActive(!state.rulerActive));
   window.addEventListener("pointermove", (e) => {
     if (state.rulerActive) updateRulerPosition(e.clientY);
   });
@@ -512,10 +540,10 @@ export function createPdfStage({
     announce(active ? "Focus mode enabled. Press Escape to exit." : "Exited focus mode.");
     scheduleRefit();
   }
-  dom.zenBtn.addEventListener("click", () => setZenMode(true));
-  dom.exitZenBtn.addEventListener("click", () => setZenMode(false));
+  dom.zenBtn?.addEventListener("click", () => setZenMode(true));
+  dom.exitZenBtn?.addEventListener("click", () => setZenMode(false));
 
-  dom.fullscreenBtn.addEventListener("click", async () => {
+  async function toggleFullscreen() {
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen();
@@ -527,23 +555,25 @@ export function createPdfStage({
     } catch {
       announce("Fullscreen is unavailable in this browser.");
     }
-  });
+  }
+  dom.fullscreenBtn?.addEventListener("click", toggleFullscreen);
 
   let shortcutsTrigger = null;
-  dom.shortcutsBtn.addEventListener("click", () => {
-    shortcutsTrigger = document.activeElement;
-    dom.shortcutsDialog.showModal();
-    dom.closeShortcutsBtn.focus();
-  });
-  dom.closeShortcutsBtn.addEventListener("click", () => dom.shortcutsDialog.close());
-  dom.shortcutsDialog.addEventListener("close", () => shortcutsTrigger?.focus());
+  function openShortcuts(trigger = null) {
+    shortcutsTrigger = trigger || document.activeElement;
+    dom.shortcutsDialog?.showModal();
+    dom.closeShortcutsBtn?.focus({ preventScroll: true });
+  }
+  dom.shortcutsBtn?.addEventListener("click", () => openShortcuts(dom.shortcutsBtn));
+  dom.closeShortcutsBtn?.addEventListener("click", () => dom.shortcutsDialog?.close());
+  dom.shortcutsDialog?.addEventListener("close", () => shortcutsTrigger?.focus?.());
   attachSafariBackdropDismiss(dom.shortcutsDialog);
 
   // ---- Local PDF Dropzone ----
   function showLocalDropzone() {
     dom.readerTitle.textContent = "Local PDF Preview";
     document.title = "Local PDF Preview — SC-StoryTimes Studio";
-    dom.downloadLink.hidden = true;
+    if (dom.downloadLink) dom.downloadLink.hidden = true;
     if (dom.saveOfflineBtn) dom.saveOfflineBtn.hidden = true;
     dom.pagesContainer.innerHTML = `
       <div id="dropzone" class="local-dropzone">
@@ -590,9 +620,12 @@ export function createPdfStage({
     virtualizeWebtoonCanvases,
     scheduleRefit,
     stepZoom,
+    rotatePage,
     renderThumbnails,
     setRulerActive,
     setZenMode,
+    toggleFullscreen,
+    openShortcuts,
     showLocalDropzone,
   };
 }

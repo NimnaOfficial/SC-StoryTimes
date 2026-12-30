@@ -127,9 +127,7 @@ export async function isIssueCachedOffline(story) {
     const absPdfUrl = new URL(story.pdfPath, window.location.href).href;
     const offlineCache = await window.caches.open(OFFLINE_STORIES_CACHE);
     const saved = await offlineCache.match(absPdfUrl);
-    if (saved) return true;
-    const anyMatch = await window.caches.match(absPdfUrl);
-    return Boolean(anyMatch);
+    return Boolean(saved);
   } catch {
     return false;
   }

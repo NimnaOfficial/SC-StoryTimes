@@ -87,7 +87,7 @@
       Exit Focus (Esc)
     </button>
 
-    <!-- Slim Single-Row Top Bar -->
+    <!-- Slim Breathable Top Bar (Primary actions + Portable Motioned Hamburger Menu) -->
     <header class="reader-topbar" aria-label="PDF Studio Header">
       <div class="topbar-left">
         <a class="btn btn-subtle btn-sm" href="./" aria-label="Back to story library">
@@ -114,7 +114,7 @@
         <div class="segmented-control" role="group" aria-label="Reading layout mode">
           <button type="button" data-mode="single" aria-pressed="true">Single</button>
           <button type="button" data-mode="webtoon" aria-pressed="false">Webtoon</button>
-          <button type="button" data-mode="spread" aria-pressed="false" class="hide-xs">2-Page</button>
+          <button type="button" data-mode="spread" aria-pressed="false" class="hide-sm">2-Page</button>
         </div>
       </div>
 
@@ -143,28 +143,38 @@
           <span class="show-xs-only">Studio</span>
         </button>
 
-        <button type="button" id="open-a11y-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Display and accessibility settings">
-          &#9881;
-        </button>
-
         <button
           type="button"
           id="save-offline-btn"
-          class="btn btn-subtle btn-sm hide-md"
+          class="btn btn-subtle btn-sm hide-below-xl"
           aria-pressed="false"
           hidden
         >
           Save Offline
         </button>
 
-        <label class="btn btn-subtle btn-sm hide-md" for="local-pdf-input" title="Open a PDF from your device">
-          <span>Open PDF</span>
-          <input id="local-pdf-input" type="file" accept="application/pdf,.pdf" class="sr-only" />
-        </label>
+        <button
+          type="button"
+          id="open-a11y-btn"
+          class="btn btn-subtle btn-sm btn-icon hide-below-xl"
+          aria-label="Display and accessibility settings"
+        >
+          &#9881;
+        </button>
 
-        <a id="download-pdf-link" class="btn btn-subtle btn-sm btn-icon hide-md" href="#" download hidden aria-label="Download PDF">
-          &#11015;
-        </a>
+        <button
+          type="button"
+          id="portable-menu-btn"
+          class="btn btn-subtle btn-sm pm-trigger"
+          aria-expanded="false"
+          aria-controls="portable-menu-panel"
+          aria-label="Open Studio Menu"
+        >
+          <span class="pm-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="hide-xxs">Menu</span>
+        </button>
+
+        <input id="local-pdf-input" type="file" accept="application/pdf,.pdf" class="sr-only" />
       </div>
     </header>
 
@@ -211,7 +221,7 @@
           </div>
         </main>
 
-        <!-- Sleek Floating Bottom Control Dock -->
+        <!-- Sleek Stage-Adaptive Floating Bottom Control Dock (Zero Sliced Buttons!) -->
         <nav class="floating-dock-wrap" aria-label="PDF page and zoom controls">
           <div class="floating-dock">
             <button type="button" id="prev-page-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Previous page">
@@ -241,53 +251,33 @@
             <button type="button" id="zoom-out-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Zoom out">
               &#8722;
             </button>
-            <span id="zoom-readout" class="zoom-readout" aria-live="off">Fit</span>
+            <span id="zoom-readout" class="zoom-readout" aria-live="off">100%</span>
             <button type="button" id="zoom-in-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Zoom in">
               +
             </button>
 
-            <button type="button" id="fit-page-btn" class="btn btn-subtle btn-sm hide-xs" title="Fit full page inside screen">
+            <button type="button" id="fit-page-btn" class="btn btn-subtle btn-sm dock-show-sm" title="Fit full page inside screen">
               Fit Page
             </button>
-            <button type="button" id="fit-width-btn" class="btn btn-subtle btn-sm hide-md" title="Fit page width">
-              Fit W
+            <button type="button" id="fit-width-btn" class="btn btn-subtle btn-sm dock-show-md" title="Fit page width">
+              Fit Width
             </button>
-            <button type="button" id="rotate-btn" class="btn btn-subtle btn-sm btn-icon hide-md" aria-label="Rotate page 90 degrees">
+            <button type="button" id="rotate-btn" class="btn btn-subtle btn-sm btn-icon dock-show-lg" aria-label="Rotate page 90 degrees">
               &#8635;
             </button>
 
-            <span class="dock-divider" aria-hidden="true"></span>
+            <span class="dock-divider dock-show-sm" aria-hidden="true"></span>
 
-            <button type="button" id="bookmark-btn" class="btn btn-subtle btn-sm btn-icon" aria-pressed="false" aria-label="Bookmark current page">
+            <button type="button" id="bookmark-btn" class="btn btn-subtle btn-sm btn-icon dock-show-sm" aria-pressed="false" aria-label="Bookmark current page">
               <span aria-hidden="true">&#9734;</span>
             </button>
 
-            <button type="button" id="toggle-ruler-btn" class="btn btn-subtle btn-sm hide-md" aria-pressed="false" aria-label="Toggle reading spotlight ruler">
-              Ruler
-            </button>
-
-            <button type="button" id="zen-btn" class="btn btn-subtle btn-sm hide-xs" aria-label="Enter distraction-free focus mode">
+            <button type="button" id="zen-btn" class="btn btn-subtle btn-sm dock-show-xl" aria-label="Enter distraction-free focus mode">
               Focus
             </button>
 
-            <button type="button" id="share-page-btn" class="btn btn-subtle btn-sm hide-md">
-              Share
-            </button>
-
-            <button type="button" id="dock-discuss-btn" class="btn btn-subtle btn-sm hide-xs" aria-label="Open issue discussion">
+            <button type="button" id="dock-discuss-btn" class="btn btn-subtle btn-sm dock-show-xl" aria-label="Open issue discussion">
               Discuss
-            </button>
-
-            <button type="button" id="open-search-palette-btn" class="btn btn-subtle btn-sm hide-md" title="Search CS concepts (Ctrl+K)" aria-label="Search CS concepts (Ctrl+K)">
-              Find
-            </button>
-
-            <button type="button" id="fullscreen-btn" class="btn btn-subtle btn-sm btn-icon hide-xs" aria-label="Toggle fullscreen">
-              &#9974;
-            </button>
-
-            <button type="button" id="shortcuts-btn" class="btn btn-subtle btn-sm btn-icon hide-md" aria-label="Keyboard shortcuts">
-              ?
             </button>
           </div>
         </nav>
@@ -443,44 +433,22 @@
             ></textarea>
           </div>
 
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="export-notes-btn" class="btn btn-comic-gold btn-sm" style="flex: 1">
-              Export Study Sheet (.md)
+          <div class="studio-action-grid">
+            <button type="button" id="export-notes-btn" class="btn btn-comic-gold btn-sm studio-action-btn">
+              Export (.md)
             </button>
-            <button type="button" id="print-notes-btn" class="btn btn-subtle btn-sm" style="flex: 1">
-              Print / Save PDF Cheat Sheet
+            <button type="button" id="print-notes-btn" class="btn btn-subtle btn-sm studio-action-btn">
+              Print Cheat Sheet
             </button>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="reader-open-vault-btn" class="btn btn-subtle btn-sm" style="flex: 1">
+            <button type="button" id="reader-open-vault-btn" class="btn btn-subtle btn-sm studio-action-btn">
               Portable Vault
             </button>
-            <button type="button" id="reader-studio-search-btn" class="btn btn-subtle btn-sm" style="flex: 1">
-              Search Concepts (Ctrl+K)
+            <button type="button" id="reader-studio-search-btn" class="btn btn-subtle btn-sm studio-action-btn">
+              Find Concepts
             </button>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="reader-studio-save-offline-btn" class="btn btn-subtle btn-sm" aria-pressed="false" hidden style="flex: 1">
-              Save Offline
+            <button type="button" id="studio-discuss-btn" class="btn btn-primary btn-sm studio-action-btn studio-action-full">
+              Issue Discussion
             </button>
-            <button type="button" id="reader-studio-open-local-btn" class="btn btn-subtle btn-sm" style="flex: 1">
-              Open Local PDF
-            </button>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="studio-discuss-btn" class="btn btn-primary btn-sm" style="flex: 1">
-              Issue Discussion (GitHub)
-            </button>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <button type="button" id="reader-open-notice-btn" class="btn btn-subtle btn-sm" style="flex: 1">
-              Site Guide &amp; Notice
-            </button>
-            <a class="btn btn-subtle btn-sm" href="index.html#feedback">Send Feedback</a>
           </div>
 
           <div>

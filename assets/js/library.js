@@ -12,6 +12,7 @@ import {
 import { initVaultDialog } from "./vault.js";
 import { initWelcomeNotice } from "./notice.js";
 import { initSearchPalette } from "./search-palette.js";
+import { initPortableMenu } from "./menu.js";
 import {
   clearQueuedFeedback,
   fetchCatalogResilient,
@@ -636,6 +637,16 @@ const welcomeNotice = initWelcomeNotice({
 
 const searchPalette = initSearchPalette({
   getStories: () => allStories,
+});
+
+initPortableMenu({
+  page: "home",
+  actions: {
+    search: (trigger) => searchPalette.openModal(trigger),
+    vault: (trigger) => vaultModal.openModal(trigger, "export"),
+    a11y: (trigger) => a11yModal?.openModal(trigger),
+    notice: (trigger) => welcomeNotice.openModal(trigger),
+  },
 });
 
 document.getElementById("open-search-palette-btn")?.addEventListener("click", (e) => {

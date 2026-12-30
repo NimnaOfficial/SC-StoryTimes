@@ -9,7 +9,8 @@ Weekly illustrated **Computer Science** stories hosted on GitHub Pages, paired w
 ## Features
 
   - **Custom Reliable PDF.js Reader** (vendored locally, modular native ES modules under `assets/js/reader/` — zero third-party CDN or bundler risk):
-  - **3 Reading Modes + Webtoon Virtualization**: Continuous Webtoon scroll (with off-screen canvas memory virtualization keeping `±4` pages rendered and zero scroll jump), Single Page, and 2-Page Spread.
+  - **3 Reading Modes + Webtoon Virtualization + Mobile Framed Default**: Continuous Webtoon scroll (with off-screen canvas memory virtualization keeping `±4` pages rendered and zero scroll jump), Single Page (with relaxed slightly zoomed-out `~0.89×` mobile portrait default framing and live `%` zoom readout), and 2-Page Spread.
+  - **Portable Motioned Hamburger Menu (`assets/js/menu.js`)**: Shared morphing 3-bar comic-ink menu (`#portable-menu-panel`) across Homepage & PDF Studio with live Online/Offline status, 1-tap Theme cycler, live `Save Offline / Unsave` sync, Reading Tools, and Study shortcuts — keeping topbars, floating docks (`container: stage`), and Study Studio (`container: studio`) 100% breathable with zero clipped buttons across `320px–1440px` and `130%` text scaling.
   - **Accessibility & Visual Comfort Suite**:
     - 4 themes: Paper Light, Studio Dark, Warm Sepia, and High Contrast (WCAG AAA), including anti-FOUC dark-mode support on `404.html`.
     - PDF page filters: Warm Night Tint, Smart Dark Pages, High Contrast Boost, Grayscale, and Color-Vision Assist (Protanopia, Deuteranopia, Tritanopia) plus Brightness/Contrast sliders.
@@ -20,7 +21,7 @@ Weekly illustrated **Computer Science** stories hosted on GitHub Pages, paired w
     - **Homepage Semester Study Progress Strip**: Auto-tracks issues explored, completed, best average quiz score, notes & bookmarks, and saved offline comics directly on the homepage.
     - **Reading Spotlight Ruler** (ADHD / low-vision panel focus aid).
     - Full keyboard navigation (`?` for shortcuts), screen-reader live announcements, bookmarks, persistent reading progress, and Focus (Zen) mode.
-  - **Three-Tier Offline-First PWA (`sw.js`, `sc-storytimes-shell-v12`)**:
+  - **Three-Tier Offline-First PWA (`sw.js`, `sc-storytimes-shell-v13`)**:
     - Separates `SHELL_CACHE` (bumped on deploy), `RUNTIME_CACHE` (fonts/transient covers), and persistent `OFFLINE_STORIES_CACHE` (`sc-storytimes-offline-v1` — **never wiped across deploys**!).
     - Proper square installable PWA icons (`assets/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) + auto-generated RSS 2.0 feed ([`feed.xml`](feed.xml)).
     - Toggleable **Save Offline / Saved Offline ✓ · Unsave** controls on the Hero Spread, Story Cards, Reader top bar, and Vault Storage Manager.

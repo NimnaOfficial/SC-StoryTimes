@@ -191,8 +191,8 @@
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .featured-cover-link:hover .featured-cover-frame {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .featured-cover-link:hover .featured-cover-frame {
     transform: translate(-2px, -3px) rotate(-0.8deg);
     box-shadow: var(--comic-shadow-hover);
   }
@@ -346,7 +346,7 @@
 
 .cast-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 20px;
 }
 
@@ -365,7 +365,7 @@
   transition-timing-function: ease-out;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html:not([data-reduce-motion="true"]) .cast-card:hover,
   html:not([data-reduce-motion="true"]) .story-card:hover {
     transform: translate(-2px, -3px);
@@ -1244,8 +1244,28 @@ dialog.a11y-dialog::backdrop {
   text-align: center;
 }
 
-/* Responsive Breakpoints (content-driven) */
+/* Responsive Header Collapse: keep 1 crisp row on <=860px using Portable Motioned Menu */
 @media (max-width: 860px) {
+  .desktop-only-nav,
+  .desktop-only-action {
+    display: none !important;
+  }
+
+  .header-inner {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .header-right {
+    width: auto;
+    flex-wrap: nowrap;
+    margin-inline-start: auto;
+  }
+
+  .header-actions {
+    flex-wrap: nowrap;
+  }
+
   #featured-container,
   .hero-skeleton {
     min-height: 760px;
@@ -1274,28 +1294,20 @@ dialog.a11y-dialog::backdrop {
   }
 }
 
-/* Compact centered mobile layout (<= 680px): every section & control cleanly centered! */
+/* Compact mobile layout (<= 680px): clean single-row top header + centered sections! */
 @media (max-width: 680px), (max-height: 480px) {
   .site-header {
-    position: static;
+    position: sticky;
   }
 
   .header-inner {
-    padding: 10px 14px;
-    gap: 8px;
-    justify-content: center;
-  }
-
-  .header-right {
-    width: 100%;
-    margin-inline-start: 0;
-    justify-content: center;
+    padding: 8px 12px;
     gap: 8px;
   }
 
   .brand-link {
-    font-size: 1.1rem;
-    justify-content: center;
+    font-size: 1.06rem;
+    min-width: 0;
   }
 
   .brand-mark {
@@ -1304,27 +1316,9 @@ dialog.a11y-dialog::backdrop {
     font-size: 1.05rem;
   }
 
-  .header-nav {
-    width: 100%;
-    justify-content: center;
-    gap: 6px;
-    padding-top: 6px;
-    border-top: 1.5px solid var(--border-subtle);
-  }
-
-  .header-actions {
-    justify-content: center;
-  }
-
-  .nav-link {
-    padding: 0 10px;
-    min-height: 38px;
-    font-size: 0.9rem;
-  }
-
   .page-main {
-    padding-top: 18px;
-    gap: 32px;
+    padding-top: 16px;
+    gap: 28px;
   }
 }
 

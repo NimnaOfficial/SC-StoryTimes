@@ -6,7 +6,7 @@
    Strictly excludes story.pdf precaching, creator-kit/, sync-worker/, giscus.json & feed.xml.
    ========================================================================== */
 
-const SHELL_CACHE = "sc-storytimes-shell-v12";
+const SHELL_CACHE = "sc-storytimes-shell-v13";
 const RUNTIME_CACHE = "sc-storytimes-runtime-v1";
 const OFFLINE_STORIES_CACHE = "sc-storytimes-offline-v1";
 
@@ -31,6 +31,7 @@ const CORE_ASSETS = [
   "./assets/js/notice.js",
   "./assets/js/discussions.js",
   "./assets/js/search-palette.js",
+  "./assets/js/menu.js",
   "./assets/js/library.js",
   "./assets/js/reader.js",
   "./assets/js/reader/state.js",

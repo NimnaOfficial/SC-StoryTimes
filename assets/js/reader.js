@@ -9,6 +9,7 @@ import { initVaultDialog } from "./vault.js";
 import { initWelcomeNotice } from "./notice.js";
 import { createDiscussionsController } from "./discussions.js";
 import { initSearchPalette } from "./search-palette.js";
+import { initPortableMenu } from "./menu.js";
 import {
   fetchCatalogResilient,
   fetchStoryContentResilient,
@@ -156,29 +157,32 @@ dom.pageJumpForm.addEventListener("submit", (e) => {
   if (!Number.isNaN(num)) goToPage(num);
 });
 
-dom.sharePageBtn.addEventListener("click", async () => {
+async function shareCurrentPageLink() {
   try {
     await navigator.clipboard.writeText(window.location.href);
-    announce(`Copied link to page ${state.currentPage}.`);
-    dom.sharePageBtn.textContent = "Copied!";
-    window.setTimeout(() => {
-      dom.sharePageBtn.textContent = "Share";
-    }, 1600);
+    showToast(`Copied link to Page ${state.currentPage}!`, { variant: "success", duration: 2800 });
+    if (dom.sharePageBtn) {
+      dom.sharePageBtn.textContent = "Copied!";
+      window.setTimeout(() => {
+        dom.sharePageBtn.textContent = "Share";
+      }, 1600);
+    }
   } catch {
     announce("Copy the page URL from your browser address bar.");
   }
-});
+}
+dom.sharePageBtn?.addEventListener("click", shareCurrentPageLink);
 
-// Save / Unsave Issue Offline Toggle Buttons (Topbar + Study Studio mobile/tablet mirror)
-const studioSaveOfflineBtn = document.getElementById("reader-studio-save-offline-btn");
-const offlineToggleBtns = [dom.saveOfflineBtn, studioSaveOfflineBtn].filter(Boolean);
+// Save / Unsave Issue Offline Toggle Buttons (Topbar + Portable Motioned Hamburger Menu)
+const offlineToggleBtns = [dom.saveOfflineBtn].filter(Boolean);
+let portableMenu = null;
 
 async function syncReaderSaveOfflineBtn(story) {
-  if (!offlineToggleBtns.length) return;
   if (!story?.pdfPath) {
     offlineToggleBtns.forEach((b) => {
       b.hidden = true;
     });
+    portableMenu?.syncState({ hasIssue: false, offlineSaved: false, downloadUrl: "" });
     return;
   }
   const cached = await isIssueCachedOffline(story);
@@ -194,11 +198,16 @@ async function syncReaderSaveOfflineBtn(story) {
       ? `Saved Offline &#10003; <span class="offline-unsave-tag">Unsave</span>`
       : "Save Offline";
   });
+  portableMenu?.syncState({
+    hasIssue: true,
+    offlineSaved: cached,
+    downloadUrl: story.pdfPath || "",
+  });
 }
 
 async function handleReaderOfflineToggle() {
   if (!state.story) return;
-  const currentlySaved = offlineToggleBtns[0]?.getAttribute("aria-pressed") === "true";
+  const currentlySaved = await isIssueCachedOffline(state.story);
   offlineToggleBtns.forEach((b) => {
     b.disabled = true;
     b.textContent = currentlySaved ? "Removing…" : "Saving…";
@@ -248,11 +257,8 @@ async function handleReaderOfflineToggle() {
 }
 
 offlineToggleBtns.forEach((b) => b.addEventListener("click", handleReaderOfflineToggle));
-document.getElementById("reader-studio-open-local-btn")?.addEventListener("click", () => {
-  dom.localPdfInput?.click();
-});
 
-// Portable Vault & Welcome Notice Integration
+// Portable Vault, Welcome Notice, Search Palette & Portable Motioned Hamburger Menu
 const vaultModal = initVaultDialog({
   getStories: () => catalogStories,
   onOfflineChanged: () => syncReaderSaveOfflineBtn(state.story),
@@ -268,6 +274,29 @@ const searchPalette = initSearchPalette({
   getStories: () => catalogStories,
   currentSlug: () => state.story?.slug || "",
   onJumpToPage: (pg) => goToPage(pg),
+});
+
+portableMenu = initPortableMenu({
+  page: "reader",
+  actions: {
+    "toggle-offline": () => handleReaderOfflineToggle(),
+    "open-local": () => dom.localPdfInput?.click(),
+    share: () => shareCurrentPageLink(),
+    ruler: () => pdfStageCtrl.setRulerActive(!state.rulerActive),
+    zen: () => pdfStageCtrl.setZenMode(document.body.getAttribute("data-zen") !== "true"),
+    rotate: () => pdfStageCtrl.rotatePage(),
+    fullscreen: () => pdfStageCtrl.toggleFullscreen(),
+    shortcuts: (trigger) => pdfStageCtrl.openShortcuts(trigger),
+    search: (trigger) => searchPalette.openModal(trigger),
+    discuss: (trigger) => discussionsCtrl.openModal(trigger),
+    vault: (trigger) => vaultModal.openModal(trigger, "export"),
+    a11y: (trigger) => a11yModal?.openModal(trigger),
+    notice: (trigger) => welcomeNotice.openModal(trigger),
+  },
+});
+
+window.addEventListener("sc:ruler-changed", (e) => {
+  portableMenu?.syncState({ rulerActive: Boolean(e?.detail?.active) });
 });
 
 document.getElementById("open-search-palette-btn")?.addEventListener("click", (e) => {
@@ -319,8 +348,8 @@ dom.localPdfInput.addEventListener("change", () => {
 
 // Global Keyboard Shortcuts
 document.addEventListener("keydown", (e) => {
-  // Always let native <dialog> handle Escape & modal keys without mutating Zen Mode or drawers behind it
-  const modalOpen = Boolean(document.querySelector("dialog[open]"));
+  // Always let native <dialog> or open Portable Menu handle Escape & modal keys first
+  const modalOpen = Boolean(document.querySelector("dialog[open]")) || Boolean(portableMenu?.isOpen?.());
   if (modalOpen) return;
 
   if (e.key === "Escape") {
@@ -406,7 +435,7 @@ document.addEventListener("keydown", (e) => {
     case "f":
     case "F":
       e.preventDefault();
-      dom.fullscreenBtn.click();
+      pdfStageCtrl.toggleFullscreen();
       break;
     case "a":
     case "A":
@@ -415,7 +444,7 @@ document.addEventListener("keydown", (e) => {
       break;
     case "?":
       e.preventDefault();
-      dom.shortcutsBtn.click();
+      pdfStageCtrl.openShortcuts(document.activeElement);
       break;
   }
 });
@@ -449,11 +478,13 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
   dom.readerTitle.textContent = title;
   document.title = `${title} — SC-StoryTimes Studio`;
 
-  if (downloadUrl) {
-    dom.downloadLink.href = downloadUrl;
-    dom.downloadLink.hidden = false;
-  } else {
-    dom.downloadLink.hidden = true;
+  if (dom.downloadLink) {
+    if (downloadUrl) {
+      dom.downloadLink.href = downloadUrl;
+      dom.downloadLink.hidden = false;
+    } else {
+      dom.downloadLink.hidden = true;
+    }
   }
 
   dom.pagesContainer.innerHTML = `<div class="empty-state">Loading PDF pages&hellip;</div>`;
