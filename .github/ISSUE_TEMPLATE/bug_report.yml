@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a layout, PDF reader, accessibility, offline, or quiz issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **SC-StoryTimes**! Please fill in the details below so we can reproduce and fix the issue quickly.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Homepage Library (index.html)
+        - Student PDF Studio & Viewer (reader.html)
+        - Voice Studio / Read Aloud
+        - Quiz / Cheat Sheet / Notes / Export
+        - Offline Mode / Save Offline (PWA)
+        - Portable Encrypted Vault
+        - Accessibility / Themes / Filters
+        - Issue Discussions (Giscus) / Feedback Form
+        - Publishing Script (scripts/publish_story.py)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. Scroll or resize to '...'
+        4. See error or layout issue
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, OS & Browser
+      placeholder: "e.g., iPhone 14 (iOS 18 Safari) or Windows 11 (Chrome 131, 1440x900)"
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Console Errors (Optional)
+      description: Paste screenshots or browser DevTools console logs if available.

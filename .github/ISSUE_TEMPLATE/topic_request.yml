@@ -1,0 +1,42 @@
+name: CS Story Topic Request
+description: Suggest a Computer Science topic for a future weekly comic issue
+title: "[Topic]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have a tricky Computer Science exam topic you'd love Nima & Gimi to turn into an illustrated comic story? Suggest it below!
+  - type: input
+    id: topic
+    attributes:
+      label: Computer Science Topic
+      placeholder: "e.g., Operating Systems Deadlocks & Banker's Algorithm"
+    validations:
+      required: true
+  - type: textarea
+    id: concepts
+    attributes:
+      label: Key Exam Concepts to Cover
+      description: List formulas, algorithms, diagrams, or common exam traps you want explained visually.
+      placeholder: |
+        - Process states & PCB
+        - Four Coffman conditions for deadlock
+        - Banker's Algorithm safe sequence example
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Target Level
+      options:
+        - Year 1–2 Undergraduate CS
+        - Year 3–4 Undergraduate CS / SE / AI
+        - Self-Taught / Interview Prep
+    validations:
+      required: true
+  - type: textarea
+    id: story_idea
+    attributes:
+      label: Fun Story Setting Idea (Optional)
+      placeholder: "e.g., A campus coffee shop stuck in a 4-way circular wait!"

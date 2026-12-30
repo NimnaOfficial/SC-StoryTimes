@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Issue Study Discussions (GitHub Discussions)
+    url: https://github.com/NimnaOfficial/SC-StoryTimes/discussions
+    about: Ask Computer Science study questions or discuss published comic issues with fellow students.
+  - name: Public Reader Feedback Form
+    url: https://nimnaofficial.github.io/SC-StoryTimes/#feedback
+    about: Send quick reader feedback or vote on next week's CS comic directly from the website.
+  - name: Security Vulnerability Disclosure
+    url: https://github.com/NimnaOfficial/SC-StoryTimes/blob/main/SECURITY.md
+    about: Report security or privacy issues responsibly — please do not open public issues for exploits.

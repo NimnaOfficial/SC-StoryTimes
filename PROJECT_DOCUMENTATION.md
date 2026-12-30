@@ -5,7 +5,8 @@
 > **GitHub Repository:** https://github.com/NimnaOfficial/SC-StoryTimes  
 > **Creator:** Nimna (`NimnaOfficial`)  
 > **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))  
-> **Last Updated:** December 30, 2026 (Zero-Knowledge Portable Vault, Browser Memory, Save/Unsave Offline, Welcome Notice & Giscus Discussions Upgrade)
+> **Release:** `v1.0.0` (First Production Release)  
+> **Last Updated:** December 30, 2026 (International Production Standard `v1.0.0` — 3-Tier Offline PWA, Separated Desktop Slim Dock & Mobile Menu, Zero-Knowledge Vault, Live Giscus, Study Engine & Governance Suite)
 
 ---
 
@@ -65,7 +66,13 @@ The project evolved across 10 commits from a single raw PDF upload into a produc
 | `92a44b0` | 2026-12-29 | **Offline PWA, Emotional Voices & Randomized Quiz:** Hid all cross-browser scrollbars cleanly, added 60fps reduced-motion-safe animations & live audio equalizer waves, built Creative Comic-Zine Footer with live Online/Offline status pill, added `sw.js` + `manifest.webmanifest` + `assets/js/net.js` (true offline reading + Formspree Offline Outbox rollback + friendly error messages), refined emotional young-boy & comic-cast voices (`Test Voice` + mood tags), and expanded Issue #1's quiz pool from **6 → 15 questions** with cryptographic Fisher-Yates randomization. |
 | `415b3b2` | 2026-12-29 | **Multi-Skill Cross-Browser & Performance Hardening:** Applied `modern-web-guidance`, Cloudflare `web-perf`, `wshobson/agents`, `jakubkrehel/skills` (`viewport-audit`, `better-typography`, `better-ui`), and Vercel `web-design-guidelines`. Cut Desktop CLS from **`0.5233 → 0.0147`** (97% drop) and Tablet CLS from **`0.6575 → 0.0323`**, fixed `844×390` mobile landscape topbar collision & chrome height, fixed `320px` small-phone fit, prevented iOS `<16px` input zoom, gated all `:hover` behind `@media (hover: hover)`, added `overscroll-behavior: contain` + `safe-area-inset-*`, synced live `<meta name="theme-color">`, replaced `innerHTML = ""` with `replaceChildren()`, and modernized `<dialog closedby="any">`. |
 | `69fa957` | 2026-12-29 | **Final Desktop & Mobile Alignment Polish:** Pinned desktop Theme & A11y controls cleanly to the far right of the navbar, centered all mobile (`<= 680px`) components with verified `0px` center offset, bumped Service Worker to `sc-storytimes-v5`, and passed full end-to-end Playwright stability testing across all 5 viewports and every interactive flow. |
-| *Current* | 2026-12-30 | **Modular Multi-Issue Platform Upgrade:** Fixed `publish_story.py` data-loss overwrite bug (full merge preservation + automatic `sw.js` cache-version bump), split monolithic `data/stories.json` into lightweight `data/catalog.json` (1.8 KB) + on-demand `stories/<slug>/content.json`, slimmed `sw.js` (`sc-storytimes-v6`) to app-shell precaching + on-demand PDF caching with explicit **Save Offline / Saved Offline ✓** buttons, refactored `reader.js` into 4 native ES modules under `assets/js/reader/`, added `.gitattributes` LF normalization, and added `.github/workflows/validate.yml` automated CI checks. |
+| `a8054a5` | 2026-12-30 | **Modular Multi-Issue Platform Upgrade:** Fixed `publish_story.py` data-loss overwrite bug (full merge preservation + automatic `sw.js` cache-version bump), split monolithic `data/stories.json` into lightweight `data/catalog.json` + on-demand `stories/<slug>/content.json`, slimmed `sw.js` to app-shell precaching + on-demand PDF caching with explicit **Save Offline / Saved Offline ✓** buttons, refactored `reader.js` into 4 native ES modules under `assets/js/reader/`, added `.gitattributes` LF normalization, and added `.github/workflows/validate.yml` automated CI checks. |
+| `6df0270` – `ffd2615` | 2026-12-30 | **Isolated Creator & NotebookLM Production Kit (`creator-kit/`):** Built locked character canon (`Nima` & `Gimi 2.0`), visual reference boards, 2-page uploadable `SC-StoryTimes_Cast_Sheet.pdf`, reusable NotebookLM prompt templates, and `new_issue_kit.py` CLI scaffolder—kept 100% isolated from the live site and Service Worker. |
+| `72f7587` – `45e0f75` | 2026-12-30 | **Persistent Browser Memory, Zero-Knowledge Vault, Welcome Notice & Shared Cast:** Added `assets/js/memory.js`, Web Crypto `PBKDF2-SHA256` (`310,000` rounds) + `AES-256-GCM` (with AAD) Portable Vault (`assets/js/vault.js` + `SCV1.` codes + isolated `sync-worker/` Cloudflare Worker + KV blueprint), toggleable **Save Offline / Unsave** Cache API controls, session/reload Comic-Zine Welcome Notice (`assets/js/notice.js`), shared `assets/cast/*.webp` main cast + dynamic Guest NPC voices, and fluid container-query modal scaling. |
+| `6e8bd3e` | 2026-12-30 | **Live GitHub Discussions (Giscus) & Origin Lock:** Wired production Giscus (`R_kgDOWmX25A` / `DIC_kwDOWmX25M4DOwfW`, `Issue Discussions`, strict per-slug matching) into `#discuss-dialog` (`assets/js/discussions.js`) with live 4-theme sync, offline/local fallback cards, and root [`giscus.json`](giscus.json) origin lock. |
+| `96a88a3` | 2026-12-30 | **3-Tier SW Cache, Security Hardening, PWA Icons & Study Engine:** Separated `SHELL_CACHE`, `RUNTIME_CACHE`, and persistent `OFFLINE_STORIES_CACHE` (`sc-storytimes-offline-v1` never wiped on deploy); hardened `sync-worker/` with zero-KV-write isolate rate limiting + `ETag`/`If-Match` `409 Conflict`; fixed DOM XSS in `showToast()`, PDF.js `destroy()` cleanup, `Esc` modal precedence, `404.html` anti-FOUC; added square/maskable PWA icons (`assets/icons/`), `feed.xml` RSS 2.0 + `--sync-catalog`, Webtoon canvas virtualization (`±4` pages), `Ctrl+K` Global Concept Search (`assets/js/search-palette.js`), Spaced-Repetition "Drill Weak Spots" quiz, 1080×600 Score Card PNG, 1-Click Printable A4 Cheat Sheet, and Homepage Semester Study Progress Strip. |
+| `cd0541e` – `0dbafff` | 2026-12-30 | **Separated Desktop & Mobile UI Modes + Slim Horizontal-Scrolling Dock:** Built Portable Motioned Hamburger Menu (`assets/js/menu.js`) for Mobile Mode (`<= 860px`) with top-pinned Search & A11y inside Menu, relaxed `~0.89×` mobile portrait comic framing, clean 3-column Desktop Homepage navbar (`Search · Vault · Light`), Desktop Reader `A11y` + `Save Offline` topbar, and an ultra-slim (`560×38px`) horizontal-scrolling Desktop bottom dock with pointer drag-to-scroll, mouse-wheel scroll, and `‹`/`›` edge scroll controls (`sc-storytimes-shell-v17`). |
+| `v1.0.0` | 2026-12-30 | **First Production Release & International Governance Standard:** Published comprehensive non-technical + technical `README.md`, synced `PROJECT_DOCUMENTATION.md`, added `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub YAML Issue Forms & PR template, and tagged official release `v1.0.0`. |
 
 > **Original Lossless Archive Note:** The untouched original `69.43 MB` `From_Messy_Receipts_to_Smart_Decisions.pdf` remains permanently preserved in Git history at commit `5b1e199a39d236479bfd9cdf1723de97c40ede46` while the live GitHub Pages site serves the crisp `6.22 MB` web-optimized version.
 
@@ -104,7 +111,7 @@ flowchart TD
     Repo -->|"CI Validate (.github/workflows/validate.yml)"| CI["GitHub Actions Schema & Syntax Check"]
     Repo -->|"Auto Deploy (.nojekyll)"| Pages["GitHub Pages CDN (HTTPS)"]
 
-    Pages --> SW["Service Worker (sw.js — 3-Tier: shell-v13, runtime-v1, persistent offline-v1)"]
+    Pages --> SW["Service Worker (sw.js — 3-Tier: shell-v17, runtime-v1, persistent offline-v1)"]
     SW -->|"App Shell + catalog.json"| Home["Library Homepage (index.html + library.js)"]
     SW -->|"On-Demand PDF & content.json Cache"| Studio["Student PDF Studio (reader.html + assets/js/reader/*)"]
 
@@ -117,50 +124,45 @@ flowchart TD
     Studio <-->|"Auto-Save Progress, Bookmarks, Notes"| LocalStore
 ```
 
-### Complete File & Folder Inventory (33 Files)
+### Complete File & Folder Inventory (Production Web, CI, Governance & Isolated Kits)
 
-| File Path | Size | Role & Responsibilities |
-| :--- | ---: | :--- |
-| [index.html](index.html) | 21,306 B | Homepage semantic shell: preload hero cover, early anti-FOUC theme script, desktop right-aligned navbar, Hero Comic Spread skeleton, Cast Showcase, Student PDF Studio banner, Issues Shelf, Formspree Feedback section + Offline Outbox bar, Creative Comic Footer, and `<dialog closedby="any">` Accessibility modal. |
-| [reader.html](reader.html) | 27,521 B | Student PDF Studio shell: SVG `feColorMatrix` color-vision assist filters, slim 54px top bar (including `#save-offline-btn`), progress hairline, left slide-over Pages/Bookmarks drawer, flexible PDF stage + stage-centered floating control dock, 4-tab Study Studio (`Listen`, `Cheat Sheet`, `Quiz`, `My Notes`), Reading Spotlight Ruler overlay, Accessibility modal, and Keyboard Shortcuts modal. |
-| [404.html](404.html) | 1,127 B | Accessible branded 404 fallback page with direct links back to Library and PDF Studio. |
-| [manifest.webmanifest](manifest.webmanifest) | 537 B | Progressive Web App (PWA) manifest enabling "Add to Home Screen" / standalone app installation. |
-| [sw.js](sw.js) | — | Slim Offline-First Service Worker (`sc-storytimes-v8`): precaches only the app shell, shared `assets/cast/*.webp`, modular JS (`memory.js`, `vault.js`, `notice.js`, `discussions.js`, `assets/js/reader/*.js`), vendored PDF.js, and `data/catalog.json`; uses Network-First for HTML/`catalog.json`/`content.json` and Cache-First with background refresh for PDFs/covers while keeping `creator-kit/` and `sync-worker/` excluded. |
-| [assets/js/memory.js](assets/js/memory.js) | — | Persistent Local-First Browser Memory Manager: silently requests `navigator.storage.persist()`, tracks reading progress/bookmarks/notes/quiz stats/completion/offline slugs/profile, and exposes `exportMemorySnapshot()` + `importMemorySnapshot({ mode: "merge" \| "replace" })` with live `sc:memory-restored` UI refresh. |
-| [assets/js/vault.js](assets/js/vault.js) | — | Zero-Knowledge Custom-Key Encrypted Portable Vault (`#vault-dialog`): client-side `PBKDF2-SHA256` (`310,000` rounds) + `AES-256-GCM`, non-reversible SHA-256 `vaultId`, `.enc.json` download & compact `SCV1:` code copy/paste, Merge/Replace restore, Offline Comics storage manager with Unsave & Clear All, and optional `VAULT_SYNC_ENDPOINT` cloud sync hook. |
-| [assets/js/notice.js](assets/js/notice.js) | — | Comic-Zine Session & Hard-Reload Welcome Notice (`#welcome-notice-dialog`): auto-opens on fresh browser session or reload unless permanently dismissed (`sc_storytimes_welcome_dismissed_v1`), with direct action buttons to Portable Vault, PDF Studio, A11y Settings, and Feedback + Footer reopen link. |
-| [assets/js/discussions.js](assets/js/discussions.js) | — | Zero-Backend Giscus GitHub Discussions controller inside Reader Study Studio: lazy-loads per-issue discussions, syncs live with all 4 WCAG themes via `postMessage`, and degrades cleanly offline or when unconfigured. |
-| [assets/cast/](assets/cast/) | — | Shared permanent Main-Cast square WebP avatars (`nima.webp` 11.2 KB, `gimi-v2.webp` 9.4 KB) precached once for all weekly issues. |
-| [sync-worker/](sync-worker/README.md) | — | Isolated optional free Cloudflare Worker + KV zero-knowledge sync blueprint (`worker.js`, `wrangler.toml`, `README.md`) enforcing `256 KB` cap, strict GitHub Pages CORS, AES-256-GCM envelope validation, and per-IP rate limiting. |
-| [.gitattributes](.gitattributes) | 406 B | Enforces consistent LF line endings (`* text=auto eol=lf`, `*.sh text eol=lf`) and marks binary media (`*.pdf`, `*.webp`, `*.jpg`, `*.png`) cleanly across Windows/macOS/Linux. |
-| [.github/workflows/validate.yml](.github/workflows/validate.yml) | 6,583 B | Automated GitHub Actions CI on push & pull requests: compiles `scripts/publish_story.py`, validates `data/catalog.json` + all `stories/*/content.json` schemas/uniqueness/disk assets, and syntax-checks all ES module `.js` files with `node --check`. |
-| [.nojekyll](.nojekyll) | 0 B | Disables GitHub Pages legacy Jekyll processing for faster, pure static deployments. |
-| [.gitignore](.gitignore) | 161 B | Excludes local `drafts/`, Python `__pycache__/`, `.venv/`, and OS metadata (`Thumbs.db`, `.DS_Store`). |
-| [README.md](README.md) | 4,296 B | Quick-start repository overview, live links, modular architecture summary, and weekly publishing command reference. |
-| [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md) | — | Comprehensive living technical documentation (this document). |
-| [LICENSE](LICENSE) | 35,823 B | GNU General Public License v3.0. |
-| [assets/css/tokens.css](assets/css/tokens.css) | 15,280 B | Core design system tokens for all 4 WCAG themes (`light`, `dark`, `sepia`, `high-contrast`), accessible typography modes (`default`, `hyperlegible`, `dyslexia-friendly`), UI text scale (`100%/115%/130%`), cross-browser hidden scrollbars, theme-switch transition suppression, reduced-motion guards, network toast styles, `.eq-bars` audio waves, and `@media (hover: hover)` button styles. |
-| [assets/css/main.css](assets/css/main.css) | 26,503 B | Homepage layout: sticky desktop header + `.header-right`, CLS-reserving hero skeleton, Hero Comic Spread & speech bubble, Cast Grid, Student Studio callout, searchable Story Shelf, Formspree Feedback grid + rating radio pills, Creative Comic Footer, accessible `<dialog>` styles, and full mobile (`<= 680px`) `0px`-centered responsive rules. |
-| [assets/css/reader.css](assets/css/reader.css) | 22,966 B | PDF Studio layout: `100dvh` viewport shell, zero-collision single-row topbar, slide-over Left Drawer, docked/overlay Right Study Studio (`1180px` threshold), stage-centered Floating Control Dock, 8 visual comfort/color-vision canvas filters, Reading Spotlight Ruler, Voice Studio cards, Active Recall blur cards, Quiz animations, Pomodoro card, `320px` ultra-small phone rules, and `@media (max-height: 460px)` landscape-phone rules. |
-| [assets/js/prefs.js](assets/js/prefs.js) | 8,317 B | Persistent preferences manager (`sc_storytimes_prefs_v2`), zero-smear theme switching, live `<meta name="theme-color">` syncing, reading progress helpers, polite screen-reader `announce()`, and native `<dialog>` controller with Safari `pointerdown`/`pointerup` light-dismiss fallback. |
-| [assets/js/net.js](assets/js/net.js) | 10,931 B | Network resilience & offline caching layer: `friendlyErrorMessage()`, `fetchCatalogResilient()` (`data/catalog.json` + `sc_storytimes_catalog_backup_v2`), `fetchStoryContentResilient(slug)` (`stories/<slug>/content.json` + `sc_storytimes_content_<slug>_v1` + graceful empty fallback), Cache API helpers `isIssueCachedOffline()` & `saveIssueOffline()`, Formspree Offline Outbox queue, network toast manager, live footer pill updater, and Service Worker registration. |
-| [assets/js/library.js](assets/js/library.js) | 22,748 B | Homepage logic: loads lightweight `data/catalog.json`, fetches latest issue's `content.json` for Cast Showcase, renders Hero Spread & searchable Issues Shelf (matching title, subtitle, summary, topic, tags, and `searchableKeywords`), wires per-card **Save Offline / Saved Offline ✓** buttons, and drives Formspree Vanilla JS AJAX + Offline Outbox rollback. |
-| [assets/js/reader.js](assets/js/reader.js) | 13,815 B | Clean native ES module orchestrator for the Student PDF Studio: composes `state.js`, `pdf-stage.js`, `voice-studio.js`, and `study-tools.js`, loads split `catalog.json` + `stories/<slug>/content.json`, wires `#save-offline-btn`, URL deep links, and global keyboard shortcuts. |
-| [assets/js/reader/state.js](assets/js/reader/state.js) | 9,233 B | Shared reader `dom` cache, reactive `state` store, `escapeHtml()`, `localStorage` progress helpers (`sc_progress_<slug>`), drawer/backdrop viewport controllers, and right-tab activation. |
-| [assets/js/reader/pdf-stage.js](assets/js/reader/pdf-stage.js) | 21,555 B | Vendored PDF.js worker init, HiDPI double-buffered canvas rendering, `IntersectionObserver` Webtoon lazy streaming, Single/Webtoon/2-Page switching, zoom/fit/rotate, Ctrl+Wheel/double-click/drag-pan/touch-swipe gestures, thumbnails, Reading Spotlight Ruler, Zen Mode, Fullscreen, Shortcuts dialog, and local PDF dropzone (`?mode=local`). |
-| [assets/js/reader/voice-studio.js](assets/js/reader/voice-studio.js) | 16,562 B | Web Speech API young-boy voice auto-ranking (`scoreYoungBoyVoice`), `Energetic Boy` / `Comic Cast` / `Calm Study` styles, `detectBeatMood()`, prosody modulation, `Test Voice`, Play/Pause/Stop, and live `.eq-bars` beat highlighting. |
-| [assets/js/reader/study-tools.js](assets/js/reader/study-tools.js) | 14,171 B | Active Recall blur cheat sheet, `crypto.getRandomValues` Fisher-Yates randomized quiz engine (`generateUniqueQuizSet`), per-page auto-saved notes, 25-minute Pomodoro timer, `.md` study sheet export, and bookmarks. |
-| [assets/vendor/pdfjs/pdf.min.mjs](assets/vendor/pdfjs/pdf.min.mjs) | 352,645 B | Locally vendored Mozilla PDF.js v4.10.38 ES module runtime (zero third-party CDN risk). |
-| [assets/vendor/pdfjs/pdf.worker.min.mjs](assets/vendor/pdfjs/pdf.worker.min.mjs) | 1,375,838 B | Locally vendored PDF.js v4.10.38 Web Worker for off-main-thread PDF decoding. |
-| [data/catalog.json](data/catalog.json) | 1,858 B | Lightweight master catalog (`site` + `stories[]` listing metadata + `searchableKeywords`) keeping homepage downloads tiny even at 100+ weekly issues. |
-| [stories/.../content.json](stories/from-messy-receipts-to-smart-decisions/content.json) | 25,130 B | Per-issue heavy study payload for Issue #1: `cast` portraits/quotes, 12 `keyTakeaways`, 15-question `quiz` bank, and 13 full page-by-page `pages` transcripts & scene alt-text descriptions. |
-| [scripts/publish_story.py](scripts/publish_story.py) | 12,804 B | Python CLI publisher (`pypdf` + `Pillow`) that compresses raw PDFs (~90%+ smaller), generates `cover.webp` + `cover.jpg`, merges safely into `data/catalog.json` + `stories/<slug>/content.json` without losing any existing fields, builds `searchableKeywords`, and auto-increments `sw.js` cache versions. |
-| [stories/.../story.pdf](stories/from-messy-receipts-to-smart-decisions/story.pdf) | 6,519,895 B | Web-optimized 13-page portrait comic PDF (`1150px` wide, JPEG q80, 91.0% smaller than the 69.43 MB original). |
-| [stories/.../cover.webp](stories/from-messy-receipts-to-smart-decisions/cover.webp) | 195,002 B | High-priority WebP cover artwork extracted from Page 1 (preloaded for fast LCP). |
-| [stories/.../cover.jpg](stories/from-messy-receipts-to-smart-decisions/cover.jpg) | 262,476 B | JPEG cover fallback & Open Graph social-share preview image. |
-| [stories/.../cast-nima.webp](stories/from-messy-receipts-to-smart-decisions/cast-nima.webp) | 10,946 B | Authentic cropped comic portrait of **Nima** (CS University Student). |
-| [stories/.../cast-gimi.webp](stories/from-messy-receipts-to-smart-decisions/cast-gimi.webp) | 14,574 B | Authentic cropped comic portrait of **Gimi** (AI Guide Robot). |
-| [stories/.../cast-doctor.webp](stories/from-messy-receipts-to-smart-decisions/cast-doctor.webp) | 14,968 B | Authentic cropped comic portrait of **Dr. Data Audit** (Dirty Data Clinic Specialist). |
+| File Path | Role & Responsibilities |
+| :--- | :--- |
+| [index.html](index.html) | Homepage semantic shell: preloaded hero cover, early anti-FOUC theme script, separated Desktop 3-column / Mobile Vault+Menu navbar, Hero Comic Spread skeleton, Cast Showcase, Student PDF Studio banner, Semester Study Progress Strip, Issues Shelf, Formspree Feedback section + Offline Outbox bar, Creative Comic Footer with RSS & Site Guide links, and `<dialog closedby="any">` Accessibility modal. |
+| [reader.html](reader.html) | Student PDF Studio shell: SVG `feColorMatrix` color-vision assist filters, slim top bar (Desktop `A11y` + `Save Offline` vs. Mobile `Menu`), progress hairline, left slide-over Pages/Bookmarks drawer, flexible PDF stage + separated Desktop slim `560×38px` horizontal-scrolling dock (with `‹`/`›` edge scroll controls) / Mobile compact pill, 4-tab Study Studio (`Listen`, `Cheat Sheet`, `Quiz`, `My Notes`), Reading Spotlight Ruler overlay, `#print-study-sheet` A4 print container, Accessibility modal, and Keyboard Shortcuts modal. |
+| [404.html](404.html) | Theme-aware anti-FOUC accessible 404 fallback page with direct links back to Library and PDF Studio. |
+| [manifest.webmanifest](manifest.webmanifest) | Installable PWA manifest referencing square (`192×192`, `512×512`) and maskable (`512×512`) PNG icons under `assets/icons/`. |
+| [feed.xml](feed.xml) | Auto-generated RSS 2.0 feed listing all published weekly issues (`scripts/publish_story.py`). |
+| [giscus.json](giscus.json) | Security origin-lock restricting Giscus embeds to `https://nimnaofficial.github.io` and local dev servers. |
+| [sw.js](sw.js) | Three-tier Offline-First Service Worker (`SHELL_CACHE = sc-storytimes-shell-v17`, `RUNTIME_CACHE = sc-storytimes-runtime-v1`, persistent `OFFLINE_STORIES_CACHE = sc-storytimes-offline-v1` never wiped on deploy). Precaches only the app shell, shared `assets/cast/*.webp`, `assets/icons/icon-192.png`, modular JS, vendored PDF.js, and `data/catalog.json`—strictly excluding `story.pdf`, `creator-kit/`, `sync-worker/`, `giscus.json`, and `feed.xml`. |
+| [assets/css/tokens.css](assets/css/tokens.css) | Design tokens for all 4 WCAG themes (`light`, `dark`, `sepia`, `high-contrast`), accessible typography modes (`default`, `hyperlegible`, `dyslexia-friendly`), UI text scaling (`100%/115%/130%`), Portable Motioned Menu styles, Command Palette & Vault modal styles, cross-browser hidden scrollbars, reduced-motion guards, network toast styles, `.eq-bars` audio waves, and `@media (hover: hover)` interactions. |
+| [assets/css/main.css](assets/css/main.css) | Homepage layout: Desktop 3-column sticky header vs. Mobile centered header, CLS-reserving hero skeleton, Hero Comic Spread & speech bubble, Cast Grid, Student Studio callout, Semester Study Progress Strip, searchable Story Shelf, Formspree Feedback grid, Creative Comic Footer, and `<dialog>` modal rules. |
+| [assets/css/reader.css](assets/css/reader.css) | PDF Studio layout: `100dvh` shell, container-query Study Studio (`container: studio`) & stage (`container: stage`), Desktop slim `560×38px` horizontal-scrolling bottom dock vs. Mobile compact pill, 8 PDF canvas visual comfort & color-vision filters, Reading Spotlight Ruler, Voice Studio, Active Recall blur cards, Quiz animations, Pomodoro card, `320px` + `844×390` landscape rules, and `@media print` A4 Cheat Sheet styles. |
+| [assets/js/prefs.js](assets/js/prefs.js) | Persistent preferences manager (`sc_storytimes_prefs_v2`), zero-smear theme switching, live `<meta name="theme-color">` sync, polite screen-reader `announce()`, and shared `attachSafariBackdropDismiss(dialog)` helper. |
+| [assets/js/net.js](assets/js/net.js) | Network resilience & persistent Cache API layer (`OFFLINE_STORIES_CACHE = "sc-storytimes-offline-v1"`): `friendlyErrorMessage()`, `fetchCatalogResilient()`, `fetchStoryContentResilient(slug)`, `isIssueCachedOffline()`, `saveIssueOffline()`, `unsaveIssueOffline()`, `clearAllOfflineComics()`, XSS-safe `showToast()`, Formspree Offline Outbox queue, and Service Worker registration. |
+| [assets/js/memory.js](assets/js/memory.js) | Persistent Local-First Browser Memory Manager: silently requests `navigator.storage.persist()`, tracks per-story progress/bookmarks/notes/quiz stats/`missedQuestions[]`/completion/offline slugs/profile, and exposes `exportMemorySnapshot()` + `importMemorySnapshot({ mode: "merge" \| "replace" })` with live `sc:memory-restored` UI refresh. |
+| [assets/js/vault.js](assets/js/vault.js) | Zero-Knowledge Custom-Key Encrypted Portable Vault (`#vault-dialog`): client-side `PBKDF2-SHA256` (`310,000` iterations) + `AES-256-GCM` with AAD (`"SC-StoryTimes-Vault-v1"`), non-reversible SHA-256 `vaultId`, `.enc.json` download & compact `SCV1.` clipboard code transfer, Merge/Replace restore, Offline Comics storage manager, and optional `VAULT_SYNC_ENDPOINT` sync with `ETag`/`If-Match` `409 Conflict` handling. |
+| [assets/js/menu.js](assets/js/menu.js) | Mobile Portable Motioned Hamburger Menu (`#portable-menu-panel`): morphing 3-bar comic-ink icon, top-pinned Search trigger (`.pm-search-trigger`), Display & A11y trigger, live Online/Offline badge, 1-tap Theme cycler, live Save/Unsave Offline sync, and WCAG 2.2 focus handoff. |
+| [assets/js/notice.js](assets/js/notice.js) | Comic-Zine Session & Hard-Reload Welcome Notice (`#welcome-notice-dialog`) with direct links to Vault, PDF Studio, A11y Settings, and Feedback, permanent dismissal (`sc_storytimes_welcome_dismissed_v1`), and footer reopen + 1-click re-enable. |
+| [assets/js/discussions.js](assets/js/discussions.js) | Live Zero-Backend GitHub Discussions (Giscus) modal (`#discuss-dialog`) with strict per-slug thread matching, live 4-theme `postMessage` sync, loading skeleton, and clean offline / `?mode=local` fallback cards. |
+| [assets/js/search-palette.js](assets/js/search-palette.js) | Global Concept Command Palette (`Ctrl+K` / `/`): searches all published issues, tags, and exam `keyTakeaways`, jumping directly to `?story=<slug>&page=N`. |
+| [assets/js/library.js](assets/js/library.js) | Homepage controller: renders Hero Spread, shared+guest Cast Showcase, Semester Study Progress Strip, searchable Issues Shelf, toggleable Save/Unsave Offline buttons, Formspree AJAX + Offline Outbox, and Mobile Menu / Search / Vault / Notice handoffs. |
+| [assets/js/reader.js](assets/js/reader.js) | Native ES module orchestrator composing `state.js`, `pdf-stage.js`, `voice-studio.js`, `study-tools.js`, `discussions.js`, `search-palette.js`, `vault.js`, `notice.js`, and `menu.js`, plus global keyboard shortcuts with modal-first `Escape` precedence. |
+| [assets/js/reader/state.js](assets/js/reader/state.js) | Shared reader DOM/state store, `escapeHtml()`, `localStorage` progress helpers, and drawer/overlay controllers. |
+| [assets/js/reader/pdf-stage.js](assets/js/reader/pdf-stage.js) | Vendored PDF.js v4.10.38 worker, HiDPI double-buffered canvas rendering, `pdfDoc.destroy()` memory cleanup, Webtoon off-screen canvas virtualization (`±4` pages), relaxed `~0.89×` mobile portrait default fit, Desktop slim bottom dock pointer drag-to-scroll + wheel scroll + `‹`/`›` chevrons, gestures, thumbnails, Reading Spotlight Ruler, Zen Mode, and `?mode=local` dropzone. |
+| [assets/js/reader/voice-studio.js](assets/js/reader/voice-studio.js) | Web Speech API young-boy voice auto-ranking (`scoreYoungBoyVoice`), 3 delivery styles, dynamic Guest NPC speaker & mentor-prosody detection, `detectBeatMood()`, `Test Voice`, and live `.eq-bars` beat highlighting. |
+| [assets/js/reader/study-tools.js](assets/js/reader/study-tools.js) | Active Recall blur cheat sheet, 1-Click Printable A4 Cheat Sheet builder, cryptographic Fisher-Yates randomized quiz engine + Spaced-Repetition "Drill Weak Spots", 1080×600 Comic-Zine Quiz Score Card PNG generator, per-page auto-saved notes, 25-minute Pomodoro timer, `.md` export, and bookmarks. |
+| [assets/cast/](assets/cast/) | Shared permanent Main-Cast square WebP avatars (`nima.webp`, `gimi-v2.webp`) precached once for all issues. |
+| [assets/icons/](assets/icons/) | Installable square & maskable PWA PNG icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`). |
+| [assets/vendor/pdfjs/](assets/vendor/pdfjs/) | Locally vendored Mozilla PDF.js v4.10.38 runtime (`pdf.min.mjs`, `pdf.worker.min.mjs`). |
+| [data/catalog.json](data/catalog.json) | Lightweight master catalog (`site`, global `mainCast`, and `stories[]` listing metadata + `searchableKeywords`). |
+| [stories/from-messy-receipts-to-smart-decisions/](stories/from-messy-receipts-to-smart-decisions/) | Issue #1 assets: optimized `story.pdf` (`6,519,895 B`), `cover.webp`, `cover.jpg`, cast portraits, and `content.json` (`25,130 B` study payload). |
+| [scripts/publish_story.py](scripts/publish_story.py) | Python CLI publisher (`pypdf` + `Pillow`): ~91% PDF optimizer, cover generator, non-destructive `catalog.json` / `content.json` merger, `--sync-catalog` mode, `--pdf-base-url` (R2 readiness), `index.html` preload/OG sync, `feed.xml` RSS generator, and `SHELL_CACHE`-only SW version bumper. |
+| [creator-kit/](creator-kit/README.md) | Isolated weekly NotebookLM authoring studio (`CHARACTER_BIBLE.md`, `character-canon.json`, `ART_STYLE_GUIDE.md`, visual references, `SC-StoryTimes_Cast_Sheet.pdf`, 6 reusable prompt templates, `build_cast_sheet.py`, `new_issue_kit.py`). Never precached by `sw.js`. |
+| [sync-worker/](sync-worker/README.md) | Isolated optional free Cloudflare Worker + KV zero-knowledge vault sync blueprint (`worker.js`, `wrangler.toml`, `README.md`) with `256 KB` cap, multi-origin CORS, zero-KV-write isolate rate limiting, and `ETag`/`If-Match` `409 Conflict` guard. |
+| [.github/workflows/validate.yml](.github/workflows/validate.yml) | Automated CI on push & PRs validating Python scripts, `character-canon.json`, `giscus.json`, `manifest.webmanifest`, `feed.xml`, `catalog.json`, `content.json`, `pdfBytes` parity, disk assets, and ES module JS syntax. |
+| [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/) & [PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) | Structured GitHub YAML Bug Report & CS Topic Request forms + Pull Request QA checklist. |
+| [README.md](README.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [LICENSE](LICENSE), [.gitattributes](.gitattributes), [.gitignore](.gitignore), [.nojekyll](.nojekyll) | International open-source documentation, governance, security policy, changelog, GNU GPL v3 license, and static repo configuration. |
 
 ---
 
@@ -238,12 +240,12 @@ Switching themes updates `data-theme`, suppresses transition smearing via `.them
 ## 7. Homepage Library Architecture
 
 Built in [index.html](index.html) + [assets/js/library.js](assets/js/library.js):
-1. **Responsive Header:**
-   - **Desktop (`> 680px`):** Sticky bar with `SC-StoryTimes` brand on the left, primary links (`Issues`, `PDF Studio`, `Feedback`) + **Theme** and **A11y** buttons pinned cleanly to the far right (`.header-right`).
-   - **Mobile (`<= 680px` & short landscape `<= 480px` height):** Non-sticky, dead-centered (`0px` horizontal offset) so sticky chrome never eats viewport space while scrolling.
-2. **Hero Comic Spread:** Preloaded `cover.webp` (`fetchpriority="high"`) with tilted `ISSUE #01` stamp, `13 PAGES` pill, speech-bubble summary, metadata chips, **Continue on page X / Read Issue #1** primary CTA (reads `localStorage` reading progress automatically), **Take Exam Quiz** deep-link, and **Download PDF**. Uses a height-reserved `.hero-skeleton` to keep Core Web Vitals CLS near `0`.
-3. **Inside the Story World (Cast Strip):** Real cropped portraits of Nima, Gimi, and Dr. Data Audit with character quotes; stacks cleanly centered on mobile.
-4. **Student PDF Studio Callout:** Summarizes key study tools with direct links to **Open PDF Studio** and **Preview local PDF**.
+1. **Separated Desktop vs. Mobile Header:**
+   - **Desktop (`> 860px`):** Clean 3-column sticky navbar — `SC-StoryTimes` brand (left), primary links (`Issues`, `PDF Studio`, `Feedback`) centered, and `Search`, `Vault`, and `Theme` pinned to the right (no `A11y` or `Menu` clutter on the desktop homepage).
+   - **Mobile (`<= 860px` & short landscape `<= 480px` height):** Non-sticky bar showing `SC-StoryTimes` (left) + `Vault` and animated **Portable Motioned Hamburger Menu** (`Menu`, right) housing top-pinned **Search**, **Display & A11y Settings**, Theme cycler, Site Guide, Local PDF, and RSS Feed.
+2. **Hero Comic Spread:** Preloaded `cover.webp` (`fetchpriority="high"`) with tilted `ISSUE #01` stamp, `13 PAGES` pill, speech-bubble summary, metadata chips, **Continue on page X / Read Issue #1** primary CTA (reads `localStorage` reading progress automatically), **Take Exam Quiz** deep-link, toggleable **Save Offline / Saved Offline ✓ · Unsave**, and **Download PDF**. Uses a height-reserved `.hero-skeleton` to keep Core Web Vitals CLS near `0`.
+3. **Inside the Story World (Cast Strip):** Merges shared global `mainCast` (`assets/cast/nima.webp`, `assets/cast/gimi-v2.webp`) with the latest issue's Guest NPCs (e.g., Dr. Data Audit); stacks cleanly centered on mobile.
+4. **Student PDF Studio Callout & Semester Study Progress Strip:** Summarizes key study tools (`Open PDF Studio` / `Preview local PDF`) and auto-renders live local browser study telemetry (issues explored, completed, average best quiz score, notes & bookmarks, saved offline count).
 5. **All Published CS Issues Shelf:** Real-time search across titles, subtitles, summaries, topics, tags, and `searchableKeywords` (extracted from exam takeaways without fetching full transcripts) + topic filter pills + per-card **Save Offline / Saved Offline ✓** button + empty-state recovery button + weekly upcoming issue card.
 6. **Public Reader Feedback Section (`#feedback`):** Full Formspree AJAX feedback & CS topic voting panel (detailed in Section 11).
 7. **Creative Comic-Zine Footer:** Diagonal cobalt/gold comic stripe, brand emblem, mission statement, live **Online & ready for offline reading** status pill, structured **Explore** and **Community & Tools** link columns, Accessibility modal trigger, GPL v3 colophon, and **Back to top ↑** button.
@@ -266,8 +268,12 @@ Built in [reader.html](reader.html), [assets/css/reader.css](assets/css/reader.c
 - **Progressive Webtoon Streaming:** In continuous `Webtoon` scroll mode, an `IntersectionObserver` (`rootMargin: 700px`) renders visible and nearby pages on demand while automatically tracking the current page as you scroll.
 
 ### Flexible Layout & Viewport Ergonomics
-- **Slim Single-Row Top Bar (`54px`, `44px` in mobile landscape):** Left (`Library`, `Pages` drawer toggle, truncated title), Center (`Single | Webtoon | 2-Page` segmented switch), Right (`Listen`, `Study Studio`, `Accessibility`, `Open PDF`, `Save Offline`, `Download`). Zero element collisions tested from `320px` to `1440px` and `844×390` landscape.
-- **Stage-Centered Floating Control Dock:** Anchored inside `.pdf-stage-shell` (so it always centers under the PDF canvas and never overlaps the docked Study Studio!): `Prev`, `Page Jump Input / Total`, `Next`, `Zoom - / Readout / +`, `Fit Page`, `Fit W`, `Rotate 90°`, `Bookmark ★`, `Ruler`, `Focus (Zen)`, `Share`, `Fullscreen`, and `Shortcuts (?)`.
+- **Slim Single-Row Top Bar (`54px`, `44px` in mobile landscape) — Separated Desktop vs. Mobile:**
+  - **Desktop (`> 860px`):** Left (`Library`, `Pages`, truncated title), Center (`Single | Webtoon | 2-Page`), Right (`Listen`, `Study Studio`, `Save Offline`, `A11y`) — hides `Menu`.
+  - **Mobile (`<= 860px`):** Left (`←`, `Pages`), Center (`Single | Webtoon`), Right (`Listen`, `Studio`, animated `Menu`) — hides direct `A11y` and `Save Offline` from the top bar and places **Search**, **Display & A11y Settings**, **Save/Unsave Offline**, **Theme**, and extra tools cleanly inside `#portable-menu-panel`.
+- **Stage-Centered Floating Control Dock (Desktop Slim Horizontal-Scrolling Pill vs. Mobile Compact Pill):**
+  - **Desktop (`> 860px`):** Ultra-slim (`560×38px`) capped-width single-row pill with flat `28px` buttons, pointer **drag-to-scroll** (`grab`/`grabbing` + click suppression), horizontal **mouse-wheel scroll**, inset edge-fade cues, and `‹`/`›` edge scroll buttons holding all studio tools (`Prev/Page/Next`, `Zoom -/%/+`, `Fit Page`, `Fit W`, `Rotate`, `Bookmark`, `Ruler`, `Focus`, `Share`, `Discuss`, `Find`, `Vault`, `Open PDF`, `Download`, `Fullscreen`, `Shortcuts ?`, `Guide`).
+  - **Mobile (`<= 860px`):** Compact single-row pill with core page & zoom controls only; relaxed `~0.89×` default portrait framing keeps breathing room around the comic page.
 - **Smart Overlay vs. Docked Drawers:**
   - `>= 1180px`: Right **Study Studio** (`380px`) docks seamlessly beside the canvas; Left **Pages & Bookmarks** rail (`260px`) slides over with click-to-dismiss backdrop so the canvas never jumps horizontally.
   - `< 1180px`: Both Left and Right drawers slide over with dimmed backdrop so laptops, tablets, and phones give **100% width** to the comic page.
@@ -357,13 +363,16 @@ Integrated into [index.html](index.html) (`#feedback`), [assets/js/library.js](a
 
 Implemented across [sw.js](sw.js), [manifest.webmanifest](manifest.webmanifest), and [assets/js/net.js](assets/js/net.js):
 
-### Caching Architecture (`sw.js` — `sc-storytimes-v8`, On-Demand Save & Unsave Offline)
-To scale smoothly to 50–150+ weekly issues without forcing first-time visitors to download hundreds of megabytes during `install`, `CORE_ASSETS` precaches **only the slim app shell** (HTML, CSS, shared `assets/cast/*.webp`, modular JS including `memory.js`, `vault.js`, `notice.js`, `discussions.js`, vendored PDF.js, and `data/catalog.json` — strictly excluding `creator-kit/` and `sync-worker/`):
+### Caching Architecture (`sw.js` — 3-Tier `sc-storytimes-shell-v17`, Persistent `sc-storytimes-offline-v1`)
+To scale smoothly to 50–150+ weekly issues without forcing first-time visitors to download hundreds of megabytes during `install`—and without ever wiping users' saved offline comics on app updates—`sw.js` uses **three distinct caches**:
+- **`SHELL_CACHE` (`sc-storytimes-shell-v17`):** Precaches only the slim app shell (HTML, CSS, shared `assets/cast/*.webp`, `assets/icons/icon-192.png`, modular JS, vendored PDF.js, and `data/catalog.json` — strictly excluding `story.pdf`, `creator-kit/`, `sync-worker/`, `giscus.json`, and `feed.xml`). Bumped and pruned automatically on deploy.
+- **`RUNTIME_CACHE` (`sc-storytimes-runtime-v1`):** Transient browsed covers and cached Google Fonts.
+- **`OFFLINE_STORIES_CACHE` (`sc-storytimes-offline-v1`):** **Persistent** storage for user-saved offline comics (`story.pdf`, `content.json`, covers, NPC portraits) — **never deleted during Service Worker `activate`**!
 
 | Resource Type | Strategy | Behavior During Sudden Internet Cut |
 | :--- | :--- | :--- |
 | HTML pages (`index.html`, `reader.html`, `404.html`), `data/catalog.json` & `stories/<slug>/content.json` | **Network-First → Cache Fallback** | Always serves latest updates online; falls back instantly to cached copy offline (plus per-catalog and per-story `localStorage` backups in `net.js`). |
-| `stories/<slug>/story.pdf`, `cover.webp`, `cover.jpg`, `cast-*.webp` & Static Assets | **Cache-First + Background Update (On-Demand + Unsave)** | Any opened or saved issue caches into `RUNTIME_CACHE`; toggleable **Save Offline / Saved Offline ✓ · Unsave** controls on the Hero Spread, Story Cards, Reader top bar, and Vault Offline Manager let students cache or evict issues cleanly while preserving notes, bookmarks, and preferences. |
+| `stories/<slug>/story.pdf`, `cover.webp`, `cover.jpg`, `cast-*.webp` & Static Assets | **Cache-First + Persistent `OFFLINE_STORIES_CACHE`** | Toggleable **Save Offline / Saved Offline ✓ · Unsave** controls write to and verify directly against `sc-storytimes-offline-v1`, surviving future deploys cleanly while Unsave frees storage without touching personal notes, bookmarks, or preferences. |
 | Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) | **Cache-First with `204` Offline Degradation** | Cached fonts render offline; if uncached offline, degrades silently to system sans-serif without blocking. |
 
 ### Friendly Human Exception Messages (`friendlyErrorMessage`)
@@ -426,7 +435,7 @@ Audited and hardened against `better-accessibility`, `better-typography`, `bette
       "pageCount": 13,
       "readMinutes": 6,
       "pdfPath": "stories/<slug>/story.pdf",
-      "pdfBytes": 6506704,
+      "pdfBytes": 6519895,
       "pdfSizeLabel": "6.2 MB",
       "archivePdfUrl": "",
       "coverWebp": "stories/<slug>/cover.webp",
@@ -476,7 +485,7 @@ python scripts/publish_story.py "path\to\Your_New_Comic.pdf" `
 2. Resizes to `--max-width 1150` (default) and re-encodes as crisp JPEG (`--quality 80`, `subsampling=2`) inside `stories/<slug>/story.pdf` — reducing typical ~70 MB AI/NotebookLM PDFs by **~90% (down to ~5–6 MB)**.
 3. Generates `stories/<slug>/cover.webp` (`720px` wide) and `stories/<slug>/cover.jpg` from Page 1.
 4. Merges safely onto any existing `data/catalog.json` entry and `stories/<slug>/content.json` file—preserving 100% of hand-authored `cast`, `keyTakeaways`, `quiz`, `pages`, `characters`, and custom metadata while refreshing `searchableKeywords`, `hasTranscript`, and `quizCount`.
-5. Automatically increments `CACHE_VERSION` and `RUNTIME_CACHE` in [sw.js](sw.js) (e.g., `sc-storytimes-v6` → `sc-storytimes-v7`; pass `--no-bump-sw` to skip) so returning visitors immediately receive the updated catalog.
+5. Automatically increments **only** `SHELL_CACHE` in [sw.js](sw.js) (e.g., `sc-storytimes-shell-v17` → `sc-storytimes-shell-v18`; pass `--no-bump-sw` to skip), leaving persistent `OFFLINE_STORIES_CACHE` untouched so users' saved offline comics survive every deploy. Also auto-syncs `index.html` hero cover preload & `og:image`, regenerates `feed.xml` (RSS 2.0), and supports `--sync-catalog` and `--pdf-base-url` (for future Cloudflare R2 / CDN hosting).
 
 ### Step 2: (Optional) Add Transcripts, Exam Cheat Sheet & 12–15 Quiz Questions
 Open `stories/<slug>/content.json` and populate `cast`, `pages`, `keyTakeaways`, and `quiz` for the new issue to unlock Emotional Read-Aloud audio, Active Recall blur cards, and unique randomized quizzes. Re-running `publish_story.py` afterwards safely preserves all authored arrays and rebuilds `searchableKeywords` in `data/catalog.json`.
@@ -493,24 +502,27 @@ git -c http.postBuffer=1048576 -c http.version=HTTP/2 push origin main
 
 ## 16. Performance, Browser QA & Verification Benchmarks
 
-All checks were executed against real headless Google Chrome via **Playwright** and verified on the live GitHub Pages deployment (`69fa957`):
+All checks were executed against real headless Google Chrome via **Playwright** across **9 viewports + `130%` text-scale stress tests** and verified live on GitHub Pages (`v1.0.0`):
 
-### Core Web Vitals & Multi-Device Matrix
-| Viewport | Home Overflow | Reader Overflow | Home CLS | Verified Highlights |
-| :--- | :---: | :---: | :---: | :--- |
-| **Small Phone (`320×568`)** | `0px` | `0px` | `0.0000` | Exact `320px` fit, zero topbar clip, centered mobile layout |
-| **iPhone SE (`375×667`)** | `0px` | `0px` | `0.0000` | Clean non-sticky header, crisp centered UI |
-| **iPhone 14 (`390×844`)** | `0px` | `0px` | `0.0000` | **`0px` center offset** on brand, nav, actions, cover, cast, footer pill |
-| **Phone Landscape (`844×390`)** | `0px` | `0px` | `0.0000` | Zero topbar collisions, compact 23% landscape chrome |
-| **Tablet (`768×1024`)** | `0px` | `0px` | **`0.0323`** *(down from `0.6575`)* | Full-width comic stage + overlay Study Studio |
-| **Desktop (`1440×900`)** | `0px` | `0px` | **`0.0147`** *(down from `0.5233`)* | Theme & A11y pinned far right; docked Study Studio + stage-centered dock |
+### Core Web Vitals & 9-Viewport Multi-Device Matrix
+| Viewport | Home Overflow | Reader Overflow | Verified Highlights |
+| :--- | :---: | :---: | :--- |
+| **Small Phone (`320×568`)** | `0px` | `0px` | Exact `320px` fit, compact mobile pill, Mobile Menu with top Search & A11y |
+| **iPhone SE (`375×667`)** | `0px` | `0px` | Relaxed `~0.64–0.82` portrait comic framing, `72px` dock clearance |
+| **iPhone 14 (`390×844` + `130%` scale)** | `0px` | `0px` | `35px` side margins, `90px` dock clearance, zero clipped Study Studio buttons even at `130%` text scale |
+| **Android Tall (`412×915`)** | `0px` | `0px` | Crisp centered mobile layout, Vault + Menu topbar |
+| **Phone Landscape (`844×390`)** | `0px` | `0px` | Zero topbar collisions, compact 44px landscape chrome |
+| **Tablet (`768×1024`)** | `0px` | `0px` | Full-width comic stage + overlay Study Studio + Mobile Menu popover |
+| **Small Laptop (`1024×768`)** | `0px` | `0px` | Desktop 3-column homepage navbar, Desktop slim `560×38px` horizontal-scrolling dock |
+| **Laptop (`1280×720` + `130%` scale)** | `0px` | `0px` | `560×38px` slim dock verified with pointer drag-scroll & `‹`/`›` chevrons, `0px` Study Studio tab overflow |
+| **Desktop (`1440×900`)** | `0px` | `0px` | CLS `0.0147` (down 97% from `0.5233`), docked Study Studio + `560×38px` slim dock |
 
 ### End-to-End Automated Test Coverage
-- **Zero Console Errors / Zero Uncaught Page Errors** across all viewports.
-- **True Offline Reload (`set_offline(True)`):** Service Worker (`sc-storytimes-v6`) caches the app shell + on-demand PDF/content (including via the **Save Offline** button), serves `index.html` and `reader.html` offline, and renders the 13-page PDF `<canvas>` with zero internet connection + displays friendly offline toast.
-- **Offline Feedback Rollback:** Submitting `#feedback-form` while offline queues the message into `#feedback-outbox-bar` with friendly guidance and zero data loss.
-- **Quiz Uniqueness:** Confirmed two independent browser contexts receive different randomized sets (`u1 != u2`) and clicking **New Random Quiz** generates a fresh non-repeating set (`u1 != retry`).
-- **All Controls Exercised:** Search/Filter/Clear, 4 Themes + `<meta name="theme-color">`, A11y modal + reset, Page Next/Prev/Jump, Webtoon/2-Page/Single, Zoom/Fit/Rotate, Ruler, Zen Mode, Shortcuts, Bookmarks/Thumbnails, Voice Studio styles + `Test Voice`, Active Recall Blur + Reveal, Personal Notes + Pomodoro Timer + `.md` download, and Local PDF dropzone.
+- **Zero Console Errors / Zero Uncaught Page Errors** across all 9 viewports (`index.html`, `reader.html`, `404.html`).
+- **True Offline Reload (`set_offline(True)`):** Three-tier Service Worker (`sc-storytimes-shell-v17` + persistent `sc-storytimes-offline-v1`) caches the app shell + explicitly saved PDF/content, serves `index.html` and `reader.html` offline, renders the 13-page PDF `<canvas>` with zero internet connection, and cleanly evicts on **Unsave**.
+- **Zero-Knowledge Vault E2E:** Verified `PBKDF2-SHA256` + `AES-256-GCM` encryption, wrong-key rejection without mutating browser data, and `SCV1.` / `.enc.json` unlock & restore.
+- **Live Giscus & Offline Fallback:** Verified `data-repo-id="R_kgDOWmX25A"`, `data-category-id="DIC_kwDOWmX25M4DOwfW"`, `data-strict="1"`, live 4-theme sync, and clean offline/local cards.
+- **All Controls Exercised:** `Ctrl+K` Global Concept Search, Welcome Notice state machine, Mobile Menu Search + A11y + Theme + Vault handoffs, Desktop slim dock pointer drag-scroll & chevrons, Webtoon virtualization, Quiz Weak-Spots + Score Card PNG, Printable A4 Cheat Sheet, Voice Studio styles + `Test Voice`, Active Recall Blur + Reveal, Personal Notes + Pomodoro Timer + `.md` export, Formspree Offline Outbox, and Local PDF dropzone.
 
 ---
 
@@ -542,7 +554,7 @@ Then open `http://127.0.0.1:8080/` in Chrome, Edge, Firefox, or Safari.
 | Symptom | Cause & Quick Fix |
 | :--- | :--- |
 | **`git push` fails with `HTTP 408` timeout** | Large global `http.postBuffer` stalls on slower links. Push with streaming HTTP/2: `git -c http.postBuffer=1048576 -c http.version=HTTP/2 push origin main`. |
-| **Old CSS/JS still appears after deploying** | Bump `CACHE_VERSION` and `RUNTIME_CACHE` in [sw.js](sw.js) (e.g., `v5` → `v6`), then hard-refresh (`Ctrl + Shift + R`). |
+| **Old CSS/JS still appears after deploying** | Bump **only** `SHELL_CACHE` in [sw.js](sw.js) (e.g., `sc-storytimes-shell-v17` → `sc-storytimes-shell-v18`, never touching `OFFLINE_STORIES_CACHE`), then hard-refresh (`Ctrl + Shift + R`). |
 | **Browser voice sounds flat on a specific OS** | Open the **Listen** tab in Study Studio, choose a **Natural / Online / Google** English voice in the **Browser voice** dropdown, select **Energetic Boy** or **Comic Cast**, and click **Test Voice**. |
 | **PDF fails to open on `file://` URL** | Start `python -m http.server 8080` or use the live GitHub Pages URL. |
 | **Need the original uncompressed 69.4 MB Issue #1 PDF** | Recover from Git commit `5b1e199`: `git show 5b1e199:From_Messy_Receipts_to_Smart_Decisions.pdf > original_issue1.pdf`. |
