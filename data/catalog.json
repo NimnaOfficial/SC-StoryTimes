@@ -5,6 +5,22 @@
     "author": "Nimna",
     "cadence": "New CS story every week"
   },
+  "mainCast": [
+    {
+      "id": "nima",
+      "name": "Nima",
+      "role": "Permanent Protagonist — CS & SE University Student",
+      "avatar": "assets/cast/nima.webp",
+      "quote": "Wait, why did one 5-year sales report freeze the whole MegaMart checkout?"
+    },
+    {
+      "id": "gimi-v2",
+      "name": "Gimi 2.0",
+      "role": "Permanent Co-Protagonist — Holographic AI Study Companion",
+      "avatar": "assets/cast/gimi-v2.webp",
+      "quote": "Follow this receipt through the portal—let's turn messy CS theory into exam mastery!"
+    }
+  ],
   "stories": [
     {
       "slug": "from-messy-receipts-to-smart-decisions",

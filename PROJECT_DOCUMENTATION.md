@@ -80,7 +80,7 @@ The project evolved across 10 commits from a single raw PDF upload into a produc
 | `https://nimnaofficial.github.io/SC-StoryTimes/reader.html` | Student PDF Studio (auto-loads the latest published CS issue) |
 | `https://nimnaofficial.github.io/SC-StoryTimes/reader.html?story=<slug>` | Opens a specific published story by slug |
 | `https://nimnaofficial.github.io/SC-StoryTimes/reader.html?story=<slug>&page=7` | Deep-links directly to a specific comic page (also copied by the **Share** button) |
-| `https://nimnaofficial.github.io/SC-StoryTimes/reader.html?story=<slug>&tab=quiz` | Opens the PDF Studio directly to a specific Study Studio tab (`listen`, `notes`, `quiz`, `mynotes`) |
+| `https://nimnaofficial.github.io/SC-StoryTimes/reader.html?story=<slug>&tab=quiz` | Opens the PDF Studio directly to a specific Study Studio tab (`listen`, `notes`, `quiz`, `mynotes`) or opens `#discuss-dialog` (`tab=discuss`) |
 | `https://nimnaofficial.github.io/SC-StoryTimes/reader.html?mode=local` | Private local PDF drag-and-drop previewer (100% in-browser, zero upload) |
 | `https://nimnaofficial.github.io/SC-StoryTimes/#feedback` | Jumps directly to the public Formspree Feedback & Next-Topic Request section |
 
@@ -104,7 +104,7 @@ flowchart TD
     Repo -->|"CI Validate (.github/workflows/validate.yml)"| CI["GitHub Actions Schema & Syntax Check"]
     Repo -->|"Auto Deploy (.nojekyll)"| Pages["GitHub Pages CDN (HTTPS)"]
 
-    Pages --> SW["Service Worker (sw.js — sc-storytimes-v6)"]
+    Pages --> SW["Service Worker (sw.js — sc-storytimes-v10)"]
     SW -->|"App Shell + catalog.json"| Home["Library Homepage (index.html + library.js)"]
     SW -->|"On-Demand PDF & content.json Cache"| Studio["Student PDF Studio (reader.html + assets/js/reader/*)"]
 
@@ -521,12 +521,10 @@ All checks were executed against real headless Google Chrome via **Playwright** 
 - Serving lightweight `data/catalog.json` (1.8 KB), on-demand `stories/<slug>/content.json`, and optimized PDFs from GitHub's global CDN is **faster (~20ms), free, Git-versioned, and zero-maintenance**, comfortably scaling past 150 weekly issues.
 - Student notes, bookmarks, and preferences persist instantaneously via `localStorage` with zero login friction, and public feedback is already handled cleanly by Formspree.
 
-### Recommended Future Upgrades (When You Want Them)
-1. **Zero-Backend Public Comments & Reactions (Next Easy Win):** Enable GitHub Discussions on `NimnaOfficial/SC-StoryTimes` and embed **Giscus** under each story—free, moderated via GitHub, zero database needed.
-2. **Backend + Database Phase (Only When Needed):** If you later want **student accounts, cross-device note syncing, live public topic voting, or quiz leaderboards**:
-   - Keep PDFs & covers on **GitHub Pages** or **Cloudflare R2** (never store 6 MB PDFs inside MongoDB documents).
-   - Add a lightweight serverless API (**Cloudflare Workers + D1** or **Vercel Functions + MongoDB Atlas Free M0 512 MB**) strictly for small JSON user/vote/analytics records.
-3. **Weekly Authoring Helper:** Optionally add a GitHub Action or local helper prompt to auto-generate the 13-page `pages` transcripts and 15-question `quiz` bank whenever you drop a new comic PDF.
+### Implemented & Optional Zero-Cost Upgrades
+1. **Zero-Backend Public Discussions (Live in `assets/js/discussions.js`):** Dedicated `#discuss-dialog` (`<dialog closedby="any">`, width `min(92vw, 720px)`, `?story=<slug>&tab=discuss`) synced to all 4 WCAG themes (`light`, `dark_dimmed`, `noborder_light`, `dark_high_contrast`) with zero-error offline/local/pre-config cards. To activate live GitHub comments in 30 seconds: enable **Discussions** in Repo Settings, generate `repoId` + `categoryId` at `https://giscus.app/`, and paste them into `GISCUS_CONFIG` in `assets/js/discussions.js`.
+2. **Zero-Knowledge Portable Encrypted Vault & Optional Cloud Key-Sync (`assets/js/vault.js` + `sync-worker/`):** Encrypts unified browser memory (`assets/js/memory.js`) locally with `PBKDF2-SHA256` (`310,000` iterations) + `AES-256-GCM` (with AAD `"SC-StoryTimes-Vault-v1"`) into `.enc.json` files or `SCV1.` codes. Deploy the isolated Cloudflare Worker + KV store in `sync-worker/` (`GET/PUT /vault/<sha256-vaultId>`, max `256 KB`, strict CORS) and set `VAULT_SYNC_ENDPOINT` in `assets/js/vault.js` whenever you want automatic private device-to-device sync.
+3. **Permanent Shared Cast & Weekly Creator Kit (`assets/cast/` + `creator-kit/`):** Global `mainCast` (`assets/cast/nima.webp`, `assets/cast/gimi-v2.webp`) merges seamlessly with each issue's Guest NPCs on the homepage and powers automatic dynamic Guest NPC voice detection + mentor prosody in `assets/js/reader/voice-studio.js`. All NotebookLM authoring assets remain strictly isolated inside `creator-kit/` and are never precached by `sw.js`.
 
 ---
 

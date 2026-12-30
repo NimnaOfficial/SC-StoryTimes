@@ -41,9 +41,12 @@ let voiceCtrl;
 let studyCtrl;
 let drawerCtrl;
 
-const discussionsCtrl = createDiscussionsController({
-  detailsEl: document.getElementById("discussion-details"),
-  mountEl: document.getElementById("giscus-mount"),
+const discussionsCtrl = createDiscussionsController();
+document.getElementById("dock-discuss-btn")?.addEventListener("click", (e) => {
+  discussionsCtrl.openModal(e.currentTarget);
+});
+document.getElementById("studio-discuss-btn")?.addEventListener("click", (e) => {
+  discussionsCtrl.openModal(e.currentTarget);
 });
 
 function setCurrentPageState(pageNum, { announceChange = true } = {}) {
@@ -205,7 +208,14 @@ async function handleReaderOfflineToggle() {
     try {
       await unsaveIssueOffline(state.story);
       await syncReaderSaveOfflineBtn(state.story);
-      showToast("Removed offline copy to free device storage.", { variant: "info" });
+      if (navigator.onLine === false) {
+        showToast(
+          "Offline copy removed. Keep this tab open to finish reading, or reconnect to reopen later.",
+          { variant: "warn" }
+        );
+      } else {
+        showToast("Removed offline copy to free device storage.", { variant: "info" });
+      }
     } catch (err) {
       await syncReaderSaveOfflineBtn(state.story);
       showToast(friendlyErrorMessage(err, "storage"), { variant: "warn" });
@@ -274,6 +284,16 @@ window.addEventListener("sc:memory-restored", () => {
   studyCtrl.renderBookmarksList();
   studyCtrl.renderSavedNotesList();
   syncReaderSaveOfflineBtn(state.story);
+});
+
+window.addEventListener("sc:offline-changed", () => {
+  if (state.story) syncReaderSaveOfflineBtn(state.story);
+});
+
+window.addEventListener("storage", (e) => {
+  if (!e?.key || e.key === "sc_storytimes_offline_slugs_v1") {
+    if (state.story) syncReaderSaveOfflineBtn(state.story);
+  }
 });
 
 // Local PDF File Picker
@@ -426,7 +446,7 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
 
     if (dom.workspace.getAttribute("data-left-open") === "true") pdfStageCtrl.renderThumbnails();
     syncReaderSaveOfflineBtn(storyMeta);
-    discussionsCtrl.setStorySlug(storyMeta?.slug || "");
+    discussionsCtrl.setStory(storyMeta?.slug || "", storyMeta?.title || title);
     announce(`Loaded ${title}, ${pdf.numPages} pages.`);
   } catch (err) {
     const friendly = friendlyErrorMessage(err, "pdf");
@@ -461,6 +481,8 @@ async function init() {
 
   if (modeParam === "local") {
     pdfStageCtrl.showLocalDropzone();
+    discussionsCtrl.setStory("", "Local PDF Preview");
+    if (tabParam === "discuss") discussionsCtrl.openModal(null);
     return;
   }
 
@@ -491,6 +513,9 @@ async function init() {
       downloadUrl: fullStory.pdfPath,
       storyMeta: fullStory,
     });
+    if (tabParam === "discuss") {
+      discussionsCtrl.openModal(null);
+    }
   } catch (err) {
     dom.pagesContainer.innerHTML = `
       <div class="local-dropzone" role="alert">

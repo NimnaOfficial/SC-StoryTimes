@@ -12,7 +12,7 @@ import {
 const CATALOG_CACHE_KEY = "sc_storytimes_catalog_backup_v2";
 const OUTBOX_KEY = "sc_storytimes_feedback_outbox_v1";
 const RUNTIME_CACHE_PREFIX = "sc-storytimes-runtime-";
-const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v8";
+const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v10";
 
 /**
  * Convert technical JS/network/PDF exceptions into warm, clear, actionable human messages.
@@ -122,6 +122,16 @@ async function resolveRuntimeCacheName() {
   }
 }
 
+export function getIssueCacheUrls(story, content = null) {
+  if (!story?.slug) return [];
+  const contentUrl = `stories/${encodeURIComponent(story.slug)}/content.json`;
+  const urls = new Set([story.pdfPath, contentUrl, story.coverWebp, story.coverJpg].filter(Boolean));
+  (content?.cast || []).forEach((c) => {
+    if (c?.avatar) urls.add(c.avatar);
+  });
+  return Array.from(urls).map((u) => new URL(u, window.location.href).href);
+}
+
 export async function isIssueCachedOffline(story) {
   if (!story?.pdfPath || !("caches" in window)) return false;
   try {
@@ -132,41 +142,58 @@ export async function isIssueCachedOffline(story) {
   }
 }
 
-export async function saveIssueOffline(story) {
+export async function isIssueSavedOffline(slugOrStory, storyMaybe = null) {
+  const story = typeof slugOrStory === "object" && slugOrStory ? slugOrStory : storyMaybe;
+  return isIssueCachedOffline(story);
+}
+
+export async function saveIssueOffline(story, { onProgress = null } = {}) {
   if (!story?.slug || !story?.pdfPath) {
     return { ok: false, reason: "Missing issue metadata." };
   }
   if (!("caches" in window)) {
     return { ok: false, reason: "Offline storage requires HTTPS or localhost in a modern browser." };
   }
-
-  const contentUrl = `stories/${encodeURIComponent(story.slug)}/content.json`;
-  const urls = new Set([story.pdfPath, contentUrl, story.coverWebp, story.coverJpg].filter(Boolean));
+  if (navigator.onLine === false) {
+    const alreadyCached = await isIssueCachedOffline(story);
+    if (alreadyCached) {
+      markIssueSavedOffline(story.slug);
+      return { ok: true, cachedCount: 0, alreadyCached: true };
+    }
+    const reason = "You're currently offline—reconnect for a moment to save this comic for offline study.";
+    showToast(reason, { variant: "warn" });
+    return { ok: false, reason };
+  }
 
   // Include cast portrait images if available
   const { data: content } = await fetchStoryContentResilient(story.slug);
-  (content.cast || []).forEach((c) => {
-    if (c?.avatar) urls.add(c.avatar);
-  });
+  const absUrls = getIssueCacheUrls(story, content);
+  const pdfAbsUrl = new URL(story.pdfPath, window.location.href).href;
 
   const cacheName = await resolveRuntimeCacheName();
   const cache = await window.caches.open(cacheName);
 
   let pdfCached = false;
   let cachedCount = 0;
+  let processed = 0;
 
-  for (const relUrl of urls) {
-    const absUrl = new URL(relUrl, window.location.href).href;
+  for (const absUrl of absUrls) {
     try {
       const resp = await fetch(absUrl, { cache: "reload" });
       if (resp.ok && resp.status === 200) {
         await cache.put(absUrl, resp.clone());
         cachedCount += 1;
-        if (relUrl === story.pdfPath) pdfCached = true;
+        if (absUrl === pdfAbsUrl) pdfCached = true;
       }
     } catch {
       const existing = await window.caches.match(absUrl);
-      if (existing && relUrl === story.pdfPath) pdfCached = true;
+      if (existing && absUrl === pdfAbsUrl) pdfCached = true;
+    }
+    processed += 1;
+    if (typeof onProgress === "function") {
+      try {
+        onProgress({ done: processed, total: absUrls.length });
+      } catch {}
     }
   }
 
@@ -407,6 +434,13 @@ export function initOfflineAndResilience({ onBackOnline } = {}) {
         await onBackOnline();
       } catch {}
     }
+  });
+
+  window.addEventListener("sc:storage-quota", (e) => {
+    showToast(
+      `${friendlyErrorMessage(e?.detail?.err, "storage")} Open Portable Vault to back up your notes!`,
+      { variant: "warn" }
+    );
   });
 
   // Register Service Worker cleanly (only on http/https origins)

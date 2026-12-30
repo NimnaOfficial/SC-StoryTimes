@@ -4,8 +4,8 @@
    story PDFs, content.json, and covers on demand into RUNTIME_CACHE.
    ========================================================================== */
 
-const CACHE_VERSION = "sc-storytimes-v9";
-const RUNTIME_CACHE = "sc-storytimes-runtime-v9";
+const CACHE_VERSION = "sc-storytimes-v10";
+const RUNTIME_CACHE = "sc-storytimes-runtime-v10";
 
 const CORE_ASSETS = [
   "./",

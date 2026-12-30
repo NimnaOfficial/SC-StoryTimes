@@ -1,6 +1,6 @@
 /* ==========================================================================
    SC-StoryTimes — Persistent Local-First Browser Memory Manager
-   Unifies preferences, per-story progress/bookmarks/notes/quiz stats,
+   Unifies preferences, per-story progress/bookmarks/notes/quizStats,
    offline slugs, welcome dismissal, outbox, and profile snapshots.
    ========================================================================== */
 
@@ -15,8 +15,10 @@ export const STORAGE_KEYS = {
   PROFILE: "sc_storytimes_profile_v1",
 };
 
+const VISIT_SESSION_KEY = "sc_storytimes_visit_counted_v1";
 const visitedPagesInSession = new Set();
 let persistRequested = false;
+let storageListenerBound = false;
 
 function safeReadJson(key, fallback) {
   try {
@@ -31,7 +33,16 @@ function safeWriteJson(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
-  } catch {
+  } catch (err) {
+    if (
+      err &&
+      (err.name === "QuotaExceededError" ||
+        err.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+        err.code === 22 ||
+        err.code === 1014)
+    ) {
+      window.dispatchEvent(new CustomEvent("sc:storage-quota", { detail: { key, err } }));
+    }
     return false;
   }
 }
@@ -59,6 +70,7 @@ export function getStudyProfile() {
       lastActiveAt: prev.lastActiveAt || now,
       totalPagesRead: Number(prev.totalPagesRead) || 0,
       lastStorySlug: typeof prev.lastStorySlug === "string" ? prev.lastStorySlug : "",
+      totalVisits: Number(prev.totalVisits) || 0,
     };
   }
   return {
@@ -66,6 +78,7 @@ export function getStudyProfile() {
     lastActiveAt: now,
     totalPagesRead: 0,
     lastStorySlug: "",
+    totalVisits: 0,
   };
 }
 
@@ -81,7 +94,21 @@ export function updateStudyProfile(patch = {}) {
 }
 
 export function initPersistentMemory() {
-  updateStudyProfile();
+  let incrementVisit = false;
+  try {
+    if (!sessionStorage.getItem(VISIT_SESSION_KEY)) {
+      sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+      incrementVisit = true;
+    }
+  } catch {
+    incrementVisit = false;
+  }
+
+  const prof = getStudyProfile();
+  updateStudyProfile({
+    totalVisits: prof.totalVisits + (incrementVisit ? 1 : 0),
+  });
+
   const trigger = () => {
     requestPersistentStorageOnce();
     window.removeEventListener("pointerdown", trigger);
@@ -89,6 +116,30 @@ export function initPersistentMemory() {
   };
   window.addEventListener("pointerdown", trigger, { once: true, passive: true });
   window.addEventListener("keydown", trigger, { once: true, passive: true });
+
+  if (!storageListenerBound) {
+    storageListenerBound = true;
+    window.addEventListener("storage", (e) => {
+      if (!e?.key) return;
+      if (e.key === STORAGE_KEYS.PREFS) {
+        const synced = loadPrefs();
+        applyPrefs(synced, { suppressTransitions: true });
+        window.dispatchEvent(new CustomEvent("sc:prefs-changed", { detail: synced }));
+      }
+      if (
+        e.key === STORAGE_KEYS.PREFS ||
+        e.key.startsWith(STORAGE_KEYS.PROGRESS_PREFIX) ||
+        e.key === STORAGE_KEYS.OFFLINE_SLUGS ||
+        e.key === STORAGE_KEYS.PROFILE
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("sc:memory-restored", {
+            detail: { mode: "cross-tab", summary: summarizeMemorySnapshot() },
+          })
+        );
+      }
+    });
+  }
 }
 
 /**
@@ -116,20 +167,34 @@ export function recordPageRead(slug, pageNum, totalPages = 0) {
 }
 
 /**
- * Record quiz score stats inside sc_progress_<slug>.
+ * Record quiz score stats inside sc_progress_<slug> (structured quizStats + legacy mirror).
  */
 export function recordQuizResult(slug, score, total, { isNewAttempt = false } = {}) {
   if (!slug || !total) return;
   const progKey = `${STORAGE_KEYS.PROGRESS_PREFIX}${slug}`;
   const prev = safeReadJson(progKey, { bookmarks: [], notes: {} });
-  const prevAttempts = Number(prev.quizAttempts) || 0;
-  const prevBest = Number(prev.bestScore) || 0;
+  const prevStats = prev.quizStats || {};
+  const prevAttempts = Number(prevStats.attempts ?? prev.quizAttempts) || 0;
+  const prevBest = Number(prevStats.bestScore ?? prev.bestScore) || 0;
+  const numScore = Number(score) || 0;
+  const numTotal = Number(total) || 0;
+  const nextAttempts = isNewAttempt ? prevAttempts + 1 : Math.max(1, prevAttempts);
+  const nextBest = Math.max(prevBest, numScore);
+  const nowIso = new Date().toISOString();
+
   const next = {
     ...prev,
-    quizAttempts: isNewAttempt ? prevAttempts + 1 : Math.max(1, prevAttempts),
-    bestScore: Math.max(prevBest, Number(score) || 0),
-    lastScore: Number(score) || 0,
-    lastQuizTotal: Number(total) || 0,
+    quizStats: {
+      attempts: nextAttempts,
+      bestScore: nextBest,
+      lastScore: numScore,
+      lastTotal: numTotal,
+      lastAttemptAt: nowIso,
+    },
+    quizAttempts: nextAttempts,
+    bestScore: nextBest,
+    lastScore: numScore,
+    lastQuizTotal: numTotal,
     updatedAt: Date.now(),
   };
   safeWriteJson(progKey, next);
@@ -210,37 +275,61 @@ export function getAllStoryProgress() {
  */
 export function exportMemorySnapshot() {
   return {
-    schema: "sc-storytimes-memory",
-    version: 1,
+    schemaVersion: 1,
+    app: "SC-StoryTimes",
     exportedAt: new Date().toISOString(),
     prefs: loadPrefs(),
-    progress: getAllStoryProgress(),
+    profile: getStudyProfile(),
+    progressBySlug: getAllStoryProgress(),
     offlineSlugs: getSavedOfflineSlugs(),
     welcomeDismissed: isWelcomeDismissed(),
     feedbackOutbox: safeReadJson(STORAGE_KEYS.OUTBOX, []),
-    profile: getStudyProfile(),
+  };
+}
+
+/**
+ * Live stats of all local SC-StoryTimes browser memory.
+ */
+export function getMemoryStats(snapshot = exportMemorySnapshot()) {
+  const progressMap = snapshot?.progressBySlug || snapshot?.progress || {};
+  const slugs = Object.keys(progressMap);
+  let totalBookmarks = 0;
+  let totalNotes = 0;
+  let totalQuizzes = 0;
+  slugs.forEach((slug) => {
+    const p = progressMap[slug] || {};
+    totalBookmarks += Array.isArray(p.bookmarks) ? p.bookmarks.length : 0;
+    totalNotes += Object.values(p.notes || {}).filter((t) => typeof t === "string" && t.trim()).length;
+    totalQuizzes += Number(p.quizStats?.attempts ?? p.quizAttempts) || 0;
+  });
+
+  let estimatedBytes = 0;
+  try {
+    estimatedBytes = new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
+  } catch {
+    estimatedBytes = 0;
+  }
+
+  return {
+    storiesTouched: slugs.length,
+    totalNotes,
+    totalBookmarks,
+    totalQuizzes,
+    offlineCount: Array.isArray(snapshot?.offlineSlugs) ? snapshot.offlineSlugs.length : 0,
+    estimatedBytes,
   };
 }
 
 export function summarizeMemorySnapshot(snapshot = exportMemorySnapshot()) {
-  const progressMap = snapshot?.progress || {};
-  const slugs = Object.keys(progressMap);
-  let bookmarksCount = 0;
-  let notesCount = 0;
-  let quizAttempts = 0;
-  slugs.forEach((slug) => {
-    const p = progressMap[slug] || {};
-    bookmarksCount += Array.isArray(p.bookmarks) ? p.bookmarks.length : 0;
-    notesCount += Object.values(p.notes || {}).filter((t) => typeof t === "string" && t.trim()).length;
-    quizAttempts += Number(p.quizAttempts) || 0;
-  });
+  const stats = getMemoryStats(snapshot);
   return {
-    storiesCount: slugs.length,
-    bookmarksCount,
-    notesCount,
-    quizAttempts,
+    storiesCount: stats.storiesTouched,
+    bookmarksCount: stats.totalBookmarks,
+    notesCount: stats.totalNotes,
+    quizAttempts: stats.totalQuizzes,
     totalPagesRead: Number(snapshot?.profile?.totalPagesRead) || 0,
-    offlineCount: Array.isArray(snapshot?.offlineSlugs) ? snapshot.offlineSlugs.length : 0,
+    offlineCount: stats.offlineCount,
+    estimatedBytes: stats.estimatedBytes,
   };
 }
 
@@ -259,7 +348,7 @@ function mergeStoryProgressEntry(localEntry = {}, incomingEntry = {}) {
       if (!existing || !existing.trim()) {
         mergedNotes[pg] = text;
       } else if (existing.trim() !== text.trim()) {
-        mergedNotes[pg] = `${existing.trim()}\n\n${text.trim()}`;
+        mergedNotes[pg] = `${existing.trim()}\n---\n${text.trim()}`;
       }
     }
   });
@@ -274,14 +363,43 @@ function mergeStoryProgressEntry(localEntry = {}, incomingEntry = {}) {
       ? Number(incomingEntry.page) || Number(localEntry.page) || 1
       : Number(localEntry.page) || Number(incomingEntry.page) || 1;
 
+  const localAttempts = Number(localEntry.quizStats?.attempts ?? localEntry.quizAttempts) || 0;
+  const incAttempts = Number(incomingEntry.quizStats?.attempts ?? incomingEntry.quizAttempts) || 0;
+  const totalAttempts = localAttempts + incAttempts;
+
+  const localBest = Number(localEntry.quizStats?.bestScore ?? localEntry.bestScore) || 0;
+  const incBest = Number(incomingEntry.quizStats?.bestScore ?? incomingEntry.bestScore) || 0;
+  const bestScore = Math.max(localBest, incBest);
+
+  const lastScore =
+    incUpdated >= localUpdated
+      ? Number(incomingEntry.quizStats?.lastScore ?? incomingEntry.lastScore ?? localEntry.lastScore ?? 0)
+      : Number(localEntry.quizStats?.lastScore ?? localEntry.lastScore ?? 0);
+  const lastTotal = Number(
+    incomingEntry.quizStats?.lastTotal ??
+      incomingEntry.lastQuizTotal ??
+      localEntry.quizStats?.lastTotal ??
+      localEntry.lastQuizTotal ??
+      0
+  );
+  const lastAttemptAt =
+    incomingEntry.quizStats?.lastAttemptAt || localEntry.quizStats?.lastAttemptAt || "";
+
   return {
     page: latestPage,
     bookmarks: mergedBookmarks,
     notes: mergedNotes,
-    quizAttempts: Math.max(Number(localEntry.quizAttempts) || 0, Number(incomingEntry.quizAttempts) || 0),
-    bestScore: Math.max(Number(localEntry.bestScore) || 0, Number(incomingEntry.bestScore) || 0),
-    lastScore: incUpdated >= localUpdated ? incomingEntry.lastScore ?? localEntry.lastScore ?? 0 : localEntry.lastScore ?? 0,
-    lastQuizTotal: incomingEntry.lastQuizTotal ?? localEntry.lastQuizTotal ?? 0,
+    quizStats: {
+      attempts: totalAttempts,
+      bestScore,
+      lastScore,
+      lastTotal,
+      lastAttemptAt,
+    },
+    quizAttempts: totalAttempts,
+    bestScore,
+    lastScore,
+    lastQuizTotal: lastTotal,
     completed: Boolean(localEntry.completed || incomingEntry.completed),
     updatedAt: Math.max(localUpdated, incUpdated, Date.now()),
   };
@@ -291,12 +409,18 @@ function mergeStoryProgressEntry(localEntry = {}, incomingEntry = {}) {
  * Validate and restore a decrypted browser memory snapshot ("merge" or "replace").
  */
 export function importMemorySnapshot(snapshot, { mode = "merge" } = {}) {
-  if (
-    !snapshot ||
-    typeof snapshot !== "object" ||
-    snapshot.schema !== "sc-storytimes-memory" ||
-    snapshot.version !== 1
-  ) {
+  const isV1Current =
+    snapshot &&
+    typeof snapshot === "object" &&
+    snapshot.schemaVersion === 1 &&
+    snapshot.app === "SC-StoryTimes";
+  const isV1Legacy =
+    snapshot &&
+    typeof snapshot === "object" &&
+    snapshot.schema === "sc-storytimes-memory" &&
+    snapshot.version === 1;
+
+  if (!isV1Current && !isV1Legacy) {
     throw new Error("Invalid memory snapshot format.");
   }
 
@@ -323,7 +447,8 @@ export function importMemorySnapshot(snapshot, { mode = "merge" } = {}) {
     } catch {}
   }
 
-  const incomingProgress = snapshot.progress && typeof snapshot.progress === "object" ? snapshot.progress : {};
+  const rawProgress = snapshot.progressBySlug || snapshot.progress;
+  const incomingProgress = rawProgress && typeof rawProgress === "object" ? rawProgress : {};
   Object.entries(incomingProgress).forEach(([slug, entry]) => {
     if (!slug || !entry || typeof entry !== "object") return;
     const storageKey = `${STORAGE_KEYS.PROGRESS_PREFIX}${slug}`;
@@ -335,7 +460,7 @@ export function importMemorySnapshot(snapshot, { mode = "merge" } = {}) {
     }
   });
 
-  // 3. Offline slugs list (note: binary PDFs are re-cached on demand; this restores metadata list)
+  // 3. Offline slugs list (binary PDFs are re-cached on demand; this restores metadata list)
   if (Array.isArray(snapshot.offlineSlugs)) {
     if (isReplace) {
       setSavedOfflineSlugs(snapshot.offlineSlugs);
@@ -388,6 +513,10 @@ export function importMemorySnapshot(snapshot, { mode = "merge" } = {}) {
         totalPagesRead: Math.max(
           Number(localProf.totalPagesRead) || 0,
           Number(snapshot.profile.totalPagesRead) || 0
+        ),
+        totalVisits: Math.max(
+          Number(localProf.totalVisits) || 0,
+          Number(snapshot.profile.totalVisits) || 0
         ),
         lastStorySlug: snapshot.profile.lastStorySlug || localProf.lastStorySlug,
       });

@@ -646,21 +646,62 @@ window.addEventListener("sc:memory-restored", () => {
   }
 });
 
+window.addEventListener("sc:offline-changed", () => {
+  if (allStories.length) hydrateOfflineStatuses(allStories);
+});
+
+window.addEventListener("storage", (e) => {
+  if (!e?.key || e.key === "sc_storytimes_offline_slugs_v1") {
+    if (allStories.length) hydrateOfflineStatuses(allStories);
+  }
+});
+
+function mergeGlobalAndIssueCast(mainCast = [], issueCast = []) {
+  const byKey = new Map();
+  const normKey = (name = "") => {
+    const lower = String(name).trim().toLowerCase();
+    if (lower.startsWith("nima")) return "nima";
+    if (lower.startsWith("gimi")) return "gimi";
+    return lower;
+  };
+  (Array.isArray(mainCast) ? mainCast : []).forEach((m) => {
+    if (!m?.name) return;
+    byKey.set(normKey(m.name), { ...m });
+  });
+  (Array.isArray(issueCast) ? issueCast : []).forEach((m) => {
+    if (!m?.name) return;
+    const key = normKey(m.name);
+    if (byKey.has(key)) {
+      // Keep global shared MC avatar & canonical name, enrich with latest issue's quote if present
+      const existing = byKey.get(key);
+      byKey.set(key, {
+        ...existing,
+        quote: m.quote || existing.quote,
+      });
+    } else {
+      byKey.set(key, { ...m });
+    }
+  });
+  return Array.from(byKey.values());
+}
+
 async function init() {
   try {
     const { data: catalog, fromCache } = await fetchCatalogResilient();
     allStories = catalog.stories || [];
+    const globalMainCast = Array.isArray(catalog.mainCast) ? catalog.mainCast : [];
     renderFeatured(allStories[0]);
     renderTagFilters(allStories);
     renderGrid();
 
-    // Load latest issue's per-issue content.json for Cast Showcase & check offline cache status
+    // Merge global permanent MCs (Nima + Gimi 2.0) with latest issue's Guest NPCs
     if (allStories[0]) {
+      renderCast(globalMainCast);
       fetchStoryContentResilient(allStories[0].slug).then(({ data: content }) => {
-        renderCast(content?.cast || []);
+        renderCast(mergeGlobalAndIssueCast(globalMainCast, content?.cast || []));
       });
     } else {
-      renderCast([]);
+      renderCast(globalMainCast);
     }
     hydrateOfflineStatuses(allStories);
 

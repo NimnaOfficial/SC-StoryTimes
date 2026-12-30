@@ -61,6 +61,16 @@ jobs:
           if not isinstance(catalog.get("site"), dict):
               errors.append("catalog.json: missing or invalid 'site' object")
 
+          main_cast = catalog.get("mainCast")
+          if main_cast is not None:
+              if not isinstance(main_cast, list):
+                  errors.append("catalog.json: 'mainCast' must be a list when present")
+              else:
+                  for mc_idx, mc in enumerate(main_cast):
+                      avatar = mc.get("avatar") if isinstance(mc, dict) else None
+                      if avatar and not (root / avatar).is_file():
+                          errors.append(f"catalog.json: mainCast[{mc_idx}] avatar '{avatar}' does not exist on disk")
+
           stories = catalog.get("stories")
           if not isinstance(stories, list) or len(stories) == 0:
               errors.append("catalog.json: 'stories' must be a non-empty list")

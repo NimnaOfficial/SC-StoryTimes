@@ -1,14 +1,15 @@
 /* ==========================================================================
    SC-StoryTimes — Zero-Knowledge Custom-Key Encrypted Portable Vault
-   Uses native Web Crypto API: PBKDF2-SHA256 (310,000 iters) + AES-256-GCM.
-   Raw custom keys NEVER leave the browser and are NEVER stored in localStorage.
+   Uses native Web Crypto API: PBKDF2-SHA256 (310,000 iters) + AES-256-GCM
+   with authenticated additionalData ("SC-StoryTimes-Vault-v1").
+   Raw custom keys NEVER leave the browser and are NEVER stored anywhere.
    ========================================================================== */
 
 import { announce } from "./prefs.js";
 import {
   exportMemorySnapshot,
+  getMemoryStats,
   importMemorySnapshot,
-  summarizeMemorySnapshot,
 } from "./memory.js";
 import {
   clearAllOfflineComics,
@@ -27,7 +28,11 @@ export const VAULT_SYNC_ENDPOINT = "";
 const VAULT_FORMAT = "sc-storytimes-vault";
 const VAULT_VERSION = 1;
 const PBKDF2_ITERATIONS = 310000;
-const VAULT_CODE_PREFIX = "SCV1:";
+const VAULT_AAD_LABEL = "SC-StoryTimes-Vault-v1";
+const VAULT_CODE_PREFIX = "SCV1.";
+const LEGACY_CODE_PREFIX = "SCV1:";
+const DECRYPT_ERROR_MSG =
+  "Incorrect custom key or corrupted vault file — your current browser memory was NOT changed.";
 
 function bytesToBase64(bytes) {
   let binary = "";
@@ -47,6 +52,16 @@ function base64ToBytes(b64) {
   return out;
 }
 
+function bytesToBase64Url(bytes) {
+  return bytesToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlToBytes(b64url) {
+  let b64 = String(b64url || "").trim().replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4 !== 0) b64 += "=";
+  return base64ToBytes(b64);
+}
+
 function escapeHtml(str = "") {
   return String(str)
     .replace(/&/g, "&amp;")
@@ -58,22 +73,23 @@ function escapeHtml(str = "") {
 
 function assertWebCrypto() {
   if (!window.crypto || !window.crypto.subtle) {
-    throw new Error("Encrypted Vault requires HTTPS or localhost in a modern browser.");
+    throw new Error("Encrypted Vault requires HTTPS or 127.0.0.1 / localhost in a modern browser.");
   }
 }
 
 export function evaluateKeyStrength(key = "") {
   const val = String(key);
   if (!val) return { level: "empty", label: "Enter a secret key (8+ chars)" };
+  if (val.length < 6) return { level: "weak", label: "Too Short (min 6 chars)" };
   let score = 0;
   if (val.length >= 8) score += 1;
   if (val.length >= 12) score += 1;
   if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score += 1;
   if (/\d/.test(val)) score += 1;
   if (/[^a-zA-Z0-9]/.test(val)) score += 1;
-  if (val.length < 6 || score <= 1) return { level: "weak", label: "Weak — use 8+ mixed chars" };
-  if (score <= 3) return { level: "good", label: "Good key strength" };
-  return { level: "strong", label: "Strong secret key" };
+  if (score <= 1) return { level: "weak", label: "Fair — add numbers/symbols" };
+  if (score <= 3) return { level: "good", label: "Good" };
+  return { level: "strong", label: "Strong" };
 }
 
 /**
@@ -82,7 +98,7 @@ export function evaluateKeyStrength(key = "") {
  */
 export async function deriveVaultId(customKey) {
   assertWebCrypto();
-  const enc = new TextEncoder().encode(`sc-storytimes-vault-id:${customKey}`);
+  const enc = new TextEncoder().encode(`sc-storytimes:vault-id:v1:${customKey}`);
   const hash = await window.crypto.subtle.digest("SHA-256", enc);
   return Array.from(new Uint8Array(hash))
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -113,18 +129,23 @@ async function deriveAesKey(customKey, saltBytes, iterations = PBKDF2_ITERATIONS
 }
 
 /**
- * Encrypt a browser memory snapshot with AES-256-GCM + PBKDF2-SHA256 (310,000 iterations).
+ * Encrypt a browser memory snapshot with AES-256-GCM + PBKDF2-SHA256 (310,000 iterations) + AAD.
  */
-export async function encryptVaultPayload(snapshot, customKey) {
-  if (!customKey || String(customKey).length < 4) {
-    throw new Error("Please enter a secret key (at least 4 characters; 8+ recommended).");
+export async function encryptVault(snapshot, customKey) {
+  if (!customKey || String(customKey).length < 6) {
+    throw new Error("Please choose a custom secret key with at least 6 characters (8+ recommended).");
   }
   assertWebCrypto();
   const salt = window.crypto.getRandomValues(new Uint8Array(16));
   const iv = window.crypto.getRandomValues(new Uint8Array(12));
   const aesKey = await deriveAesKey(customKey, salt, PBKDF2_ITERATIONS);
   const plaintext = new TextEncoder().encode(JSON.stringify(snapshot));
-  const cipherBuffer = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, plaintext);
+  const additionalData = new TextEncoder().encode(VAULT_AAD_LABEL);
+  const cipherBuffer = await window.crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData },
+    aesKey,
+    plaintext
+  );
 
   return {
     format: VAULT_FORMAT,
@@ -139,28 +160,39 @@ export async function encryptVaultPayload(snapshot, customKey) {
   };
 }
 
+export const encryptVaultPayload = encryptVault;
+
 export function encodeVaultCode(vaultObj) {
   const utf8 = new TextEncoder().encode(JSON.stringify(vaultObj));
-  return `${VAULT_CODE_PREFIX}${bytesToBase64(utf8)}`;
+  return `${VAULT_CODE_PREFIX}${bytesToBase64Url(utf8)}`;
+}
+
+export function decodeVaultCode(rawStr) {
+  const trimmed = String(rawStr || "").trim();
+  if (trimmed.startsWith(VAULT_CODE_PREFIX)) {
+    const jsonBytes = base64UrlToBytes(trimmed.slice(VAULT_CODE_PREFIX.length));
+    return JSON.parse(new TextDecoder().decode(jsonBytes));
+  }
+  if (trimmed.startsWith(LEGACY_CODE_PREFIX)) {
+    const jsonBytes = base64ToBytes(trimmed.slice(LEGACY_CODE_PREFIX.length));
+    return JSON.parse(new TextDecoder().decode(jsonBytes));
+  }
+  return JSON.parse(trimmed);
 }
 
 export function parseVaultInput(rawInput) {
   if (rawInput && typeof rawInput === "object") return rawInput;
   const trimmed = String(rawInput || "").trim();
   if (!trimmed) throw new Error("Please upload a .enc.json vault file or paste an Encrypted Vault Code.");
-  if (trimmed.startsWith(VAULT_CODE_PREFIX)) {
-    const jsonBytes = base64ToBytes(trimmed.slice(VAULT_CODE_PREFIX.length));
-    return JSON.parse(new TextDecoder().decode(jsonBytes));
-  }
-  return JSON.parse(trimmed);
+  return decodeVaultCode(trimmed);
 }
 
 /**
  * Decrypt an encrypted vault envelope using the user's custom secret key.
  */
-export async function decryptVaultPayload(rawVaultInput, customKey) {
+export async function decryptVault(rawVaultInput, customKey) {
   if (!customKey) {
-    throw new Error("Please enter the secret key used when this vault was created.");
+    throw new Error("Please enter the custom secret key used when this vault was created.");
   }
   assertWebCrypto();
 
@@ -168,18 +200,19 @@ export async function decryptVaultPayload(rawVaultInput, customKey) {
   try {
     vaultObj = parseVaultInput(rawVaultInput);
   } catch {
-    throw new Error("Incorrect secret key or corrupted vault file—your current browser data was not changed.");
+    throw new Error(DECRYPT_ERROR_MSG);
   }
 
   if (
     !vaultObj ||
     vaultObj.format !== VAULT_FORMAT ||
+    vaultObj.version !== VAULT_VERSION ||
     vaultObj.cipher !== "AES-256-GCM" ||
     !vaultObj.salt ||
     !vaultObj.iv ||
     !vaultObj.ciphertext
   ) {
-    throw new Error("Incorrect secret key or corrupted vault file—your current browser data was not changed.");
+    throw new Error(DECRYPT_ERROR_MSG);
   }
 
   try {
@@ -188,17 +221,29 @@ export async function decryptVaultPayload(rawVaultInput, customKey) {
     const ciphertext = base64ToBytes(vaultObj.ciphertext);
     const iterations = Number(vaultObj.iterations) || PBKDF2_ITERATIONS;
     const aesKey = await deriveAesKey(customKey, salt, iterations);
-    const plainBuffer = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ciphertext);
+    const additionalData = new TextEncoder().encode(VAULT_AAD_LABEL);
+
+    let plainBuffer;
+    try {
+      plainBuffer = await window.crypto.subtle.decrypt(
+        { name: "AES-GCM", iv, additionalData },
+        aesKey,
+        ciphertext
+      );
+    } catch {
+      // Backward compatibility for earlier v1 vaults encrypted prior to AAD binding
+      plainBuffer = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ciphertext);
+    }
+
     const decoded = new TextDecoder().decode(plainBuffer);
     return JSON.parse(decoded);
   } catch {
-    throw new Error("Incorrect secret key or corrupted vault file—your current browser data was not changed.");
+    throw new Error(DECRYPT_ERROR_MSG);
   }
 }
 
-/**
- * Attach Safari <dialog closedby="any"> light-dismiss fallback cleanly.
- */
+export const decryptVaultPayload = decryptVault;
+
 function attachSafariBackdropDismiss(dialog) {
   if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
     const isOutside = (e) => {
@@ -214,6 +259,16 @@ function attachSafariBackdropDismiss(dialog) {
       pressedOutside = false;
     });
   }
+}
+
+function wirePasswordToggle(inputEl, toggleBtn) {
+  toggleBtn?.addEventListener("click", () => {
+    const showing = inputEl.type === "text";
+    inputEl.type = showing ? "password" : "text";
+    toggleBtn.setAttribute("aria-pressed", String(!showing));
+    toggleBtn.textContent = showing ? "Show" : "Hide";
+    toggleBtn.setAttribute("aria-label", showing ? "Show secret key" : "Hide secret key");
+  });
 }
 
 /**
@@ -239,9 +294,12 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
       </div>
 
       <div class="dialog-body">
+        <!-- Live Browser Memory Summary Strip -->
+        <div id="vault-memory-stats" class="vault-stats-grid" aria-label="Current browser memory summary"></div>
+
         <div class="vault-tabs" role="tablist" aria-label="Vault sections">
           <button type="button" id="vault-tab-export" class="vault-tab" role="tab" aria-selected="true" aria-controls="vault-panel-export">
-            Save / Export
+            Lock &amp; Export
           </button>
           <button type="button" id="vault-tab-import" class="vault-tab" role="tab" aria-selected="false" aria-controls="vault-panel-import">
             Unlock &amp; Restore
@@ -253,33 +311,44 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
 
         <div id="vault-status-banner" class="form-banner" hidden role="status" aria-live="polite"></div>
 
-        <!-- Shared Hidden Secret Key Box (shown on Export, Restore & Cloud Sync) -->
-        <div id="vault-key-box" class="vault-key-box">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
-            <label for="vault-secret-key" class="field-label" style="margin: 0">Your custom secret key</label>
-            <span id="vault-key-strength" class="vault-strength-pill" data-level="empty">Enter a secret key (8+ chars)</span>
-          </div>
-          <div class="vault-key-row">
-            <input
-              id="vault-secret-key"
-              type="password"
-              class="field-input"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="e.g. NimaGimi#2026"
-            />
-            <button type="button" id="vault-toggle-key-btn" class="btn btn-subtle btn-sm" aria-pressed="false" aria-label="Show secret key">
-              Show
-            </button>
-          </div>
-          <p class="field-hint" style="margin: 0">
-            Encrypted right inside your browser with <strong>AES-256-GCM + PBKDF2 (310,000 rounds)</strong>. Your key is never saved in this browser or sent anywhere.
-          </p>
-        </div>
-
-        <!-- TAB 1: Save / Export Portable Vault -->
+        <!-- TAB 1: Lock & Export Portable Vault -->
         <section id="vault-panel-export" class="vault-panel" role="tabpanel" aria-labelledby="vault-tab-export">
-          <div id="vault-memory-stats" class="vault-stats-grid" aria-label="Current browser memory summary"></div>
+          <div class="vault-key-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+              <label for="vault-secret-key" class="field-label" style="margin: 0">Create your custom secret key</label>
+              <span id="vault-key-strength" class="vault-strength-pill" data-level="empty">Enter a secret key (8+ chars)</span>
+            </div>
+            <div class="vault-key-row">
+              <input
+                id="vault-secret-key"
+                type="password"
+                class="field-input"
+                autocomplete="new-password"
+                spellcheck="false"
+                placeholder="e.g. NimaGimi#2026!"
+              />
+              <button type="button" id="vault-toggle-key-btn" class="btn btn-subtle btn-sm" aria-pressed="false" aria-label="Show secret key">
+                Show
+              </button>
+            </div>
+
+            <div class="field-group" style="margin-top: 2px">
+              <label for="vault-confirm-key" class="field-label">Confirm custom secret key</label>
+              <input
+                id="vault-confirm-key"
+                type="password"
+                class="field-input"
+                autocomplete="new-password"
+                spellcheck="false"
+                placeholder="Re-enter your secret key to confirm"
+              />
+            </div>
+
+            <p class="vault-warning-banner">
+              <strong>Zero-Knowledge Lock:</strong> Your key is NEVER stored anywhere. If you forget it, nobody—not even the site creator—can decrypt your vault.
+            </p>
+          </div>
+
           <div class="vault-actions-row">
             <button type="button" id="vault-download-btn" class="btn btn-primary">
               Download Encrypted Vault (.enc.json)
@@ -292,20 +361,37 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
 
         <!-- TAB 2: Unlock & Restore Vault -->
         <section id="vault-panel-import" class="vault-panel" role="tabpanel" aria-labelledby="vault-tab-import" hidden>
-          <div class="field-group">
-            <label class="field-label" for="vault-file-input">Upload encrypted vault file (<code>.enc.json</code>)</label>
+          <div id="vault-dropzone" class="vault-dropzone">
+            <label class="field-label" for="vault-file-input">Upload or drop encrypted vault file (<code>.enc.json</code>)</label>
             <input id="vault-file-input" type="file" accept=".json,.enc.json,application/json" class="field-input" />
           </div>
 
           <div class="field-group">
-            <label class="field-label" for="vault-code-input">Or paste Encrypted Vault Code / JSON</label>
+            <label class="field-label" for="vault-code-input">Or paste Encrypted Vault Code (<code>SCV1...</code>) / JSON</label>
             <textarea
               id="vault-code-input"
               class="field-textarea"
-              style="min-height: 88px; font-family: var(--font-mono); font-size: 0.86rem"
-              placeholder="Paste SCV1:... code or encrypted vault JSON here..."
+              style="min-height: 82px; font-family: var(--font-mono); font-size: max(0.86rem, 16px)"
+              placeholder="Paste SCV1.... code or encrypted vault JSON here..."
               spellcheck="false"
             ></textarea>
+          </div>
+
+          <div class="vault-key-box">
+            <label for="vault-import-key" class="field-label" style="margin: 0">Enter your custom secret key to unlock</label>
+            <div class="vault-key-row">
+              <input
+                id="vault-import-key"
+                type="password"
+                class="field-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Enter exact secret key..."
+              />
+              <button type="button" id="vault-toggle-import-key-btn" class="btn btn-subtle btn-sm" aria-pressed="false" aria-label="Show unlock key">
+                Show
+              </button>
+            </div>
           </div>
 
           <fieldset class="pref-group" style="gap: 8px">
@@ -313,7 +399,7 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
             <div class="option-grid">
               <label class="vault-radio-pill">
                 <input type="radio" name="vault-restore-mode" value="merge" checked />
-                <span>Merge with this browser</span>
+                <span>Merge with this browser (Recommended)</span>
               </label>
               <label class="vault-radio-pill">
                 <input type="radio" name="vault-restore-mode" value="replace" />
@@ -323,7 +409,7 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
           </fieldset>
 
           <button type="button" id="vault-restore-btn" class="btn btn-primary">
-            Unlock &amp; Restore Vault
+            Unlock &amp; Restore Memory
           </button>
         </section>
 
@@ -343,12 +429,25 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
 
           <div class="vault-cloud-card">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
-              <strong style="font-family: var(--font-display)">Optional Private Cloud Key-Sync</strong>
+              <strong style="font-family: var(--font-display)">Optional Private Key-Sync</strong>
               <span id="vault-cloud-badge" class="vault-strength-pill" data-level="empty">Local-only mode</span>
             </div>
             <p id="vault-cloud-desc" class="field-hint" style="margin: 0">
-              Sync only encrypted blobs across devices using your custom key via your own free Cloudflare Worker KV (see <code>sync-worker/</code>). Zero plaintext ever leaves your browser.
+              Sync strictly AES-256-GCM encrypted blobs across devices via your own free Cloudflare Worker KV (see <code>sync-worker/</code>). Zero plaintext or raw keys ever leave this browser.
             </p>
+            <div class="vault-key-row">
+              <input
+                id="vault-cloud-key"
+                type="password"
+                class="field-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Secret key for private cloud sync..."
+              />
+              <button type="button" id="vault-toggle-cloud-key-btn" class="btn btn-subtle btn-sm" aria-pressed="false" aria-label="Show cloud sync key">
+                Show
+              </button>
+            </div>
             <div class="vault-actions-row">
               <button type="button" id="vault-cloud-push-btn" class="btn btn-subtle btn-sm" disabled>
                 Sync Encrypted Vault Up
@@ -362,7 +461,7 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
       </div>
 
       <div class="dialog-footer">
-        <span class="field-hint">Notes, bookmarks &amp; preferences always stay saved locally in this browser.</span>
+        <span class="field-hint">Notes, bookmarks &amp; preferences auto-save locally in this browser.</span>
         <button type="button" id="vault-done-btn" class="btn btn-primary btn-sm">Done</button>
       </div>
     `;
@@ -375,11 +474,17 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
   const doneBtn = dialog.querySelector("#vault-done-btn");
   const statusBanner = dialog.querySelector("#vault-status-banner");
   const keyInput = dialog.querySelector("#vault-secret-key");
+  const confirmKeyInput = dialog.querySelector("#vault-confirm-key");
   const toggleKeyBtn = dialog.querySelector("#vault-toggle-key-btn");
+  const importKeyInput = dialog.querySelector("#vault-import-key");
+  const toggleImportKeyBtn = dialog.querySelector("#vault-toggle-import-key-btn");
+  const cloudKeyInput = dialog.querySelector("#vault-cloud-key");
+  const toggleCloudKeyBtn = dialog.querySelector("#vault-toggle-cloud-key-btn");
   const strengthPill = dialog.querySelector("#vault-key-strength");
   const statsGrid = dialog.querySelector("#vault-memory-stats");
   const downloadBtn = dialog.querySelector("#vault-download-btn");
   const copyCodeBtn = dialog.querySelector("#vault-copy-code-btn");
+  const dropzone = dialog.querySelector("#vault-dropzone");
   const fileInput = dialog.querySelector("#vault-file-input");
   const codeInput = dialog.querySelector("#vault-code-input");
   const restoreBtn = dialog.querySelector("#vault-restore-btn");
@@ -399,6 +504,10 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
   let uploadedVaultText = "";
   let triggerEl = null;
 
+  wirePasswordToggle(keyInput, toggleKeyBtn);
+  wirePasswordToggle(importKeyInput, toggleImportKeyBtn);
+  wirePasswordToggle(cloudKeyInput, toggleCloudKeyBtn);
+
   function setStatus(message, variant = "success") {
     if (!message) {
       statusBanner.hidden = true;
@@ -410,13 +519,21 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     announce(message);
   }
 
-  function renderStats() {
-    const s = summarizeMemorySnapshot();
+  async function renderStats() {
+    const s = getMemoryStats();
+    let liveOfflineCount = s.offlineCount;
+    try {
+      const stories = getStories() || [];
+      if (stories.length) {
+        const cached = await listCachedOfflineStories(stories);
+        liveOfflineCount = cached.length;
+      }
+    } catch {}
     statsGrid.innerHTML = `
-      <div class="vault-stat"><strong>${s.storiesCount}</strong><span>Stories tracked</span></div>
-      <div class="vault-stat"><strong>${s.bookmarksCount}</strong><span>Bookmarks</span></div>
-      <div class="vault-stat"><strong>${s.notesCount}</strong><span>Page notes</span></div>
-      <div class="vault-stat"><strong>${s.quizAttempts}</strong><span>Quiz runs</span></div>
+      <div class="vault-stat"><strong>${s.storiesTouched}</strong><span>Issues</span></div>
+      <div class="vault-stat"><strong>${s.totalNotes}</strong><span>Notes</span></div>
+      <div class="vault-stat"><strong>${s.totalBookmarks}</strong><span>Bookmarks</span></div>
+      <div class="vault-stat"><strong>${liveOfflineCount}</strong><span>Saved Offline</span></div>
     `;
   }
 
@@ -456,8 +573,10 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     const cloudEnabled = Boolean(VAULT_SYNC_ENDPOINT && VAULT_SYNC_ENDPOINT.trim());
     cloudBadge.textContent = cloudEnabled ? "Cloud Sync Active" : "Local-only mode";
     cloudBadge.setAttribute("data-level", cloudEnabled ? "strong" : "empty");
+    cloudKeyInput.disabled = !cloudEnabled;
     cloudPushBtn.disabled = !cloudEnabled;
     cloudPullBtn.disabled = !cloudEnabled;
+    renderStats();
   }
 
   function activateTab(key) {
@@ -466,7 +585,7 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
       t.tab.setAttribute("aria-selected", String(active));
       t.panel.hidden = !active;
     });
-    if (key === "export") renderStats();
+    renderStats();
     if (key === "offline") renderOfflineTab();
   }
 
@@ -478,20 +597,27 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     strengthPill.textContent = res.label;
   });
 
-  toggleKeyBtn.addEventListener("click", () => {
-    const showing = keyInput.type === "text";
-    keyInput.type = showing ? "password" : "text";
-    toggleKeyBtn.setAttribute("aria-pressed", String(!showing));
-    toggleKeyBtn.textContent = showing ? "Show" : "Hide";
-    toggleKeyBtn.setAttribute("aria-label", showing ? "Show secret key" : "Hide secret key");
-  });
+  function validateExportKeys() {
+    const key = keyInput.value;
+    const confirmVal = confirmKeyInput.value;
+    if (!key || key.length < 6) {
+      throw new Error("Please choose a custom secret key with at least 6 characters (8+ recommended).");
+    }
+    if (confirmVal && confirmVal !== key) {
+      throw new Error("Your custom key and confirmation key don't match—double-check both fields.");
+    }
+    if (!confirmVal) {
+      throw new Error("Please confirm your custom secret key in the second box before locking your vault.");
+    }
+    return key;
+  }
 
   // Export: Download .enc.json
   downloadBtn.addEventListener("click", async () => {
-    const key = keyInput.value;
     downloadBtn.disabled = true;
     try {
-      const vaultObj = await encryptVaultPayload(exportMemorySnapshot(), key);
+      const key = validateExportKeys();
+      const vaultObj = await encryptVault(exportMemorySnapshot(), key);
       const blob = new Blob([JSON.stringify(vaultObj, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -509,10 +635,10 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
 
   // Export: Copy compact Encrypted Vault Code
   copyCodeBtn.addEventListener("click", async () => {
-    const key = keyInput.value;
     copyCodeBtn.disabled = true;
     try {
-      const vaultObj = await encryptVaultPayload(exportMemorySnapshot(), key);
+      const key = validateExportKeys();
+      const vaultObj = await encryptVault(exportMemorySnapshot(), key);
       const code = encodeVaultCode(vaultObj);
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(code);
@@ -529,43 +655,59 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     }
   });
 
-  // Import: File selection
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files?.[0];
+  async function readVaultFile(file) {
     if (!file) {
       uploadedVaultText = "";
       return;
     }
     try {
       uploadedVaultText = await file.text();
-      setStatus(`Loaded "${file.name}". Enter your secret key and click Unlock & Restore.`, "success");
+      setStatus(`Loaded "${file.name}". Enter your custom secret key and click Unlock & Restore Memory.`, "success");
     } catch {
       uploadedVaultText = "";
       setStatus("Couldn't read that file. Please select a valid .enc.json vault file.", "error");
     }
-  });
+  }
+
+  fileInput.addEventListener("change", () => readVaultFile(fileInput.files?.[0]));
+
+  if (dropzone) {
+    ["dragenter", "dragover"].forEach((ev) => {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.setAttribute("data-dragover", "true");
+      });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.removeAttribute("data-dragover");
+      });
+    });
+    dropzone.addEventListener("drop", (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) readVaultFile(file);
+    });
+  }
 
   // Import: Unlock & Restore
   restoreBtn.addEventListener("click", async () => {
-    const key = keyInput.value;
+    const key = importKeyInput.value;
     const rawPayload = codeInput.value.trim() || uploadedVaultText.trim();
     const mode = dialog.querySelector('input[name="vault-restore-mode"]:checked')?.value || "merge";
 
     restoreBtn.disabled = true;
     try {
-      const decrypted = await decryptVaultPayload(rawPayload, key);
+      const decrypted = await decryptVault(rawPayload, key);
       const summary = importMemorySnapshot(decrypted, { mode });
       renderStats();
       setStatus(
-        `Vault unlocked (${mode} mode)! Restored ${summary.storiesCount} story record(s), ${summary.bookmarksCount} bookmark(s), and ${summary.notesCount} personal note(s).`,
+        `Vault unlocked (${mode} mode)! Restored ${summary.storiesCount} issue record(s), ${summary.bookmarksCount} bookmark(s), and ${summary.notesCount} personal note(s).`,
         "success"
       );
       showToast("Portable vault unlocked and restored cleanly!", { variant: "success" });
     } catch (err) {
-      setStatus(
-        err.message || "Incorrect secret key or corrupted vault file—your current browser data was not changed.",
-        "error"
-      );
+      setStatus(err.message || DECRYPT_ERROR_MSG, "error");
     } finally {
       restoreBtn.disabled = false;
     }
@@ -600,8 +742,8 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     if (!VAULT_SYNC_ENDPOINT) return;
     cloudPushBtn.disabled = true;
     try {
-      const key = keyInput.value;
-      const vaultObj = await encryptVaultPayload(exportMemorySnapshot(), key);
+      const key = cloudKeyInput.value;
+      const vaultObj = await encryptVault(exportMemorySnapshot(), key);
       const vaultId = await deriveVaultId(key);
       const resp = await fetch(`${VAULT_SYNC_ENDPOINT.replace(/\/$/, "")}/vault/${vaultId}`, {
         method: "PUT",
@@ -621,40 +763,51 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     if (!VAULT_SYNC_ENDPOINT) return;
     cloudPullBtn.disabled = true;
     try {
-      const key = keyInput.value;
+      const key = cloudKeyInput.value;
       if (!key) throw new Error("Enter your custom secret key first.");
       const vaultId = await deriveVaultId(key);
       const resp = await fetch(`${VAULT_SYNC_ENDPOINT.replace(/\/$/, "")}/vault/${vaultId}`);
       if (!resp.ok) throw new Error("No encrypted vault found for that secret key.");
       const vaultObj = await resp.json();
-      const decrypted = await decryptVaultPayload(vaultObj, key);
+      const decrypted = await decryptVault(vaultObj, key);
       const mode = dialog.querySelector('input[name="vault-restore-mode"]:checked')?.value || "merge";
       const summary = importMemorySnapshot(decrypted, { mode });
       renderStats();
       setStatus(`Pulled & unlocked cloud vault (${summary.bookmarksCount} bookmarks, ${summary.notesCount} notes)!`, "success");
     } catch (err) {
-      setStatus(
-        err.message || "Incorrect secret key or corrupted vault file—your current browser data was not changed.",
-        "error"
-      );
+      setStatus(err.message || DECRYPT_ERROR_MSG, "error");
     } finally {
       cloudPullBtn.disabled = false;
     }
   });
 
-  const closeDialog = () => {
-    keyInput.value = "";
-    keyInput.type = "password";
-    toggleKeyBtn.setAttribute("aria-pressed", "false");
-    toggleKeyBtn.textContent = "Show";
+  function clearAllSecretInputs() {
+    [keyInput, confirmKeyInput, importKeyInput, cloudKeyInput].forEach((el) => {
+      if (!el) return;
+      el.value = "";
+      el.type = "password";
+    });
+    [toggleKeyBtn, toggleImportKeyBtn, toggleCloudKeyBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = "Show";
+    });
     strengthPill.setAttribute("data-level", "empty");
     strengthPill.textContent = "Enter a secret key (8+ chars)";
-    dialog.close();
+  }
+
+  const closeDialog = () => {
+    clearAllSecretInputs();
+    if (dialog.open) dialog.close();
   };
 
   closeBtn.addEventListener("click", closeDialog);
   doneBtn.addEventListener("click", closeDialog);
-  dialog.addEventListener("close", () => triggerEl?.focus?.());
+  dialog.addEventListener("close", () => {
+    clearAllSecretInputs();
+    triggerEl?.focus?.();
+    triggerEl = null;
+  });
 
   function openModal(trigger, initialTab = "export") {
     triggerEl = trigger || document.activeElement;
@@ -665,7 +818,8 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     const body = dialog.querySelector(".dialog-body");
     if (body) body.scrollTop = 0;
     dialog.scrollTop = 0;
-    keyInput.focus({ preventScroll: true });
+    const focusTarget = initialTab === "import" ? importKeyInput : initialTab === "offline" ? closeBtn : keyInput;
+    focusTarget?.focus({ preventScroll: true });
   }
 
   return { openModal, refreshOffline: renderOfflineTab };

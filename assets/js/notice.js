@@ -39,7 +39,7 @@ function shouldAutoOpenNotice() {
   try {
     const navEntries = performance.getEntriesByType?.("navigation");
     const navType = navEntries && navEntries[0] ? navEntries[0].type : "";
-    isReload = navType === "reload";
+    isReload = navType === "reload" || performance?.navigation?.type === 1;
   } catch {
     isReload = false;
   }
@@ -83,6 +83,13 @@ export function initWelcomeNotice({
       </div>
 
       <div class="dialog-body notice-body">
+        <div id="notice-muted-bar" class="notice-muted-bar" hidden>
+          <span>Auto-show muted on this browser</span>
+          <button type="button" id="notice-reenable-btn" class="btn btn-subtle btn-sm">
+            Re-enable on startup
+          </button>
+        </div>
+
         <p class="notice-intro">
           Hey! <strong>Nima &amp; Gimi</strong> here—4 quick things so you get the best zero-login Computer Science study experience:
         </p>
@@ -164,6 +171,8 @@ export function initWelcomeNotice({
   const gotItBtn = dialog.querySelector("#notice-got-it-btn");
   const dontShowBtn = dialog.querySelector("#notice-dont-show-btn");
   const dontShowCheckbox = dialog.querySelector("#notice-dont-show-checkbox");
+  const mutedBar = dialog.querySelector("#notice-muted-bar");
+  const reenableBtn = dialog.querySelector("#notice-reenable-btn");
   const openVaultBtn = dialog.querySelector("#notice-open-vault-btn");
   const openStudioBtn = dialog.querySelector("#notice-open-studio-btn");
   const openA11yBtn = dialog.querySelector("#notice-open-a11y-btn");
@@ -171,11 +180,17 @@ export function initWelcomeNotice({
 
   let triggerEl = null;
 
+  function syncMutedStateUI() {
+    const muted = isWelcomeDismissed();
+    dontShowCheckbox.checked = muted;
+    if (mutedBar) mutedBar.hidden = !muted;
+  }
+
   function closeNotice({ persistDismiss = false, restoreFocus = true } = {}) {
     markNoticeSeenInSession();
     if (persistDismiss || dontShowCheckbox.checked) {
       setWelcomeDismissed(true);
-      announce("Welcome notice dismissed for this browser.");
+      announce("Welcome notice muted for this browser. You can reopen it anytime from the footer.");
     }
     if (dialog.open) dialog.close();
     if (!restoreFocus) triggerEl = null;
@@ -183,11 +198,17 @@ export function initWelcomeNotice({
 
   dialog.addEventListener("close", () => {
     markNoticeSeenInSession();
-    if (dontShowCheckbox.checked) {
+    if (dontShowCheckbox.checked && !isWelcomeDismissed()) {
       setWelcomeDismissed(true);
     }
     triggerEl?.focus?.();
     triggerEl = null;
+  });
+
+  reenableBtn?.addEventListener("click", () => {
+    setWelcomeDismissed(false);
+    syncMutedStateUI();
+    announce("Welcome notice re-enabled for future sessions and reloads.");
   });
 
   closeBtn.addEventListener("click", () => closeNotice());
@@ -222,7 +243,7 @@ export function initWelcomeNotice({
 
   function openModal(trigger) {
     triggerEl = trigger || document.activeElement;
-    dontShowCheckbox.checked = isWelcomeDismissed();
+    syncMutedStateUI();
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     const body = dialog.querySelector(".dialog-body");

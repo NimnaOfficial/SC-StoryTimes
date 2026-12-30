@@ -1000,6 +1000,14 @@ dialog.a11y-dialog.notice-dialog {
   width: min(680px, calc(100% - clamp(16px, 4vw, 32px)));
 }
 
+dialog.a11y-dialog.notice-dialog {
+  max-height: min(90dvh, 760px);
+}
+
+dialog.a11y-dialog.discuss-dialog {
+  width: min(92vw, 720px);
+}
+
 dialog.a11y-dialog:modal {
   overscroll-behavior: contain;
 }
