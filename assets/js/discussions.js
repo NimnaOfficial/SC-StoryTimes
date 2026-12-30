@@ -1,27 +1,26 @@
 /* ==========================================================================
-   SC-StoryTimes — Zero-Backend Giscus GitHub Discussions Modal (#discuss-dialog)
+   SC-StoryTimes — Live Zero-Backend Giscus GitHub Discussions (#discuss-dialog)
    Mounts inside a dedicated accessible <dialog closedby="any"> so discussions
    enjoy wide reading width (min(92vw, 720px)) without crowding Study Studio tabs.
-   Syncs live with all 4 WCAG themes and degrades cleanly offline/pre-config/local.
+   Syncs live with all 4 WCAG themes, renders a themed loading skeleton while
+   initializing, and degrades cleanly offline or in ?mode=local preview mode.
    ========================================================================== */
 
 import { announce, loadPrefs } from "./prefs.js";
 
-/**
- * Configure repoId & categoryId from https://giscus.app/ once GitHub Discussions
- * is enabled on NimnaOfficial/SC-StoryTimes. When empty or offline, renders a
- * clean comic-styled fallback card with zero console errors.
- */
 export const GISCUS_CONFIG = {
   repo: "NimnaOfficial/SC-StoryTimes",
-  repoId: "",
+  repoId: "R_kgDOWmX25A",
   category: "Issue Discussions",
-  categoryId: "",
+  categoryId: "DIC_kwDOWmX25M4DOwfW",
   mapping: "specific",
+  strict: "1",
   reactionsEnabled: "1",
   emitMetadata: "0",
   inputPosition: "top",
   lang: "en",
+  loading: "lazy",
+  crossorigin: "anonymous",
 };
 
 const DISCUSSIONS_URL = `https://github.com/${GISCUS_CONFIG.repo}/discussions`;
@@ -86,6 +85,12 @@ export function createDiscussionsController() {
       </div>
       <div class="dialog-body">
         <p id="discuss-issue-subtitle" class="field-hint" style="margin: 0"></p>
+        <div id="discuss-loading-skeleton" class="discuss-skeleton" hidden aria-live="polite">
+          <div class="discuss-skeleton-bar" style="width: 44%; height: 18px"></div>
+          <div class="discuss-skeleton-bar" style="width: 100%; height: 76px"></div>
+          <div class="discuss-skeleton-bar" style="width: 72%; height: 14px"></div>
+          <span class="field-hint">Loading GitHub Discussions thread&hellip;</span>
+        </div>
         <div id="giscus-mount" class="discuss-mount"></div>
       </div>
       <div class="dialog-footer">
@@ -101,26 +106,44 @@ export function createDiscussionsController() {
   const closeBtn = dialog.querySelector("#close-discuss-btn");
   const doneBtn = dialog.querySelector("#discuss-done-btn");
   const subtitleEl = dialog.querySelector("#discuss-issue-subtitle");
+  const skeletonEl = dialog.querySelector("#discuss-loading-skeleton");
   const mountEl = dialog.querySelector("#giscus-mount");
 
   let currentSlug = "";
   let currentTitle = "";
   let mountedSlug = "";
   let triggerEl = null;
+  let skeletonTimer = null;
 
   function isConfigured() {
     return Boolean(GISCUS_CONFIG.repoId && GISCUS_CONFIG.categoryId);
   }
 
+  function hideSkeleton() {
+    window.clearTimeout(skeletonTimer);
+    skeletonTimer = null;
+    if (skeletonEl) skeletonEl.hidden = true;
+  }
+
+  function showSkeleton() {
+    if (!skeletonEl) return;
+    skeletonEl.hidden = false;
+    window.clearTimeout(skeletonTimer);
+    skeletonTimer = window.setTimeout(() => {
+      skeletonEl.hidden = true;
+    }, 3500);
+  }
+
   function renderStateCard({ mode = "unconfigured" } = {}) {
     if (!mountEl) return;
+    hideSkeleton();
     mountedSlug = "";
 
     if (mode === "local") {
       mountEl.innerHTML = `
         <div class="discussion-fallback-card" data-discuss-state="local">
           <h3>Local PDF Preview</h3>
-          <p>Discussions are available for published SC-StoryTimes issues. Open any weekly comic from the library to join student Q&amp;A and share exam tips.</p>
+          <p>GitHub Discussions are available for published SC-StoryTimes issues. Open any weekly comic from the library to join student Q&amp;A and share exam tips.</p>
           <div class="discuss-fallback-actions">
             <a class="btn btn-primary btn-sm" href="./">Browse Published Issues</a>
             <a class="btn btn-subtle btn-sm" href="index.html#feedback">Send Feedback</a>
@@ -200,32 +223,44 @@ export function createDiscussionsController() {
 
     if (mountedSlug === currentSlug && mountEl.querySelector("script, iframe.giscus-frame")) {
       syncTheme(loadPrefs().theme);
+      if (mountEl.querySelector("iframe.giscus-frame")) hideSkeleton();
       return;
     }
 
     mountEl.replaceChildren();
+    showSkeleton();
+
     const script = document.createElement("script");
     script.src = "https://giscus.app/client.js";
     script.async = true;
-    script.crossOrigin = "anonymous";
+    script.crossOrigin = GISCUS_CONFIG.crossorigin;
     script.setAttribute("data-repo", GISCUS_CONFIG.repo);
     script.setAttribute("data-repo-id", GISCUS_CONFIG.repoId);
     script.setAttribute("data-category", GISCUS_CONFIG.category);
     script.setAttribute("data-category-id", GISCUS_CONFIG.categoryId);
     script.setAttribute("data-mapping", GISCUS_CONFIG.mapping);
     script.setAttribute("data-term", currentSlug);
-    script.setAttribute("data-strict", "0");
+    script.setAttribute("data-strict", GISCUS_CONFIG.strict);
     script.setAttribute("data-reactions-enabled", GISCUS_CONFIG.reactionsEnabled);
     script.setAttribute("data-emit-metadata", GISCUS_CONFIG.emitMetadata);
     script.setAttribute("data-input-position", GISCUS_CONFIG.inputPosition);
     script.setAttribute("data-theme", mapSiteThemeToGiscus(loadPrefs().theme));
     script.setAttribute("data-lang", GISCUS_CONFIG.lang);
-    script.setAttribute("data-loading", "lazy");
+    script.setAttribute("data-loading", GISCUS_CONFIG.loading);
     script.onerror = () =>
       renderStateCard({ mode: navigator.onLine === false ? "offline" : "unconfigured" });
     mountEl.appendChild(script);
     mountedSlug = currentSlug;
   }
+
+  // Clear loading skeleton cleanly as soon as Giscus iframe posts its first ready/resize message
+  window.addEventListener("message", (event) => {
+    if (event.origin !== "https://giscus.app") return;
+    if (event.data && typeof event.data === "object" && "giscus" in event.data) {
+      hideSkeleton();
+      syncTheme(loadPrefs().theme);
+    }
+  });
 
   function openModal(trigger) {
     triggerEl = trigger || document.activeElement;

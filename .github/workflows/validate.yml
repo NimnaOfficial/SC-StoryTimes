@@ -27,14 +27,16 @@ jobs:
       - name: Compile Python publisher & creator-kit scripts
         run: python -m py_compile scripts/publish_story.py creator-kit/scripts/build_cast_sheet.py creator-kit/scripts/new_issue_kit.py
 
-      - name: Validate creator-kit character canon JSON
+      - name: Validate creator-kit character canon & giscus.json
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           d = json.loads(Path("creator-kit/canon/character-canon.json").read_text(encoding="utf-8"))
           assert "mainCast" in d and "artDirection" in d
-          print("OK: character-canon.json")
+          g = json.loads(Path("giscus.json").read_text(encoding="utf-8"))
+          assert isinstance(g.get("origins"), list) and "https://nimnaofficial.github.io" in g["origins"]
+          print("OK: character-canon.json & giscus.json")
           PY
 
       - name: Validate catalog.json, content.json files, and referenced assets

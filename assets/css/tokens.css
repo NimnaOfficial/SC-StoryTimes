@@ -957,6 +957,43 @@ kbd {
 /* Issue Discussion Modal (#discuss-dialog) */
 .discuss-mount {
   min-width: 0;
+  width: 100%;
+}
+
+.discuss-mount iframe.giscus-frame {
+  width: 100%;
+  max-width: 100%;
+}
+
+.discuss-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 2px dashed var(--border-subtle);
+  background: var(--surface-alt);
+}
+
+.discuss-skeleton-bar {
+  border-radius: 6px;
+  background: var(--border-subtle);
+  opacity: 0.42;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion="true"]) .discuss-skeleton-bar {
+    animation: sc-skeleton-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes sc-skeleton-pulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.68;
+  }
 }
 
 .discussion-fallback-card {

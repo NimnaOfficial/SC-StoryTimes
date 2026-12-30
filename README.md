@@ -18,10 +18,10 @@ Weekly illustrated **Computer Science** stories hosted on GitHub Pages, paired w
     - **Active Recall Exam Cheat Sheet**, **Cryptographically Randomized CS Quiz**, and **Personal Notes + 25-min Pomodoro + `.md` Export**.
     - **Reading Spotlight Ruler** (ADHD / low-vision panel focus aid).
     - Full keyboard navigation (`?` for shortcuts), screen-reader live announcements, bookmarks, persistent reading progress, and Focus (Zen) mode.
-  - **Offline-First with Save & Unsave Offline**: Slim app-shell Service Worker (`sw.js`, `sc-storytimes-v10`) caches opened PDFs on demand, plus toggleable **Save Offline / Saved Offline ✓ · Unsave** controls on the Hero Spread, Story Cards, Reader top bar, and Vault Storage Manager (evicting cached PDFs cleanly without touching personal notes or bookmarks, even when offline).
+  - **Offline-First with Save & Unsave Offline**: Slim app-shell Service Worker (`sw.js`, `sc-storytimes-v11`) caches opened PDFs on demand, plus toggleable **Save Offline / Saved Offline ✓ · Unsave** controls on the Hero Spread, Story Cards, Reader top bar, and Vault Storage Manager (evicting cached PDFs cleanly without touching personal notes or bookmarks, even when offline).
   - **Persistent Browser Memory & Zero-Knowledge Encrypted Portable Vault**: Automatically preserves progress, bookmarks, per-page notes, structured `quizStats`, and preferences locally (`assets/js/memory.js`), and lets students encrypt/move their entire study memory across devices with a hidden custom secret key via **Web Crypto PBKDF2-SHA256 (`310,000` iterations) + AES-256-GCM (with AAD)** (`assets/js/vault.js`, `.enc.json` files or `SCV1.` clipboard codes), plus an optional isolated free Cloudflare Worker + KV sync blueprint in [`sync-worker/`](sync-worker/README.md).
   - **Comic-Zine Welcome & Browser Memory Notice**: Session & reload-aware reader briefing (`assets/js/notice.js`) with direct action links to Vault, PDF Studio, A11y Settings, and Feedback, permanent `"Don't show again"` control, and a footer reopen link with 1-click **"Re-enable on startup"**.
-  - **Zero-Backend GitHub Discussions (Giscus Modal)**: Dedicated accessible **`#discuss-dialog`** (`assets/js/discussions.js`, `?story=<slug>&tab=discuss`, width `min(92vw, 720px)`) triggered from the Reader dock and Study Studio, synced live with all 4 WCAG themes and zero-error offline/local/pre-config degradation.
+  - **Live Zero-Backend GitHub Discussions (Giscus Modal)**: Dedicated accessible **`#discuss-dialog`** (`assets/js/discussions.js`, `?story=<slug>&tab=discuss`, `Issue Discussions` category, strict per-slug matching `data-strict="1"`, origin-locked via [`giscus.json`](giscus.json)) triggered from the Reader dock and Study Studio, synced live with all 4 WCAG themes, with a loading skeleton and zero-error offline/local degradation.
   - **Shared Permanent Main Cast + Dynamic Guest NPC Voices**: Global `mainCast` (`assets/cast/nima.webp`, `assets/cast/gimi-v2.webp`) in `data/catalog.json` merged cleanly with each issue's Guest NPCs, paired with automatic dynamic speaker & mentor-prosody detection in `assets/js/reader/voice-studio.js`.
   - **Private Local PDF Preview**: Open or drag-and-drop any local PDF directly in the reader before publishing.
 - **Scalable Multi-Issue Data Architecture**:
@@ -64,15 +64,11 @@ git -c http.postBuffer=1048576 -c http.version=HTTP/2 push origin main
 
 GitHub Actions validates schemas/assets/JS syntax automatically, and GitHub Pages deploys the updated static site in seconds.
 
-## Optional 2-Minute Add-Ons
+## Optional 2-Minute Add-On: Private Cloud Key-Sync (Cloudflare Worker + KV)
 
-### 1. Enable Live GitHub Discussions Inside Reader (`#discuss-dialog`)
-1. On GitHub, go to **Settings → General → Features** and check **Discussions** (create a category named `Issue Discussions`).
-2. Visit [giscus.app](https://giscus.app/), enter `NimnaOfficial/SC-StoryTimes`, choose **Discussion title contains a specific term** and category `Issue Discussions`, and copy `data-repo-id` and `data-category-id`.
-3. Paste those two IDs into `GISCUS_CONFIG` at the top of [`assets/js/discussions.js`](assets/js/discussions.js) and push.
+GitHub Discussions (`#discuss-dialog`) are already **live in production** (origin-locked via [`giscus.json`](giscus.json) to `https://nimnaofficial.github.io` and local dev servers).
 
-### 2. Optional Private Cloud Key-Sync (Zero-Cost Cloudflare Worker + KV)
-Follow [`sync-worker/README.md`](sync-worker/README.md) to deploy the isolated `sync-worker/` Cloudflare Worker + KV store, then set `VAULT_SYNC_ENDPOINT` in [`assets/js/vault.js`](assets/js/vault.js) to enable automatic encrypted device-to-device key sync.
+If you ever want automatic encrypted device-to-device Vault sync (beyond `.enc.json` file / `SCV1.` code transfer), follow [`sync-worker/README.md`](sync-worker/README.md) to deploy the isolated `sync-worker/` Cloudflare Worker + KV store, then set `VAULT_SYNC_ENDPOINT` in [`assets/js/vault.js`](assets/js/vault.js).
 
 For the full technical deep dive, see [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md).
 

@@ -104,7 +104,7 @@ flowchart TD
     Repo -->|"CI Validate (.github/workflows/validate.yml)"| CI["GitHub Actions Schema & Syntax Check"]
     Repo -->|"Auto Deploy (.nojekyll)"| Pages["GitHub Pages CDN (HTTPS)"]
 
-    Pages --> SW["Service Worker (sw.js — sc-storytimes-v10)"]
+    Pages --> SW["Service Worker (sw.js — sc-storytimes-v11)"]
     SW -->|"App Shell + catalog.json"| Home["Library Homepage (index.html + library.js)"]
     SW -->|"On-Demand PDF & content.json Cache"| Studio["Student PDF Studio (reader.html + assets/js/reader/*)"]
 
@@ -521,8 +521,8 @@ All checks were executed against real headless Google Chrome via **Playwright** 
 - Serving lightweight `data/catalog.json` (1.8 KB), on-demand `stories/<slug>/content.json`, and optimized PDFs from GitHub's global CDN is **faster (~20ms), free, Git-versioned, and zero-maintenance**, comfortably scaling past 150 weekly issues.
 - Student notes, bookmarks, and preferences persist instantaneously via `localStorage` with zero login friction, and public feedback is already handled cleanly by Formspree.
 
-### Implemented & Optional Zero-Cost Upgrades
-1. **Zero-Backend Public Discussions (Live in `assets/js/discussions.js`):** Dedicated `#discuss-dialog` (`<dialog closedby="any">`, width `min(92vw, 720px)`, `?story=<slug>&tab=discuss`) synced to all 4 WCAG themes (`light`, `dark_dimmed`, `noborder_light`, `dark_high_contrast`) with zero-error offline/local/pre-config cards. To activate live GitHub comments in 30 seconds: enable **Discussions** in Repo Settings, generate `repoId` + `categoryId` at `https://giscus.app/`, and paste them into `GISCUS_CONFIG` in `assets/js/discussions.js`.
+### Implemented & Live Zero-Cost Architecture
+1. **Live Zero-Backend Public Discussions (`assets/js/discussions.js` + `giscus.json`):** Dedicated `#discuss-dialog` (`<dialog closedby="any">`, width `min(92vw, 720px)`, `?story=<slug>&tab=discuss`) wired live to `NimnaOfficial/SC-StoryTimes` (`Issue Discussions` category, strict per-slug matching `data-strict="1"`, origin-locked via `giscus.json` to `https://nimnaofficial.github.io` + local dev ports), synced live across all 4 WCAG themes (`light`, `dark_dimmed`, `noborder_light`, `dark_high_contrast`) with a loading skeleton and zero-error offline/local fallback cards.
 2. **Zero-Knowledge Portable Encrypted Vault & Optional Cloud Key-Sync (`assets/js/vault.js` + `sync-worker/`):** Encrypts unified browser memory (`assets/js/memory.js`) locally with `PBKDF2-SHA256` (`310,000` iterations) + `AES-256-GCM` (with AAD `"SC-StoryTimes-Vault-v1"`) into `.enc.json` files or `SCV1.` codes. Deploy the isolated Cloudflare Worker + KV store in `sync-worker/` (`GET/PUT /vault/<sha256-vaultId>`, max `256 KB`, strict CORS) and set `VAULT_SYNC_ENDPOINT` in `assets/js/vault.js` whenever you want automatic private device-to-device sync.
 3. **Permanent Shared Cast & Weekly Creator Kit (`assets/cast/` + `creator-kit/`):** Global `mainCast` (`assets/cast/nima.webp`, `assets/cast/gimi-v2.webp`) merges seamlessly with each issue's Guest NPCs on the homepage and powers automatic dynamic Guest NPC voice detection + mentor prosody in `assets/js/reader/voice-studio.js`. All NotebookLM authoring assets remain strictly isolated inside `creator-kit/` and are never precached by `sw.js`.
 

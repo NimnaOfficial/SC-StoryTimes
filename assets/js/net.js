@@ -12,7 +12,7 @@ import {
 const CATALOG_CACHE_KEY = "sc_storytimes_catalog_backup_v2";
 const OUTBOX_KEY = "sc_storytimes_feedback_outbox_v1";
 const RUNTIME_CACHE_PREFIX = "sc-storytimes-runtime-";
-const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v10";
+const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v11";
 
 /**
  * Convert technical JS/network/PDF exceptions into warm, clear, actionable human messages.

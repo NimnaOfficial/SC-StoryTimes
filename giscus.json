@@ -1,0 +1,9 @@
+{
+  "origins": [
+    "https://nimnaofficial.github.io"
+  ],
+  "originsRegex": [
+    "http://(127\\.0\\.0\\.1|localhost):[0-9]+"
+  ],
+  "defaultCommentOrder": "newest"
+}
