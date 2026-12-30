@@ -4,12 +4,13 @@
 
 ## Security Model (Zero-Knowledge)
 - The browser encrypts your study snapshot locally using **PBKDF2-SHA256 (`310,000` iterations) + AES-256-GCM**.
-- The KV lookup key is a one-way `SHA-256("sc-storytimes-vault-id:" + customKey)` hex digest—your raw custom key **never** leaves the browser.
+- The KV lookup key is a one-way `SHA-256("sc-storytimes:vault-id:v1:" + customKey)` hex digest—your raw custom key **never** leaves the browser.
 - This Worker strictly enforces:
-  - CORS locked to `https://nimnaofficial.github.io`
+  - Multi-origin CORS via comma-separated `ALLOWED_ORIGINS` (defaults to `https://nimnaofficial.github.io`; add `http://127.0.0.1:8080` temporarily during local dev)
   - Payload size cap (`<= 256 KB`)
   - Envelope validation (`format === "sc-storytimes-vault"` & `cipher === "AES-256-GCM"` — plaintext rejected)
-  - Per-IP sliding-window rate limit (`60 req / min`)
+  - Optimistic concurrency (`ETag` / `If-Match` returning `409 Conflict` so older tabs never silently overwrite newer phone notes)
+  - Lightweight in-memory per-isolate sliding-window rate limit (`60 req / min`, zero KV writes on `GET`) — for global edge-wide enforcement across all Cloudflare POPs, pair with a free **Cloudflare Dashboard WAF Rate Limiting Rule** on `/vault/*`.
 
 ## 2-Minute Free Deployment Guide
 

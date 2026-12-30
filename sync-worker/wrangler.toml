@@ -6,7 +6,7 @@ compatibility_date = "2026-12-30"
 enabled = true
 
 [vars]
-ALLOWED_ORIGIN = "https://nimnaofficial.github.io"
+ALLOWED_ORIGINS = "https://nimnaofficial.github.io"
 
 # Replace <YOUR_KV_NAMESPACE_ID> after running:
 #   npx wrangler kv namespace create VAULT_KV

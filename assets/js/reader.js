@@ -8,6 +8,7 @@ import { initPersistentMemory, recordPageRead } from "./memory.js";
 import { initVaultDialog } from "./vault.js";
 import { initWelcomeNotice } from "./notice.js";
 import { createDiscussionsController } from "./discussions.js";
+import { initSearchPalette } from "./search-palette.js";
 import {
   fetchCatalogResilient,
   fetchStoryContentResilient,
@@ -263,6 +264,18 @@ const welcomeNotice = initWelcomeNotice({
   onOpenA11y: (trigger) => a11yModal?.openModal(trigger),
 });
 
+const searchPalette = initSearchPalette({
+  getStories: () => catalogStories,
+  currentSlug: () => state.story?.slug || "",
+  onJumpToPage: (pg) => goToPage(pg),
+});
+
+document.getElementById("open-search-palette-btn")?.addEventListener("click", (e) => {
+  searchPalette.openModal(e.currentTarget);
+});
+document.getElementById("reader-studio-search-btn")?.addEventListener("click", (e) => {
+  searchPalette.openModal(e.currentTarget);
+});
 document.getElementById("reader-open-vault-btn")?.addEventListener("click", (e) => {
   vaultModal.openModal(e.currentTarget, "export");
 });
@@ -283,6 +296,7 @@ window.addEventListener("sc:memory-restored", () => {
   }
   studyCtrl.renderBookmarksList();
   studyCtrl.renderSavedNotesList();
+  studyCtrl.syncQuizModeUI();
   syncReaderSaveOfflineBtn(state.story);
 });
 
@@ -305,6 +319,10 @@ dom.localPdfInput.addEventListener("change", () => {
 
 // Global Keyboard Shortcuts
 document.addEventListener("keydown", (e) => {
+  // Always let native <dialog> handle Escape & modal keys without mutating Zen Mode or drawers behind it
+  const modalOpen = Boolean(document.querySelector("dialog[open]"));
+  if (modalOpen) return;
+
   if (e.key === "Escape") {
     if (document.body.getAttribute("data-zen") === "true") {
       pdfStageCtrl.setZenMode(false);
@@ -327,8 +345,7 @@ document.addEventListener("keydown", (e) => {
       active.tagName === "TEXTAREA" ||
       active.tagName === "SELECT" ||
       active.isContentEditable);
-  const modalOpen = Boolean(document.querySelector("dialog[open]"));
-  if (typing || modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
 
   switch (e.key) {
     case "ArrowRight":
@@ -406,6 +423,22 @@ document.addEventListener("keydown", (e) => {
 // Load Published Issue or Local PDF
 async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "", storyMeta = null }) {
   voiceCtrl.stopSpeech(true);
+
+  // Cancel any in-flight canvas renders & release previous PDF.js document/worker memory cleanly
+  state.renderTasks.forEach((t) => {
+    try {
+      t.cancel();
+    } catch {}
+  });
+  state.renderTasks.clear();
+  state.renderedPages.clear();
+  if (state.pdfDoc) {
+    try {
+      await state.pdfDoc.destroy();
+    } catch {}
+    state.pdfDoc = null;
+  }
+
   state.story = storyMeta;
   state.extractedTextCache.clear();
   state.quizAnswers = {};
@@ -456,15 +489,25 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
         <h2 style="margin: 0 0 10px; font-family: var(--font-display)">We couldn't open this PDF just yet</h2>
         <p style="margin: 0 0 18px; color: var(--ink-muted)">${escapeHtml(friendly)}</p>
         <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
-          <button type="button" class="btn btn-primary" onclick="location.reload()">Try again</button>
-          <button type="button" class="btn btn-comic-gold" onclick="document.getElementById('local-pdf-input').click()">
+          <button type="button" class="btn btn-primary" data-fallback-action="reload">Try again</button>
+          <button type="button" class="btn btn-comic-gold" data-fallback-action="open-local">
             Preview a local PDF
           </button>
           <a class="btn btn-subtle" href="./">Back to Library</a>
         </div>
       </div>
     `;
+    wireFallbackActions(dom.pagesContainer);
   }
+}
+
+function wireFallbackActions(container) {
+  container.querySelector('[data-fallback-action="reload"]')?.addEventListener("click", () => {
+    window.location.reload();
+  });
+  container.querySelector('[data-fallback-action="open-local"]')?.addEventListener("click", () => {
+    dom.localPdfInput?.click();
+  });
 }
 
 async function init() {
@@ -523,13 +566,14 @@ async function init() {
         <h2 style="margin: 0 0 10px; font-family: var(--font-display)">Story shelf isn't reachable right now</h2>
         <p style="margin: 0 0 18px; color: var(--ink-muted)">${escapeHtml(friendlyErrorMessage(err, "catalog"))}</p>
         <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
-          <button type="button" class="btn btn-primary" onclick="location.reload()">Retry</button>
-          <button type="button" class="btn btn-comic-gold" onclick="document.getElementById('local-pdf-input').click()">
+          <button type="button" class="btn btn-primary" data-fallback-action="reload">Retry</button>
+          <button type="button" class="btn btn-comic-gold" data-fallback-action="open-local">
             Open local PDF
           </button>
         </div>
       </div>
     `;
+    wireFallbackActions(dom.pagesContainer);
   }
 }
 

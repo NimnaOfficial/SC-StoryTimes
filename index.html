@@ -20,6 +20,8 @@
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#faf7f0" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <link rel="alternate" type="application/rss+xml" title="SC-StoryTimes Weekly CS Comics" href="feed.xml" />
     <link
       rel="preload"
       as="image"
@@ -79,6 +81,10 @@
           </nav>
 
           <div class="header-actions">
+            <button type="button" id="open-search-palette-btn" class="btn btn-subtle btn-sm" title="Search CS concepts (Ctrl+K)" aria-label="Search CS concepts and issues (Ctrl+K)">
+              <span aria-hidden="true">&#128269;</span>
+              <span>Search</span>
+            </button>
             <button type="button" id="open-vault-btn" class="btn btn-subtle btn-sm" aria-label="Open portable encrypted memory vault">
               <span aria-hidden="true">&#128274;</span>
               <span>Vault</span>
@@ -139,6 +145,23 @@
           <a class="btn btn-primary" href="reader.html">Open PDF Studio</a>
           <a class="btn btn-comic-gold" href="reader.html?mode=local">Preview local PDF</a>
         </div>
+      </section>
+
+      <!-- Semester Study Progress Strip (Auto-populated from local browser memory) -->
+      <section id="semester-progress-strip" class="semester-strip" aria-labelledby="semester-heading">
+        <div class="semester-strip-head">
+          <div>
+            <span class="comic-stamp" style="margin-bottom: 6px; font-size: 0.78rem">STUDY TRACKER</span>
+            <h2 id="semester-heading" style="margin: 0; font-family: var(--font-display); font-size: clamp(1.1rem, 2.2vw, 1.35rem)">
+              Your Study Progress
+            </h2>
+          </div>
+          <div class="semester-strip-actions" id="semester-strip-actions">
+            <a id="semester-resume-link" class="btn btn-primary btn-sm" href="reader.html">Start Reading</a>
+            <button type="button" id="semester-open-vault-btn" class="btn btn-comic-gold btn-sm">Portable Vault</button>
+          </div>
+        </div>
+        <div id="semester-stats-grid" class="semester-stats-grid" aria-label="Semester progress metrics"></div>
       </section>
 
       <!-- All Published Issues Shelf -->
@@ -366,6 +389,7 @@
               <li><button type="button" id="footer-open-vault">Portable Memory Vault</button></li>
               <li><button type="button" id="footer-open-notice">Site Guide &amp; Notice</button></li>
               <li><button type="button" id="footer-open-a11y">Display &amp; Accessibility</button></li>
+              <li><a href="feed.xml" type="application/rss+xml">RSS Feed (Weekly Updates)</a></li>
               <li>
                 <a href="https://github.com/NimnaOfficial/SC-StoryTimes" target="_blank" rel="noopener noreferrer">
                   GitHub Repository

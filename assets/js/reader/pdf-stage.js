@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import * as pdfjsLib from "../../vendor/pdfjs/pdf.min.mjs";
-import { announce, loadPrefs, savePrefs } from "../prefs.js";
+import { announce, attachSafariBackdropDismiss, loadPrefs, savePrefs } from "../prefs.js";
 import { dom, state, updateBackdrop } from "./state.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -125,6 +125,10 @@ export function createPdfStage({
 
       slot.style.width = `${Math.floor(cssVp.width)}px`;
       slot.style.height = `${Math.floor(cssVp.height)}px`;
+      slot.style.minHeight = `${Math.floor(cssVp.height)}px`;
+      if (cssVp.height > 0) {
+        slot.style.aspectRatio = `${Math.floor(cssVp.width)} / ${Math.floor(cssVp.height)}`;
+      }
 
       const oldCanvas = slot.querySelector("canvas");
       const loadingEl = slot.querySelector(".pdf-page-loading");
@@ -132,11 +136,41 @@ export function createPdfStage({
       if (oldCanvas) oldCanvas.replaceWith(canvas);
       else slot.appendChild(canvas);
 
+      if (state.layoutMode === "webtoon") {
+        virtualizeWebtoonCanvases(state.currentPage);
+      }
       updatePannableState();
     } catch (err) {
       if (err?.name === "RenderingCancelledException") return;
       state.renderedPages.delete(pageNum);
     }
+  }
+
+  /**
+   * Off-screen Webtoon Canvas Virtualization:
+   * Keeps rendered HiDPI canvases within ±4 pages of centerPage and releases GPU/bitmap
+   * backing memory for pages >5 away while preserving exact slot min-height/aspect-ratio.
+   */
+  function virtualizeWebtoonCanvases(centerPage) {
+    if (state.layoutMode !== "webtoon") return;
+    dom.pagesContainer.querySelectorAll(".pdf-page-slot").forEach((slot) => {
+      const num = Number(slot.dataset.pageNumber);
+      if (Math.abs(num - centerPage) > 5) {
+        const canvas = slot.querySelector("canvas");
+        if (canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+          canvas.remove();
+          state.renderedPages.delete(num);
+          if (!slot.querySelector(".pdf-page-loading")) {
+            const ph = document.createElement("div");
+            ph.className = "pdf-page-loading";
+            ph.textContent = `Page ${num}`;
+            slot.appendChild(ph);
+          }
+        }
+      }
+    });
   }
 
   function getPagesToDisplay() {
@@ -223,6 +257,10 @@ export function createPdfStage({
       }
       slot.style.width = `${estW}px`;
       slot.style.height = `${estH}px`;
+      slot.style.minHeight = `${estH}px`;
+      if (estH > 0) {
+        slot.style.aspectRatio = `${estW} / ${estH}`;
+      }
       slot.innerHTML = `<span class="pdf-page-badge">Page ${num} / ${state.totalPages}</span><div class="pdf-page-loading">Rendering page ${num}&hellip;</div>`;
       frag.appendChild(slot);
     });
@@ -243,6 +281,7 @@ export function createPdfStage({
           });
           if (bestVisible && bestVisible.num !== state.currentPage) {
             onCurrentPageVisible?.(bestVisible.num);
+            virtualizeWebtoonCanvases(bestVisible.num);
           }
         },
         { root: dom.pdfStage, rootMargin: "700px 0px 700px 0px", threshold: [0.05, 0.4, 0.7] }
@@ -498,20 +537,7 @@ export function createPdfStage({
   });
   dom.closeShortcutsBtn.addEventListener("click", () => dom.shortcutsDialog.close());
   dom.shortcutsDialog.addEventListener("close", () => shortcutsTrigger?.focus());
-  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
-    const isOutsideShortcuts = (e) => {
-      const rect = dom.shortcutsDialog.getBoundingClientRect();
-      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
-    };
-    let pressedOutsideShortcuts = false;
-    dom.shortcutsDialog.addEventListener("pointerdown", (e) => {
-      pressedOutsideShortcuts = isOutsideShortcuts(e);
-    });
-    dom.shortcutsDialog.addEventListener("pointerup", (e) => {
-      if (pressedOutsideShortcuts && isOutsideShortcuts(e)) dom.shortcutsDialog.close();
-      pressedOutsideShortcuts = false;
-    });
-  }
+  attachSafariBackdropDismiss(dom.shortcutsDialog);
 
   // ---- Local PDF Dropzone ----
   function showLocalDropzone() {
@@ -561,6 +587,7 @@ export function createPdfStage({
     extractPdfPageText,
     buildPagesLayout,
     scrollStageToPage,
+    virtualizeWebtoonCanvases,
     scheduleRefit,
     stepZoom,
     renderThumbnails,

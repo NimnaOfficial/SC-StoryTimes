@@ -5,7 +5,7 @@
    Raw custom keys NEVER leave the browser and are NEVER stored anywhere.
    ========================================================================== */
 
-import { announce } from "./prefs.js";
+import { announce, attachSafariBackdropDismiss } from "./prefs.js";
 import {
   exportMemorySnapshot,
   getMemoryStats,
@@ -243,23 +243,6 @@ export async function decryptVault(rawVaultInput, customKey) {
 }
 
 export const decryptVaultPayload = decryptVault;
-
-function attachSafariBackdropDismiss(dialog) {
-  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
-    const isOutside = (e) => {
-      const rect = dialog.getBoundingClientRect();
-      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
-    };
-    let pressedOutside = false;
-    dialog.addEventListener("pointerdown", (e) => {
-      pressedOutside = isOutside(e);
-    });
-    dialog.addEventListener("pointerup", (e) => {
-      if (pressedOutside && isOutside(e)) dialog.close();
-      pressedOutside = false;
-    });
-  }
-}
 
 function wirePasswordToggle(inputEl, toggleBtn) {
   toggleBtn?.addEventListener("click", () => {
@@ -737,7 +720,9 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     showToast("Cleared offline comic cache to free device storage.", { variant: "info" });
   });
 
-  // Optional Private Cloud Key-Sync handlers
+  // Optional Private Cloud Key-Sync handlers (with ETag / If-Match 409 conflict safety)
+  let lastCloudEtag = "";
+
   cloudPushBtn.addEventListener("click", async () => {
     if (!VAULT_SYNC_ENDPOINT) return;
     cloudPushBtn.disabled = true;
@@ -745,12 +730,25 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
       const key = cloudKeyInput.value;
       const vaultObj = await encryptVault(exportMemorySnapshot(), key);
       const vaultId = await deriveVaultId(key);
+      const headers = { "Content-Type": "application/json" };
+      if (lastCloudEtag) headers["If-Match"] = lastCloudEtag;
       const resp = await fetch(`${VAULT_SYNC_ENDPOINT.replace(/\/$/, "")}/vault/${vaultId}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(vaultObj),
       });
+      if (resp.status === 409) {
+        const conflict = await resp.json().catch(() => ({}));
+        if (conflict?.etag) lastCloudEtag = conflict.etag;
+        setStatus(
+          "A newer cloud vault exists from another device! Click 'Pull & Unlock from Cloud' (Merge mode) first so nothing is overwritten.",
+          "error"
+        );
+        return;
+      }
       if (!resp.ok) throw new Error(`Sync failed (HTTP ${resp.status})`);
+      const data = await resp.json().catch(() => ({}));
+      lastCloudEtag = resp.headers.get("ETag") || data?.etag || lastCloudEtag;
       setStatus("Encrypted vault synced privately to your cloud KV store!", "success");
     } catch (err) {
       setStatus(err.message || "Cloud sync failed—your local data is still safe.", "error");
@@ -768,6 +766,8 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
       const vaultId = await deriveVaultId(key);
       const resp = await fetch(`${VAULT_SYNC_ENDPOINT.replace(/\/$/, "")}/vault/${vaultId}`);
       if (!resp.ok) throw new Error("No encrypted vault found for that secret key.");
+      const remoteEtag = resp.headers.get("ETag");
+      if (remoteEtag) lastCloudEtag = remoteEtag;
       const vaultObj = await resp.json();
       const decrypted = await decryptVault(vaultObj, key);
       const mode = dialog.querySelector('input[name="vault-restore-mode"]:checked')?.value || "merge";

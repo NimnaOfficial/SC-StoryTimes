@@ -6,7 +6,7 @@
    initializing, and degrades cleanly offline or in ?mode=local preview mode.
    ========================================================================== */
 
-import { announce, loadPrefs } from "./prefs.js";
+import { announce, attachSafariBackdropDismiss, loadPrefs } from "./prefs.js";
 
 export const GISCUS_CONFIG = {
   repo: "NimnaOfficial/SC-StoryTimes",
@@ -37,32 +37,6 @@ export function mapSiteThemeToGiscus(siteTheme) {
     default:
       return "light";
   }
-}
-
-function attachSafariBackdropDismiss(dialog) {
-  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
-    const isOutside = (e) => {
-      const rect = dialog.getBoundingClientRect();
-      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
-    };
-    let pressedOutside = false;
-    dialog.addEventListener("pointerdown", (e) => {
-      pressedOutside = isOutside(e);
-    });
-    dialog.addEventListener("pointerup", (e) => {
-      if (pressedOutside && isOutside(e)) dialog.close();
-      pressedOutside = false;
-    });
-  }
-}
-
-function escapeHtml(str = "") {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 export function createDiscussionsController() {
@@ -273,7 +247,7 @@ export function createDiscussionsController() {
     closeBtn?.focus({ preventScroll: true });
     announce(
       currentSlug
-        ? `Opened issue discussion for ${escapeHtml(currentTitle || currentSlug)}.`
+        ? `Opened issue discussion for ${currentTitle || currentSlug}.`
         : "Opened issue discussion."
     );
   }

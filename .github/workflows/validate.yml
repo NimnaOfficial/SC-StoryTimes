@@ -7,7 +7,7 @@ on:
 
 jobs:
   validate:
-    name: Validate Scripts, Schemas & ES Modules
+    name: Validate Scripts, Schemas, Assets, Feed & ES Modules
     runs-on: ubuntu-latest
 
     steps:
@@ -27,19 +27,38 @@ jobs:
       - name: Compile Python publisher & creator-kit scripts
         run: python -m py_compile scripts/publish_story.py creator-kit/scripts/build_cast_sheet.py creator-kit/scripts/new_issue_kit.py
 
-      - name: Validate creator-kit character canon & giscus.json
+      - name: Validate character-canon.json, giscus.json, manifest.webmanifest & feed.xml
         run: |
           python - <<'PY'
           import json
+          import xml.etree.ElementTree as ET
           from pathlib import Path
-          d = json.loads(Path("creator-kit/canon/character-canon.json").read_text(encoding="utf-8"))
+
+          root = Path(".")
+
+          d = json.loads((root / "creator-kit/canon/character-canon.json").read_text(encoding="utf-8"))
           assert "mainCast" in d and "artDirection" in d
-          g = json.loads(Path("giscus.json").read_text(encoding="utf-8"))
+
+          g = json.loads((root / "giscus.json").read_text(encoding="utf-8"))
           assert isinstance(g.get("origins"), list) and "https://nimnaofficial.github.io" in g["origins"]
-          print("OK: character-canon.json & giscus.json")
+
+          m = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
+          icons = m.get("icons") or []
+          assert len(icons) >= 3, "manifest.webmanifest must define 192, 512, and maskable icons"
+          for icon in icons:
+              src = icon.get("src", "")
+              assert (root / src).is_file(), f"Missing manifest icon: {src}"
+
+          tree = ET.parse(root / "feed.xml")
+          assert tree.getroot().tag == "rss", "feed.xml must have <rss> root element"
+
+          for req_cast in ("assets/cast/nima.webp", "assets/cast/gimi-v2.webp"):
+              assert (root / req_cast).is_file(), f"Missing shared cast image: {req_cast}"
+
+          print("OK: character-canon.json, giscus.json, manifest.webmanifest, icons & feed.xml")
           PY
 
-      - name: Validate catalog.json, content.json files, and referenced assets
+      - name: Validate catalog.json, content.json files, pdfBytes parity & referenced assets
         run: |
           python - <<'PY'
           import json
@@ -123,11 +142,25 @@ jobs:
               else:
                   seen_issues.add(issue)
 
-              for asset_key in ("pdfPath", "coverWebp", "coverJpg"):
+              pdf_rel = story.get("pdfPath")
+              if not isinstance(pdf_rel, str) or not pdf_rel.strip():
+                  errors.append(f"{label}: 'pdfPath' must be a non-empty path or URL")
+              elif not pdf_rel.startswith("http"):
+                  local_pdf = root / pdf_rel
+                  if not local_pdf.is_file():
+                      errors.append(f"{label}: referenced pdfPath '{pdf_rel}' does not exist on disk")
+                  else:
+                      actual_bytes = local_pdf.stat().st_size
+                      if story.get("pdfBytes") != actual_bytes:
+                          errors.append(
+                              f"{label}: pdfBytes mismatch (catalog={story.get('pdfBytes')}, disk={actual_bytes}); run publish_story.py --sync-catalog"
+                          )
+
+              for asset_key in ("coverWebp", "coverJpg"):
                   rel = story.get(asset_key)
                   if not isinstance(rel, str) or not rel.strip():
                       errors.append(f"{label}: '{asset_key}' must be a non-empty path")
-                  elif not (root / rel).is_file():
+                  elif not rel.startswith("http") and not (root / rel).is_file():
                       errors.append(f"{label}: referenced {asset_key} '{rel}' does not exist on disk")
 
               if slug:
@@ -163,7 +196,7 @@ jobs:
 
               for c_idx, member in enumerate(data.get("cast") or []):
                   avatar = member.get("avatar") if isinstance(member, dict) else None
-                  if avatar:
+                  if avatar and not avatar.startswith("http"):
                       if not (root / avatar).is_file():
                           errors.append(f"{rel_cf}: cast[{c_idx}] avatar '{avatar}' does not exist on disk")
 

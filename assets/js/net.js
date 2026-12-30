@@ -9,10 +9,10 @@ import {
   unmarkIssueSavedOffline,
 } from "./memory.js";
 
+export const OFFLINE_STORIES_CACHE = "sc-storytimes-offline-v1";
+const RUNTIME_CACHE = "sc-storytimes-runtime-v1";
 const CATALOG_CACHE_KEY = "sc_storytimes_catalog_backup_v2";
 const OUTBOX_KEY = "sc_storytimes_feedback_outbox_v1";
-const RUNTIME_CACHE_PREFIX = "sc-storytimes-runtime-";
-const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v11";
 
 /**
  * Convert technical JS/network/PDF exceptions into warm, clear, actionable human messages.
@@ -109,19 +109,8 @@ export async function fetchStoryContentResilient(slug) {
 }
 
 /**
- * On-Demand Offline Issue Caching (Cache API)
+ * On-Demand Persistent Offline Issue Caching (OFFLINE_STORIES_CACHE — survives SW deploys)
  */
-async function resolveRuntimeCacheName() {
-  if (!("caches" in window)) return DEFAULT_RUNTIME_CACHE;
-  try {
-    const keys = await window.caches.keys();
-    const runtimeKeys = keys.filter((k) => k.startsWith(RUNTIME_CACHE_PREFIX)).sort();
-    return runtimeKeys[runtimeKeys.length - 1] || DEFAULT_RUNTIME_CACHE;
-  } catch {
-    return DEFAULT_RUNTIME_CACHE;
-  }
-}
-
 export function getIssueCacheUrls(story, content = null) {
   if (!story?.slug) return [];
   const contentUrl = `stories/${encodeURIComponent(story.slug)}/content.json`;
@@ -135,8 +124,12 @@ export function getIssueCacheUrls(story, content = null) {
 export async function isIssueCachedOffline(story) {
   if (!story?.pdfPath || !("caches" in window)) return false;
   try {
-    const match = await window.caches.match(new URL(story.pdfPath, window.location.href).href);
-    return Boolean(match);
+    const absPdfUrl = new URL(story.pdfPath, window.location.href).href;
+    const offlineCache = await window.caches.open(OFFLINE_STORIES_CACHE);
+    const saved = await offlineCache.match(absPdfUrl);
+    if (saved) return true;
+    const anyMatch = await window.caches.match(absPdfUrl);
+    return Boolean(anyMatch);
   } catch {
     return false;
   }
@@ -170,8 +163,7 @@ export async function saveIssueOffline(story, { onProgress = null } = {}) {
   const absUrls = getIssueCacheUrls(story, content);
   const pdfAbsUrl = new URL(story.pdfPath, window.location.href).href;
 
-  const cacheName = await resolveRuntimeCacheName();
-  const cache = await window.caches.open(cacheName);
+  const cache = await window.caches.open(OFFLINE_STORIES_CACHE);
 
   let pdfCached = false;
   let cachedCount = 0;
@@ -186,7 +178,7 @@ export async function saveIssueOffline(story, { onProgress = null } = {}) {
         if (absUrl === pdfAbsUrl) pdfCached = true;
       }
     } catch {
-      const existing = await window.caches.match(absUrl);
+      const existing = await cache.match(absUrl);
       if (existing && absUrl === pdfAbsUrl) pdfCached = true;
     }
     processed += 1;
@@ -223,8 +215,11 @@ export async function unsaveIssueOffline(story) {
       );
       const storySegment = `/stories/${encodeURIComponent(slug)}/`;
 
-      for (const name of cacheNames) {
-        if (!name.startsWith("sc-storytimes-")) continue;
+      const cachesToSweep = Array.from(
+        new Set([OFFLINE_STORIES_CACHE, RUNTIME_CACHE, ...cacheNames.filter((n) => n.startsWith("sc-storytimes-"))])
+      );
+
+      for (const name of cachesToSweep) {
         const cache = await window.caches.open(name);
         const requests = await cache.keys();
         for (const req of requests) {
@@ -246,12 +241,14 @@ export async function clearAllOfflineComics(stories = []) {
   if ("caches" in window) {
     try {
       const cacheNames = await window.caches.keys();
-      for (const name of cacheNames) {
-        if (!name.startsWith("sc-storytimes-")) continue;
+      const cachesToSweep = Array.from(
+        new Set([OFFLINE_STORIES_CACHE, RUNTIME_CACHE, ...cacheNames.filter((n) => n.startsWith("sc-storytimes-"))])
+      );
+      for (const name of cachesToSweep) {
         const cache = await window.caches.open(name);
         const requests = await cache.keys();
         for (const req of requests) {
-          if (req.url.includes("/stories/")) {
+          if (name === OFFLINE_STORIES_CACHE || req.url.includes("/stories/")) {
             const deleted = await cache.delete(req);
             if (deleted) removedCount += 1;
           }
@@ -352,9 +349,19 @@ export async function flushFeedbackOutbox(endpoint) {
 
 /**
  * Non-intrusive Toast & Connection Status Manager + Service Worker Registration
+ * Builds DOM safely with textContent (zero innerHTML interpolation / XSS-safe).
  */
 let toastEl = null;
+let toastMsgEl = null;
 let toastTimer = null;
+
+function hideToast() {
+  if (!toastEl) return;
+  toastEl.setAttribute("data-visible", "false");
+  window.setTimeout(() => {
+    if (toastEl) toastEl.hidden = true;
+  }, 180);
+}
 
 function ensureToast() {
   if (toastEl) return toastEl;
@@ -364,38 +371,39 @@ function ensureToast() {
   toastEl.setAttribute("role", "status");
   toastEl.setAttribute("aria-live", "polite");
   toastEl.hidden = true;
+
+  const dot = document.createElement("span");
+  dot.className = "net-toast-dot";
+  dot.setAttribute("aria-hidden", "true");
+
+  toastMsgEl = document.createElement("span");
+  toastMsgEl.className = "net-toast-msg";
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "net-toast-close";
+  closeBtn.setAttribute("aria-label", "Dismiss notification");
+  closeBtn.textContent = "\u2715";
+  closeBtn.addEventListener("click", hideToast);
+
+  toastEl.append(dot, toastMsgEl, closeBtn);
   document.body.appendChild(toastEl);
   return toastEl;
 }
 
 export function showToast(message, { variant = "info", duration = 4200, sticky = false } = {}) {
   const el = ensureToast();
+  const safeText = String(message ?? "");
   window.clearTimeout(toastTimer);
   el.className = `net-toast net-toast-${variant}`;
-  el.innerHTML = `
-    <span class="net-toast-dot" aria-hidden="true"></span>
-    <span class="net-toast-msg">${message}</span>
-    <button type="button" class="net-toast-close" aria-label="Dismiss notification">&#10005;</button>
-  `;
+  if (toastMsgEl) toastMsgEl.textContent = safeText;
   el.hidden = false;
   requestAnimationFrame(() => el.setAttribute("data-visible", "true"));
 
-  el.querySelector(".net-toast-close")?.addEventListener("click", () => {
-    el.setAttribute("data-visible", "false");
-    window.setTimeout(() => {
-      el.hidden = true;
-    }, 180);
-  });
-
-  announce(message);
+  announce(safeText);
 
   if (!sticky) {
-    toastTimer = window.setTimeout(() => {
-      el.setAttribute("data-visible", "false");
-      window.setTimeout(() => {
-        el.hidden = true;
-      }, 180);
-    }, duration);
+    toastTimer = window.setTimeout(hideToast, duration);
   }
 }
 

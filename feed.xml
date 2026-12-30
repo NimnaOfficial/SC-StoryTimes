@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>SC-StoryTimes</title>
+    <link>https://nimnaofficial.github.io/SC-StoryTimes/</link>
+    <description>Weekly illustrated Computer Science stories with a built-in accessible PDF reader.</description>
+    <language>en-us</language>
+    <atom:link href="https://nimnaofficial.github.io/SC-StoryTimes/feed.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Tue, 29 Dec 2026 12:00:00 +0000</lastBuildDate>
+    <item>
+      <title>Issue #1: From Messy Receipts to Smart Decisions</title>
+      <link>https://nimnaofficial.github.io/SC-StoryTimes/reader.html?story=from-messy-receipts-to-smart-decisions</link>
+      <guid isPermaLink="true">https://nimnaofficial.github.io/SC-StoryTimes/reader.html?story=from-messy-receipts-to-smart-decisions</guid>
+      <category>Data Warehousing</category>
+      <pubDate>Tue, 29 Dec 2026 12:00:00 +0000</pubDate>
+      <description>When a 5-year sales report freezes MegaMart's checkout registers at 6 PM rush, Nima and Gimi follow a receipt into the Data Warehouse to master S-I-N-T, ETL pipelines, data cleaning, Star vs. Snowflake schemas, SCDs, and the 5 OLAP moves.</description>
+    </item>
+  </channel>
+</rss>

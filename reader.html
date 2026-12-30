@@ -10,6 +10,7 @@
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#faf7f0" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -277,6 +278,10 @@
               Discuss
             </button>
 
+            <button type="button" id="open-search-palette-btn" class="btn btn-subtle btn-sm hide-md" title="Search CS concepts (Ctrl+K)" aria-label="Search CS concepts (Ctrl+K)">
+              Find
+            </button>
+
             <button type="button" id="fullscreen-btn" class="btn btn-subtle btn-sm btn-icon hide-xs" aria-label="Toggle fullscreen">
               &#9974;
             </button>
@@ -391,14 +396,25 @@
           <ul id="takeaway-list" class="takeaway-list"></ul>
         </div>
 
-        <!-- TAB 3: Interactive Randomized CS Self-Quiz -->
+        <!-- TAB 3: Interactive Randomized & Spaced-Repetition CS Self-Quiz -->
         <div id="panel-quiz" class="drawer-scroll-body" role="tabpanel" aria-labelledby="tab-quiz" hidden>
           <div class="quiz-score-bar">
             <span id="quiz-score-text">Score: 0 / 6</span>
             <button type="button" id="quiz-reset-btn" class="btn btn-subtle btn-sm">New Random Quiz</button>
           </div>
+          <div class="quiz-mode-row" role="group" aria-label="Quiz practice mode">
+            <button type="button" id="quiz-mode-random" class="quiz-mode-pill" aria-pressed="true">
+              Random 6
+            </button>
+            <button type="button" id="quiz-mode-weak" class="quiz-mode-pill" aria-pressed="false" disabled title="Zero weak spots right now — great job!">
+              Drill Weak Spots (0)
+            </button>
+          </div>
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
             <span id="quiz-meta-badge" class="quiz-random-badge">Unique randomized set</span>
+            <button type="button" id="quiz-scorecard-btn" class="btn btn-comic-gold btn-sm" hidden>
+              Download Score Card (PNG)
+            </button>
           </div>
           <div id="quiz-container" style="display: flex; flex-direction: column; gap: 12px"></div>
         </div>
@@ -431,8 +447,17 @@
             <button type="button" id="export-notes-btn" class="btn btn-comic-gold btn-sm" style="flex: 1">
               Export Study Sheet (.md)
             </button>
-            <button type="button" id="reader-open-vault-btn" class="btn btn-subtle btn-sm">
+            <button type="button" id="print-notes-btn" class="btn btn-subtle btn-sm" style="flex: 1">
+              Print / Save PDF Cheat Sheet
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" id="reader-open-vault-btn" class="btn btn-subtle btn-sm" style="flex: 1">
               Portable Vault
+            </button>
+            <button type="button" id="reader-studio-search-btn" class="btn btn-subtle btn-sm" style="flex: 1">
+              Search Concepts (Ctrl+K)
             </button>
           </div>
 
@@ -629,6 +654,8 @@
           <dd>Toggle Fullscreen</dd>
           <dt><kbd>A</kbd></dt>
           <dd>Open Accessibility &amp; Visual Comfort settings</dd>
+          <dt><kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>/</kbd></dt>
+          <dd>Open Global Concept Search Palette</dd>
         </dl>
       </div>
       <div class="dialog-footer">
@@ -638,6 +665,9 @@
         </button>
       </div>
     </dialog>
+
+    <!-- Dedicated Printable A4 Exam Cheat Sheet (visible strictly in @media print) -->
+    <section id="print-study-sheet" class="print-study-sheet" aria-hidden="true"></section>
 
     <script type="module" src="assets/js/reader.js"></script>
   </body>

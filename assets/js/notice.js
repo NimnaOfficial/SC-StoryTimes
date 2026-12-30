@@ -4,27 +4,10 @@
    permanently dismissed on this browser via localStorage.
    ========================================================================== */
 
-import { announce } from "./prefs.js";
+import { announce, attachSafariBackdropDismiss } from "./prefs.js";
 import { isWelcomeDismissed, setWelcomeDismissed } from "./memory.js";
 
 const SESSION_FLAG_KEY = "sc_storytimes_notice_session_v1";
-
-function attachSafariBackdropDismiss(dialog) {
-  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
-    const isOutside = (e) => {
-      const rect = dialog.getBoundingClientRect();
-      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
-    };
-    let pressedOutside = false;
-    dialog.addEventListener("pointerdown", (e) => {
-      pressedOutside = isOutside(e);
-    });
-    dialog.addEventListener("pointerup", (e) => {
-      if (pressedOutside && isOutside(e)) dialog.close();
-      pressedOutside = false;
-    });
-  }
-}
 
 function shouldAutoOpenNotice() {
   if (isWelcomeDismissed()) return false;

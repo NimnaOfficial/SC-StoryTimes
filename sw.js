@@ -1,11 +1,16 @@
 /* ==========================================================================
-   SC-StoryTimes Offline-First Service Worker (Scalable Multi-Issue Edition)
-   Precaches only the slim app shell & catalog.json; caches opened or saved
-   story PDFs, content.json, and covers on demand into RUNTIME_CACHE.
+   SC-StoryTimes Offline-First Service Worker (Three-Tier Cache Architecture)
+   - SHELL_CACHE: App shell HTML/CSS/JS/PDF.js/icons/catalog (bumped on deploy)
+   - RUNTIME_CACHE: Fonts & transient browsed covers (stable across deploys)
+   - OFFLINE_STORIES_CACHE: User-saved offline comics (PERSISTENT — NEVER wiped on deploy)
+   Strictly excludes story.pdf precaching, creator-kit/, sync-worker/, giscus.json & feed.xml.
    ========================================================================== */
 
-const CACHE_VERSION = "sc-storytimes-v11";
-const RUNTIME_CACHE = "sc-storytimes-runtime-v11";
+const SHELL_CACHE = "sc-storytimes-shell-v12";
+const RUNTIME_CACHE = "sc-storytimes-runtime-v1";
+const OFFLINE_STORIES_CACHE = "sc-storytimes-offline-v1";
+
+const PRESERVED_CACHES = new Set([SHELL_CACHE, RUNTIME_CACHE, OFFLINE_STORIES_CACHE]);
 
 const CORE_ASSETS = [
   "./",
@@ -13,6 +18,7 @@ const CORE_ASSETS = [
   "./reader.html",
   "./404.html",
   "./manifest.webmanifest",
+  "./assets/icons/icon-192.png",
   "./assets/cast/nima.webp",
   "./assets/cast/gimi-v2.webp",
   "./assets/css/tokens.css",
@@ -24,6 +30,7 @@ const CORE_ASSETS = [
   "./assets/js/vault.js",
   "./assets/js/notice.js",
   "./assets/js/discussions.js",
+  "./assets/js/search-palette.js",
   "./assets/js/library.js",
   "./assets/js/reader.js",
   "./assets/js/reader/state.js",
@@ -37,7 +44,7 @@ const CORE_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) =>
+    caches.open(SHELL_CACHE).then((cache) =>
       Promise.allSettled(
         CORE_ASSETS.map((url) =>
           cache.add(new Request(url, { cache: "reload" })).catch(() => {})
@@ -55,7 +62,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_VERSION && k !== RUNTIME_CACHE)
+            .filter((k) => !PRESERVED_CACHES.has(k))
             .map((k) => caches.delete(k))
         )
       )
@@ -69,7 +76,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
-    // Allow Google Fonts to cache gracefully for offline typography
+    // Allow Google Fonts to cache gracefully for offline typography; pass giscus.app etc. straight through
     if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
       event.respondWith(
         caches.match(request).then(
@@ -90,23 +97,58 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML navigations, catalog.json & per-issue content.json: Network-First with Cache fallback
-  const isDocOrData =
-    request.mode === "navigate" ||
-    url.pathname.endsWith(".html") ||
-    url.pathname.endsWith("/") ||
-    url.pathname.endsWith("catalog.json") ||
-    url.pathname.endsWith("content.json");
+  // Never intercept or cache isolated authoring/config/feed endpoints
+  if (
+    url.pathname.includes("/creator-kit/") ||
+    url.pathname.includes("/sync-worker/") ||
+    url.pathname.endsWith("/giscus.json") ||
+    url.pathname.endsWith("/feed.xml")
+  ) {
+    return;
+  }
 
-  if (isDocOrData) {
-    const targetCache = url.pathname.endsWith("content.json") ? RUNTIME_CACHE : CACHE_VERSION;
+  // Per-issue content.json: Network-First; refresh OFFLINE_STORIES_CACHE if explicitly saved, else RUNTIME_CACHE
+  if (url.pathname.endsWith("content.json")) {
     event.respondWith(
       fetch(request)
         .then(async (resp) => {
           if (resp.ok && resp.status === 200) {
-            const copy = resp.clone();
-            const c = await caches.open(targetCache);
-            await c.put(request, copy);
+            const offlineCache = await caches.open(OFFLINE_STORIES_CACHE);
+            const savedMatch = await offlineCache.match(request);
+            const targetCache = savedMatch ? offlineCache : await caches.open(RUNTIME_CACHE);
+            await targetCache.put(request, resp.clone());
+          }
+          return resp;
+        })
+        .catch(async () => {
+          const offlineCache = await caches.open(OFFLINE_STORIES_CACHE);
+          const fromOffline = await offlineCache.match(request, { ignoreSearch: true });
+          if (fromOffline) return fromOffline;
+          const cached = await caches.match(request, { ignoreSearch: true });
+          if (cached) return cached;
+          return new Response(JSON.stringify({ error: "offline" }), {
+            status: 503,
+            headers: { "Content-Type": "application/json" },
+          });
+        })
+    );
+    return;
+  }
+
+  // HTML navigations & catalog.json: Network-First with SHELL_CACHE fallback
+  const isDocOrCatalog =
+    request.mode === "navigate" ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("catalog.json");
+
+  if (isDocOrCatalog) {
+    event.respondWith(
+      fetch(request)
+        .then(async (resp) => {
+          if (resp.ok && resp.status === 200) {
+            const c = await caches.open(SHELL_CACHE);
+            await c.put(request, resp.clone());
           }
           return resp;
         })
@@ -125,7 +167,31 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets, PDF.js modules, Covers, Cast Portraits & Story PDFs: Cache-First with background refresh
+  // Story PDFs, Covers & Cast Portraits under /stories/: check persistent OFFLINE_STORIES_CACHE first!
+  if (url.pathname.includes("/stories/")) {
+    event.respondWith(
+      (async () => {
+        const offlineCache = await caches.open(OFFLINE_STORIES_CACHE);
+        const saved = await offlineCache.match(request, { ignoreSearch: false });
+        const cached = saved || (await caches.match(request, { ignoreSearch: false }));
+
+        const fetchPromise = fetch(request)
+          .then(async (resp) => {
+            if (resp.ok && resp.status === 200) {
+              const target = saved ? offlineCache : await caches.open(RUNTIME_CACHE);
+              await target.put(request, resp.clone());
+            }
+            return resp;
+          })
+          .catch(() => cached);
+
+        return cached || fetchPromise;
+      })()
+    );
+    return;
+  }
+
+  // Static app shell assets (CSS, JS, PDF.js, icons, shared cast): Cache-First with background refresh
   event.respondWith(
     caches.match(request, { ignoreSearch: false }).then((cached) => {
       const fetchPromise = fetch(request)

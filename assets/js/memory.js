@@ -202,6 +202,42 @@ export function recordQuizResult(slug, score, total, { isNewAttempt = false } = 
 }
 
 /**
+ * Spaced-repetition Weak Spots tracker inside sc_progress_<slug>.missedQuestions[]
+ */
+export function getMissedQuestions(slug) {
+  if (!slug) return [];
+  const prev = safeReadJson(`${STORAGE_KEYS.PROGRESS_PREFIX}${slug}`, null);
+  const list = prev?.missedQuestions;
+  return Array.isArray(list) ? list.filter((q) => typeof q === "string" && q.trim()) : [];
+}
+
+export function recordMissedQuestion(slug, questionText) {
+  if (!slug || !questionText) return [];
+  const progKey = `${STORAGE_KEYS.PROGRESS_PREFIX}${slug}`;
+  const prev = safeReadJson(progKey, { bookmarks: [], notes: {} });
+  const existing = Array.isArray(prev.missedQuestions) ? prev.missedQuestions : [];
+  if (!existing.includes(questionText)) {
+    const next = [...existing, questionText];
+    safeWriteJson(progKey, { ...prev, missedQuestions: next, updatedAt: Date.now() });
+    return next;
+  }
+  return existing;
+}
+
+export function clearMissedQuestion(slug, questionText) {
+  if (!slug || !questionText) return { removed: false, remaining: [] };
+  const progKey = `${STORAGE_KEYS.PROGRESS_PREFIX}${slug}`;
+  const prev = safeReadJson(progKey, { bookmarks: [], notes: {} });
+  const existing = Array.isArray(prev.missedQuestions) ? prev.missedQuestions : [];
+  if (!existing.includes(questionText)) {
+    return { removed: false, remaining: existing };
+  }
+  const remaining = existing.filter((q) => q !== questionText);
+  safeWriteJson(progKey, { ...prev, missedQuestions: remaining, updatedAt: Date.now() });
+  return { removed: true, remaining };
+}
+
+/**
  * Saved Offline Issue Slugs registry (localStorage mirror of Cache API).
  */
 export function getSavedOfflineSlugs() {
@@ -385,10 +421,18 @@ function mergeStoryProgressEntry(localEntry = {}, incomingEntry = {}) {
   const lastAttemptAt =
     incomingEntry.quizStats?.lastAttemptAt || localEntry.quizStats?.lastAttemptAt || "";
 
+  const mergedMissed = Array.from(
+    new Set([
+      ...(Array.isArray(localEntry.missedQuestions) ? localEntry.missedQuestions : []),
+      ...(Array.isArray(incomingEntry.missedQuestions) ? incomingEntry.missedQuestions : []),
+    ])
+  ).filter((q) => typeof q === "string" && q.trim());
+
   return {
     page: latestPage,
     bookmarks: mergedBookmarks,
     notes: mergedNotes,
+    missedQuestions: mergedMissed,
     quizStats: {
       attempts: totalAttempts,
       bestScore,

@@ -117,6 +117,24 @@ export function saveReadingProgress(slug, data) {
   } catch {}
 }
 
+export function attachSafariBackdropDismiss(dialog) {
+  if (!dialog) return;
+  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+    const isOutside = (e) => {
+      const rect = dialog.getBoundingClientRect();
+      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener("pointerdown", (e) => {
+      pressedOutside = isOutside(e);
+    });
+    dialog.addEventListener("pointerup", (e) => {
+      if (pressedOutside && isOutside(e)) dialog.close();
+      pressedOutside = false;
+    });
+  }
+}
+
 export function initA11yDialog({ includeReaderControls = false } = {}) {
   const prefs = loadPrefs();
   applyPrefs(prefs);
@@ -207,20 +225,7 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
   dialog.addEventListener("close", () => triggerEl?.focus?.());
 
   // Progressive enhancement fallback for Safari where <dialog closedby="any"> is not yet native
-  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
-    const isOutside = (e) => {
-      const rect = dialog.getBoundingClientRect();
-      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
-    };
-    let pressedOutside = false;
-    dialog.addEventListener("pointerdown", (e) => {
-      pressedOutside = isOutside(e);
-    });
-    dialog.addEventListener("pointerup", (e) => {
-      if (pressedOutside && isOutside(e)) dialog.close();
-      pressedOutside = false;
-    });
-  }
+  attachSafariBackdropDismiss(dialog);
 
   dialog.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-pref-key]");

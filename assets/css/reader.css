@@ -700,6 +700,53 @@
   border: 1.5px solid var(--border-subtle);
 }
 
+.quiz-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quiz-mode-pill {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--border-subtle);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quiz-mode-pill[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--border-ink);
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.quiz-mode-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.quiz-mastered-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #dcfce7;
+  color: #166534;
+  border: 1.5px solid #15803d;
+}
+
+.print-study-sheet {
+  display: none;
+}
+
 .quiz-explanation {
   padding: 10px;
   border-radius: var(--radius-sm);
@@ -1084,5 +1131,116 @@
 
   .dock-page-input {
     min-height: 30px;
+  }
+}
+
+/* ==========================================================================
+   1-Click Printable A4 Exam Cheat Sheet (@media print)
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body.reader-body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .skip-link,
+  .zen-exit-btn,
+  .reader-topbar,
+  .reading-progress-track,
+  .reader-workspace,
+  .reading-ruler-overlay,
+  .net-toast,
+  dialog {
+    display: none !important;
+  }
+
+  #print-study-sheet.print-study-sheet {
+    display: block !important;
+    color: #000000;
+    background: #ffffff;
+    font-family: "Plus Jakarta Sans", Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .print-sheet-header {
+    border-bottom: 2.5px solid #000000;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+
+  .print-sheet-kicker {
+    font-size: 8.5pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .print-sheet-header h1 {
+    margin: 4px 0 4px;
+    font-size: 18pt;
+    line-height: 1.15;
+  }
+
+  .print-sheet-sub {
+    margin: 0 0 4px;
+    font-size: 11pt;
+    font-weight: 600;
+  }
+
+  .print-sheet-meta {
+    margin: 0;
+    font-size: 8.5pt;
+    color: #333333;
+  }
+
+  .print-sheet-section {
+    margin-bottom: 14px;
+  }
+
+  .print-sheet-section h2 {
+    margin: 0 0 8px;
+    font-size: 12.5pt;
+    border-bottom: 1px solid #444444;
+    padding-bottom: 3px;
+  }
+
+  .print-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .print-sheet-card {
+    border: 1px solid #222222;
+    border-radius: 4px;
+    padding: 8px 10px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-sheet-card-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 10pt;
+  }
+
+  .print-sheet-card p {
+    margin: 0;
+    font-size: 9.2pt;
+  }
+
+  .print-sheet-list {
+    margin: 0;
+    padding-left: 18px;
   }
 }

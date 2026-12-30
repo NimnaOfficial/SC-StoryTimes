@@ -2,25 +2,50 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Page not found — SC-StoryTimes</title>
+    <meta name="theme-color" content="#faf7f0" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23facc15' stroke='%230f172a' stroke-width='5'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='28' fill='%230f172a'%3ESC%3C/text%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("sc_storytimes_prefs_v2");
+          var p = raw ? JSON.parse(raw) : null;
+          var theme =
+            (p && p.theme) ||
+            (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+          if (p && p.font) document.documentElement.setAttribute("data-font", p.font);
+          if (p && p.textScale) document.documentElement.setAttribute("data-text-scale", String(p.textScale));
+          if (p && p.reduceMotion) document.documentElement.setAttribute("data-reduce-motion", "true");
+          var colors = { light: "#faf7f0", dark: "#0b101b", sepia: "#f4ead9", "high-contrast": "#000000" };
+          var mt = document.querySelector('meta[name="theme-color"]');
+          if (mt && colors[theme]) mt.setAttribute("content", colors[theme]);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="stylesheet" href="assets/css/tokens.css" />
     <link rel="stylesheet" href="assets/css/main.css" />
   </head>
   <body>
-    <main class="page-main" style="max-width: 680px; padding-top: 80px">
-      <div class="featured-section" style="grid-template-columns: 1fr">
-        <div>
-          <span class="issue-ribbon">404</span>
-          <h1 class="featured-title" style="margin-top: 8px">This page is missing from the archive</h1>
-          <p class="featured-summary">
-            If you followed an older link to a story or PDF, it has moved into the new SC-StoryTimes
-            library and accessible PDF reader.
-          </p>
-          <div class="featured-actions">
-            <a class="btn btn-primary" href="./">Go to Library</a>
-            <a class="btn btn-subtle" href="reader.html">Open PDF Reader</a>
-          </div>
+    <main class="page-main" style="max-width: 680px; padding-top: clamp(40px, 10vh, 84px)">
+      <div class="hero-comic-spread" style="padding: clamp(22px, 4vw, 38px)">
+        <span class="comic-stamp" style="margin-bottom: 12px">ISSUE 404 &mdash; MISSING PAGE</span>
+        <h1 class="featured-title" style="margin: 0 0 10px">This page is missing from the archive</h1>
+        <p style="margin: 0 0 20px; color: var(--ink-muted)">
+          If you followed an older link to a story or PDF, it has moved into the new SC-StoryTimes
+          library and accessible PDF studio.
+        </p>
+        <div class="featured-actions">
+          <a class="btn btn-primary" href="./">Go to Library</a>
+          <a class="btn btn-comic-gold" href="reader.html">Open PDF Studio</a>
         </div>
       </div>
     </main>

@@ -3,9 +3,15 @@
    ========================================================================== */
 
 import { announce, getReadingProgress, initA11yDialog } from "./prefs.js";
-import { initPersistentMemory } from "./memory.js";
+import {
+  getAllStoryProgress,
+  getMemoryStats,
+  getStudyProfile,
+  initPersistentMemory,
+} from "./memory.js";
 import { initVaultDialog } from "./vault.js";
 import { initWelcomeNotice } from "./notice.js";
+import { initSearchPalette } from "./search-palette.js";
 import {
   clearQueuedFeedback,
   fetchCatalogResilient,
@@ -628,7 +634,17 @@ const welcomeNotice = initWelcomeNotice({
   onOpenA11y: (trigger) => a11yModal?.openModal(trigger),
 });
 
+const searchPalette = initSearchPalette({
+  getStories: () => allStories,
+});
+
+document.getElementById("open-search-palette-btn")?.addEventListener("click", (e) => {
+  searchPalette.openModal(e.currentTarget);
+});
 document.getElementById("open-vault-btn")?.addEventListener("click", (e) => {
+  vaultModal.openModal(e.currentTarget, "export");
+});
+document.getElementById("semester-open-vault-btn")?.addEventListener("click", (e) => {
   vaultModal.openModal(e.currentTarget, "export");
 });
 document.getElementById("footer-open-vault")?.addEventListener("click", (e) => {
@@ -638,21 +654,72 @@ document.getElementById("footer-open-notice")?.addEventListener("click", (e) => 
   welcomeNotice.openModal(e.currentTarget);
 });
 
+function renderSemesterProgressStrip() {
+  const grid = document.getElementById("semester-stats-grid");
+  const resumeLink = document.getElementById("semester-resume-link");
+  if (!grid) return;
+
+  const progressMap = getAllStoryProgress();
+  const stats = getMemoryStats();
+  const profile = getStudyProfile();
+  const entries = Object.values(progressMap);
+
+  const completedCount = entries.filter((e) => Boolean(e?.completed)).length;
+  const quizRatios = entries
+    .map((e) => {
+      const best = Number(e?.quizStats?.bestScore ?? e?.bestScore) || 0;
+      const tot = Number(e?.quizStats?.lastTotal ?? e?.lastQuizTotal) || 0;
+      return tot > 0 ? Math.min(100, Math.round((best / tot) * 100)) : null;
+    })
+    .filter((v) => v !== null);
+  const avgQuizLabel = quizRatios.length
+    ? `${Math.round(quizRatios.reduce((a, b) => a + b, 0) / quizRatios.length)}%`
+    : "—";
+
+  const notesAndBookmarks = stats.totalNotes + stats.totalBookmarks;
+  const offlineCount = offlineSavedSlugs.size;
+
+  grid.innerHTML = `
+    <div class="semester-stat-card"><strong>${stats.storiesTouched}</strong><span>Issues Explored</span></div>
+    <div class="semester-stat-card"><strong>${completedCount}</strong><span>Completed</span></div>
+    <div class="semester-stat-card"><strong>${avgQuizLabel}</strong><span>Best Avg Quiz</span></div>
+    <div class="semester-stat-card"><strong>${notesAndBookmarks}</strong><span>Notes &amp; Bookmarks</span></div>
+    <div class="semester-stat-card"><strong>${offlineCount}</strong><span>Saved Offline</span></div>
+  `;
+
+  if (resumeLink) {
+    const lastSlug = profile.lastStorySlug || allStories[0]?.slug || "";
+    const lastProg = lastSlug ? progressMap[lastSlug] : null;
+    const lastPage = Number(lastProg?.page) || 1;
+    if (lastSlug && lastPage > 1) {
+      resumeLink.href = `reader.html?story=${encodeURIComponent(lastSlug)}&page=${lastPage}`;
+      resumeLink.textContent = `Resume Page ${lastPage}`;
+    } else if (lastSlug) {
+      resumeLink.href = `reader.html?story=${encodeURIComponent(lastSlug)}`;
+      resumeLink.textContent = "Start Reading";
+    } else {
+      resumeLink.href = "reader.html";
+      resumeLink.textContent = "Open PDF Studio";
+    }
+  }
+}
+
 window.addEventListener("sc:memory-restored", () => {
   if (allStories.length) {
     renderFeatured(allStories[0]);
     renderGrid();
-    hydrateOfflineStatuses(allStories);
+    hydrateOfflineStatuses(allStories).then(renderSemesterProgressStrip);
   }
+  renderSemesterProgressStrip();
 });
 
 window.addEventListener("sc:offline-changed", () => {
-  if (allStories.length) hydrateOfflineStatuses(allStories);
+  if (allStories.length) hydrateOfflineStatuses(allStories).then(renderSemesterProgressStrip);
 });
 
 window.addEventListener("storage", (e) => {
   if (!e?.key || e.key === "sc_storytimes_offline_slugs_v1") {
-    if (allStories.length) hydrateOfflineStatuses(allStories);
+    if (allStories.length) hydrateOfflineStatuses(allStories).then(renderSemesterProgressStrip);
   }
 });
 
@@ -703,7 +770,8 @@ async function init() {
     } else {
       renderCast(globalMainCast);
     }
-    hydrateOfflineStatuses(allStories);
+    renderSemesterProgressStrip();
+    hydrateOfflineStatuses(allStories).then(renderSemesterProgressStrip);
 
     if (fromCache) {
       showToast("Loaded your saved offline catalog—stories and quizzes are ready!", { variant: "warn" });
@@ -726,11 +794,12 @@ async function init() {
         <strong>We couldn't load the story shelf right now</strong>
         <p style="margin: 8px 0 14px; color: var(--ink-muted)">${escapeHtml(friendlyErrorMessage(err, "catalog"))}</p>
         <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
-          <button type="button" class="btn btn-primary" onclick="location.reload()">Try again</button>
+          <button type="button" id="catalog-retry-btn" class="btn btn-primary">Try again</button>
           <a class="btn btn-comic-gold" href="reader.html?mode=local">Preview a local PDF offline</a>
         </div>
       </div>
     `;
+    document.getElementById("catalog-retry-btn")?.addEventListener("click", () => window.location.reload());
     storyGrid.replaceChildren();
   }
 }
