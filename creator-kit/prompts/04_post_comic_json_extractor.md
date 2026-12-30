@@ -19,7 +19,7 @@ You are generating the official **SC-StoryTimes** interactive study companion JS
 Using the uploaded finished comic PDF (page by page, from Page 1 to Page {{PAGE_COUNT}}) and the uploaded university lecture slides, return **ONE single valid JSON object** matching the exact schema below—no markdown prose outside the JSON block.
 
 ### STRICT REQUIREMENTS
-1. **`cast[]` (3–4 entries):** Include `Nima`, `Gimi 2.0`, and the Guest NPC(s), with a punchy real quote from this comic and placeholder avatar paths (`stories/{{SLUG}}/cast-<name>.webp`).
+1. **`cast[]` (3–4 entries):** Include `Nima` (using shared avatar `assets/cast/nima.webp`), `Gimi 2.0` (using shared avatar `assets/cast/gimi-v2.webp`), and the module Guest NPC(s) (`stories/{{SLUG}}/cast-<npc-slug>.webp`), each with a punchy real quote from this comic.
 2. **`keyTakeaways[]` (EXACTLY 12 items):**
    - Each item has `"term"`, `"detail"` (concise, Active-Recall-friendly 1–2 sentence exam explanation), and `"page"` (integer `1..{{PAGE_COUNT}}`).
    - Cover every major exam concept in the comic evenly across all pages.
@@ -51,13 +51,13 @@ Using the uploaded finished comic PDF (page by page, from Page 1 to Page {{PAGE_
     {
       "name": "Nima",
       "role": "CS University Student",
-      "avatar": "stories/{{SLUG}}/cast-nima.webp",
+      "avatar": "assets/cast/nima.webp",
       "quote": "..."
     },
     {
       "name": "Gimi 2.0",
       "role": "AI Study Companion Drone",
-      "avatar": "stories/{{SLUG}}/cast-gimi.webp",
+      "avatar": "assets/cast/gimi-v2.webp",
       "quote": "..."
     }
   ],

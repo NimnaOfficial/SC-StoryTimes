@@ -51,11 +51,13 @@ python creator-kit/scripts/new_issue_kit.py `
   --chapters "Process States & PCB,CPU Scheduling,Mutex & Semaphores,Deadlock & Banker's Algorithm,Virtual Memory & Paging"
 ```
 
-This creates `creator-kit/workspace/<slug>/` with 4 ready-to-use files:
-- `notebooklm-tutor-prompt.txt` (for **Configure Chat -> Custom**)
+This creates `creator-kit/workspace/<slug>/` with **5 ready-to-use files**:
+
+- `notebooklm-tutor-prompt.txt` (for **Configure Chat -> Custom**, `< 7,500` chars)
 - `notebooklm-comic-prompt-long.txt` (full **Customize Comic** prompt)
 - `notebooklm-comic-prompt-compact.txt` (guaranteed `< 2,200` chars)
-- `content-scaffold.json` (starter template for `stories/<slug>/content.json`)
+- `notebooklm-post-comic-json-extractor.txt` (pre-filled extractor prompt for `pages[]`, 12 `keyTakeaways[]`, and 15 `quiz[]` — zero manual placeholder edits!)
+- `content-scaffold.json` (starter template for `stories/<slug>/content.json` using shared `assets/cast/nima.webp` & `assets/cast/gimi-v2.webp`)
 
 ---
 
@@ -96,8 +98,8 @@ This automatically compresses the PDF (~90% smaller), builds `cover.webp` + `cov
 
 ### Step 5 — Extract Transcripts, 12 Exam Takeaways & 15-Question Quiz
 1. Upload the finished comic PDF into NotebookLM / Gemini chat.
-2. Fill and paste [`prompts/04_post_comic_json_extractor.md`](prompts/04_post_comic_json_extractor.md).
-3. Save the returned JSON into `stories/<slug>/content.json` (cropping cast portraits into `stories/<slug>/cast-*.webp`).
+2. Copy-paste the pre-filled `creator-kit/workspace/<slug>/notebooklm-post-comic-json-extractor.txt` (generated automatically in Step 1).
+3. Save the returned JSON into `stories/<slug>/content.json` (Nima & Gimi 2.0 reuse `assets/cast/nima.webp` & `assets/cast/gimi-v2.webp`; crop only your Guest NPC into `stories/<slug>/cast-<npc>.webp`).
 4. Re-run `scripts/publish_story.py` (with `--no-bump-sw` if already bumped) so `data/catalog.json` refreshes `searchableKeywords`, `hasTranscript`, and `quizCount`.
 
 ---

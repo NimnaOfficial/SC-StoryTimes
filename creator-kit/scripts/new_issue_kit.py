@@ -5,9 +5,10 @@ SC-StoryTimes Creator Kit — Weekly Issue Prompt & Content Scaffold CLI
 Reads creator-kit/canon/character-canon.json and creator-kit/prompts/*.md to
 generate a ready-to-paste issue kit inside creator-kit/workspace/<slug>/:
   - notebooklm-comic-prompt-long.txt
-  - notebooklm-comic-prompt-compact.txt  (guaranteed < 2,200 chars)
-  - notebooklm-tutor-prompt.txt          (guaranteed < 7,500 chars)
-  - content-scaffold.json                (matches stories/<slug>/content.json)
+  - notebooklm-comic-prompt-compact.txt     (guaranteed < 2,200 chars)
+  - notebooklm-tutor-prompt.txt             (guaranteed < 7,500 chars)
+  - notebooklm-post-comic-json-extractor.txt (pre-filled post-PDF JSON prompt)
+  - content-scaffold.json                   (matches stories/<slug>/content.json)
 
 Strictly isolated to creator-kit/ — never modifies live website files.
 """
@@ -26,6 +27,7 @@ CANON_JSON = KIT_ROOT / "canon" / "character-canon.json"
 PROMPTS_DIR = KIT_ROOT / "prompts"
 WORKSPACE_DIR = KIT_ROOT / "workspace"
 CATALOG_JSON = REPO_ROOT / "data" / "catalog.json"
+LEGACY_STORIES_JSON = REPO_ROOT / "data" / "stories.json"
 
 COMPACT_MAX_CHARS = 2200
 TUTOR_MAX_CHARS = 7500
@@ -58,14 +60,15 @@ def load_chapters(raw_chapters: str) -> list[str]:
 
 
 def infer_next_issue_number() -> int:
-    if CATALOG_JSON.is_file():
-        try:
-            catalog = json.loads(CATALOG_JSON.read_text(encoding="utf-8"))
-            issues = [int(s.get("issue", 0)) for s in catalog.get("stories", []) if isinstance(s, dict)]
-            if issues:
-                return max(issues) + 1
-        except Exception:
-            pass
+    for candidate in (CATALOG_JSON, LEGACY_STORIES_JSON):
+        if candidate.is_file():
+            try:
+                catalog = json.loads(candidate.read_text(encoding="utf-8"))
+                issues = [int(s.get("issue", 0)) for s in catalog.get("stories", []) if isinstance(s, dict)]
+                if issues:
+                    return max(issues) + 1
+            except Exception:
+                continue
     return 2
 
 
@@ -95,6 +98,7 @@ def parse_npc_name_and_role(npc_str: str) -> tuple[str, str]:
 
 def build_content_scaffold(
     *,
+    canon: dict,
     slug: str,
     issue_num: int,
     title: str,
@@ -105,6 +109,14 @@ def build_content_scaffold(
 ) -> dict:
     npc_name, npc_role = parse_npc_name_and_role(npc_str)
     npc_slug = slugify(npc_name)
+    nima_avatar = (
+        canon.get("mainCast", {}).get("nima", {}).get("referenceFiles", {}).get("sharedAvatar")
+        or "assets/cast/nima.webp"
+    )
+    gimi_avatar = (
+        canon.get("mainCast", {}).get("gimi", {}).get("referenceFiles", {}).get("sharedAvatar")
+        or "assets/cast/gimi-v2.webp"
+    )
 
     takeaways = []
     for i in range(12):
@@ -157,13 +169,13 @@ def build_content_scaffold(
             {
                 "name": "Nima",
                 "role": "CS University Student",
-                "avatar": f"stories/{slug}/cast-nima.webp",
+                "avatar": nima_avatar,
                 "quote": f"[TODO] Memorable Page-1 student question from {title}.",
             },
             {
                 "name": "Gimi 2.0",
                 "role": "AI Study Companion Drone",
-                "avatar": f"stories/{slug}/cast-gimi.webp",
+                "avatar": gimi_avatar,
                 "quote": "[TODO] Upbeat Gimi 2.0 HUD portal quote.",
             },
             {
@@ -191,7 +203,7 @@ def main() -> int:
     parser.add_argument("--slug", default="", help="Optional custom slug (defaults to slugified --title)")
     parser.add_argument("--issue", type=int, default=0, help="Issue number (auto-inferred from data/catalog.json if omitted)")
     parser.add_argument("--pages", type=int, default=13, help="Planned comic page count (default: 13)")
-    parser.add_argument("--degree", default="BSc (Hons) Software Engineering / CS / AI", help="Degree label for Tutor prompt")
+    parser.add_argument("--degree", default="NIBM HNDSE / BSc (Hons) Software Engineering", help="Degree label for Tutor prompt")
     parser.add_argument("--dry-run", action="store_true", help="Validate and print character counts without writing files")
     args = parser.parse_args()
 
@@ -228,10 +240,12 @@ def main() -> int:
     tutor_tpl = extract_prompt_block(PROMPTS_DIR / "01_notebooklm_configure_chat_tutor.md")
     long_tpl = extract_prompt_block(PROMPTS_DIR / "02_notebooklm_comic_master_long.md")
     compact_tpl = extract_prompt_block(PROMPTS_DIR / "03_notebooklm_comic_master_compact.md")
+    extractor_tpl = extract_prompt_block(PROMPTS_DIR / "04_post_comic_json_extractor.md")
 
     tutor_prompt = fill_placeholders(tutor_tpl, mapping)
     long_prompt = fill_placeholders(long_tpl, mapping)
     compact_prompt = fill_placeholders(compact_tpl, mapping)
+    extractor_prompt = fill_placeholders(extractor_tpl, mapping)
 
     # Guarantee compact prompt strictly respects < 2,200 char NotebookLM limit
     if len(compact_prompt) >= COMPACT_MAX_CHARS:
@@ -255,6 +269,7 @@ def main() -> int:
         return 1
 
     scaffold = build_content_scaffold(
+        canon=canon,
         slug=slug,
         issue_num=issue_num,
         title=args.title.strip(),
@@ -269,9 +284,10 @@ def main() -> int:
     print(f"  Nima Outfit : {outfit}")
     print(f"  Guest NPC   : {args.npc.strip()}")
     print(f"  Topics      : {len(chapters)}")
-    print(f"  Tutor Prompt   : {len(tutor_prompt)} chars (limit < {TUTOR_MAX_CHARS})")
-    print(f"  Long Comic     : {len(long_prompt)} chars")
-    print(f"  Compact Comic  : {len(compact_prompt)} chars (limit < {COMPACT_MAX_CHARS})")
+    print(f"  Tutor Prompt     : {len(tutor_prompt)} chars (limit < {TUTOR_MAX_CHARS})")
+    print(f"  Long Comic       : {len(long_prompt)} chars")
+    print(f"  Compact Comic    : {len(compact_prompt)} chars (limit < {COMPACT_MAX_CHARS})")
+    print(f"  JSON Extractor   : {len(extractor_prompt)} chars")
 
     if args.dry_run:
         print("DRY RUN OK: No files written.")
@@ -281,6 +297,7 @@ def main() -> int:
     (out_dir / "notebooklm-tutor-prompt.txt").write_text(tutor_prompt + "\n", encoding="utf-8")
     (out_dir / "notebooklm-comic-prompt-long.txt").write_text(long_prompt + "\n", encoding="utf-8")
     (out_dir / "notebooklm-comic-prompt-compact.txt").write_text(compact_prompt + "\n", encoding="utf-8")
+    (out_dir / "notebooklm-post-comic-json-extractor.txt").write_text(extractor_prompt + "\n", encoding="utf-8")
     (out_dir / "content-scaffold.json").write_text(
         json.dumps(scaffold, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

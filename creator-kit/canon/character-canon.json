@@ -18,7 +18,19 @@
       "examKeywords": "Exact university syllabus keywords BOLDED in uppercase or crisp bold type inside speech bubbles and glowing HUD signs",
       "diagrams": "Ultra-clean glowing 3D holographic HUD panels projected in mid-air by Gimi 2.0; never warped, skewed, or illegible",
       "backgrounds": "Uncluttered, atmospheric, low-contrast environments so characters, white bubbles, and HUD diagrams pop immediately"
-    }
+    },
+    "alwaysDo": [
+      { "label": "Line & Shading", "detail": "Crisp dark ink linework with clean weight variation + vibrant 2-step cel-shading." },
+      { "label": "Manga Energy", "detail": "Action speed lines on system crashes, sweat drops on exam traps, sparkles on Aha! clarity, tiny chibi hooks." },
+      { "label": "White Bubbles", "detail": "Pure white (#FFFFFF) speech bubbles, bold dark lettering readable at 320px phone width." },
+      { "label": "Exam Keywords", "detail": "BOLD exact university syllabus terms inside bubbles and glowing HUD headers." }
+    ],
+    "neverDo": [
+      { "label": "Muddy AI Art", "detail": "NO muddy oil brushwork, gritty Western comic ink grime, or noisy textures." },
+      { "label": "Cramped Grids", "detail": "NO 7+ tiny panels per page or huge paragraphs stuffed into one bubble." },
+      { "label": "Warped Diagrams", "detail": "NO tilted/skewed formulas, tiny unreadable labels, or garbled pseudo-text." },
+      { "label": "Canon Drift", "detail": "NEVER alter Nima's face/hair or give Gimi 2.0 a robotic mouth or white-plastic limbs." }
+    ]
   },
   "mainCast": {
     "nima": {
@@ -68,6 +80,7 @@
       "referenceFiles": {
         "lockedFace": "creator-kit/references/nima-locked-face.png",
         "lockedBody": "creator-kit/references/nima-locked-body.png",
+        "sharedAvatar": "assets/cast/nima.webp",
         "issue1Source": "stories/from-messy-receipts-to-smart-decisions/cast-nima.webp"
       }
     },
@@ -85,22 +98,23 @@
         "signatureAction": "Thin floating electric-cyan holographic halo ring hovering above Gimi's head that projects crisp 3D holographic HUD diagrams, formulas, tables, and portals into mid-air"
       },
       "palette": [
-        { "name": "Matte Obsidian Carbon Shell", "hex": "#0B0D12", "usage": "Primary spherical body shell and visor housing" },
-        { "name": "Deep Sea-Blue Trim", "hex": "#0D2B52", "usage": "Structural seam trim, inner ear-fin bevels, and lower contour rings" },
-        { "name": "Dark Purple Accent Panels", "hex": "#2E1A47", "usage": "Side armor accent panels and articulated ear-fin bases" },
-        { "name": "Crimson Forehead Power Core Gem", "hex": "#DC143C", "usage": "Centered forehead diamond power-core gem" },
-        { "name": "Electric-Cyan Visor Eyes & Halo Ring", "hex": "#00F0FF", "usage": "Animated manga visor eyes, floating halo ring, and projected 3D HUD holograms" }
+        { "name": "Matte Obsidian Carbon Shell", "shortName": "Obsidian Shell", "hex": "#0B0D12", "usage": "Primary spherical body shell and visor housing" },
+        { "name": "Deep Sea-Blue Trim", "shortName": "Deep Sea-Blue", "hex": "#0D2B52", "usage": "Structural seam trim, inner ear-fin bevels, and lower contour rings" },
+        { "name": "Dark Purple Accent Panels", "shortName": "Dark Purple", "hex": "#2E1A47", "usage": "Side armor accent panels and articulated ear-fin bases" },
+        { "name": "Crimson Forehead Power Core Gem", "shortName": "Crimson Gem", "hex": "#DC143C", "usage": "Centered forehead diamond power-core gem" },
+        { "name": "Electric-Cyan Visor Eyes & Halo Ring", "shortName": "Electric Cyan", "hex": "#00F0FF", "usage": "Animated manga visor eyes, floating halo ring, and projected 3D HUD holograms" }
       ],
       "visorExpressions": [
         { "code": "^_^", "mood": "Warm / Cheerful", "useCase": "Greeting, celebrating an Aha! moment, exam readiness" },
         { "code": "O_O", "mood": "Alert / Shocked", "useCase": "System crash, deadlock, sudden race condition, exam trap warning" },
         { "code": ">_<", "mood": "Focused / Intense", "useCase": "Heavy computation, crunching formulas, tight step-by-step math" },
-        { "code": "-_- / half-lid", "mood": "Playful / Smug", "useCase": "Catching a classic student misconception before the exam" },
+        { "code": "-_-", "mood": "Playful Smug Half-Lids", "useCase": "Catching a classic student misconception before the exam" },
         { "code": "*_*", "mood": "Starry / Excited", "useCase": "Unveiling an elegant CS breakthrough or shortcut" }
       ],
       "referenceFiles": {
         "conceptArt": "creator-kit/references/gimi-v2-concept.png",
-        "styleBoard": "creator-kit/references/cast-and-style-board.png"
+        "styleBoard": "creator-kit/references/cast-and-style-board.png",
+        "sharedAvatar": "assets/cast/gimi-v2.webp"
       }
     }
   },
@@ -108,10 +122,10 @@
     "countPerIssue": "1 to 2 memorable domain specialists per university module",
     "visualContrastRule": "Guest NPCs MUST use distinct silhouettes and contrasting theme palettes (warm amber #D97706, emerald #059669, silver-gold #CA8A04, crimson-white lab coat, bronze steampunk, etc.) so they NEVER visually blend into Nima or Gimi 2.0's obsidian/deep-blue/purple/cyan palette.",
     "examples": [
-      { "module": "Data Warehousing", "npc": "Dr. Data Audit", "palette": "Crisp white clinic coat + emerald/amber diagnostic badges" },
-      { "module": "Operating Systems", "npc": "Captain Mutex", "palette": "Emerald & brushed-steel Kernel Traffic Warden armor" },
-      { "module": "Computer Networks", "npc": "Router Rex", "palette": "Warm amber & copper Packet Dispatch Controller vest" },
-      { "module": "Algorithms", "npc": "Professor Big-O", "palette": "Silver-gold scholarly coat with glowing golden complexity spectacles" }
+      { "module": "Data Warehousing", "npc": "Dr. Data Audit", "hex": "#059669", "palette": "Crisp white clinic coat, emerald clipboard & amber spectacles. Runs the Dirty Data Clinic." },
+      { "module": "Operating Systems", "npc": "Captain Mutex", "hex": "#047857", "palette": "Sturdy emerald-green & brushed-steel Kernel Traffic Warden armor with glowing amber baton." },
+      { "module": "Computer Networks", "npc": "Router Rex", "hex": "#D97706", "palette": "Energetic warm-amber & copper Packet Dispatch Controller vest with golden routing goggles." },
+      { "module": "Algorithms & DS", "npc": "Professor Big-O", "hex": "#CA8A04", "palette": "Tall eccentric mentor in silver-gold scholarly coat with glowing golden complexity spectacles." }
     ]
   },
   "siteContentSchema": {

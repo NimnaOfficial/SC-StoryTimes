@@ -38,78 +38,155 @@ export function scoreYoungBoyVoice(voice) {
   return score;
 }
 
-export function detectBeatMood(speaker, text) {
+const SPEECH_VERBS =
+  "asks|replies|explains|confirms|advises|exclaims|realizes|marvels|smiles|notes|sums it up|continues|greets|compares|tours|warns|says|demonstrates|declares|shouts|adds|points|welcomes|whispers|chuckles|announces|fires";
+
+function escapeRegex(str = "") {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isNimaName(name = "") {
+  return /^nima\b/i.test(name.trim());
+}
+
+function isGimiName(name = "") {
+  return /^gimi(?:\s*2\.0)?\b/i.test(name.trim());
+}
+
+function getGuestNpcNames(storyCast = []) {
+  const names = [];
+  const seen = new Set();
+  (Array.isArray(storyCast) ? storyCast : []).forEach((member) => {
+    const rawName = (member?.name || "").trim();
+    if (!rawName || isNimaName(rawName) || isGimiName(rawName) || /^narrator$/i.test(rawName)) return;
+    const key = rawName.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      names.push(rawName);
+    }
+  });
+  return names.sort((a, b) => b.length - a.length);
+}
+
+export function detectBeatMood(speaker, text, role = "") {
   const lower = text.toLowerCase();
-  if (lower.includes("frozen") || lower.includes("right now") || lower.includes("locked")) return "Urgent";
-  if (text.includes("?") || lower.includes("wait,")) return "Curious";
+  if (
+    lower.includes("frozen") ||
+    lower.includes("right now") ||
+    lower.includes("locked") ||
+    lower.includes("deadlock") ||
+    lower.includes("crash") ||
+    lower.includes("alert")
+  ) {
+    return "Urgent";
+  }
+  if (text.includes("?") || lower.includes("wait,") || lower.includes("wait—")) return "Curious";
   if (
     lower.includes("whoa") ||
     lower.includes("smash") ||
     lower.includes("got this") ||
     lower.includes("zero cashier") ||
-    lower.includes("instant answers")
+    lower.includes("instant answers") ||
+    lower.includes("aha")
   ) {
     return "Excited";
   }
-  if (speaker === "Gimi") return "Cheerful";
-  if (speaker === "Dr. Data Audit") return "Wise";
-  if (speaker === "Nima") return "Friendly";
+  if (role === "gimi" || isGimiName(speaker)) return "Cheerful";
+  if (role === "guest-npc" || speaker === "Dr. Data Audit") return "Wise";
+  if (role === "nima" || isNimaName(speaker)) return "Friendly";
   return "Warm";
 }
 
-export function parsePageBeats(pageMeta, fallbackText) {
+export function parsePageBeats(pageMeta, fallbackText, storyCast = []) {
   if (!pageMeta) {
     if (!fallbackText) return [];
     return fallbackText
       .split(/(?<=[.!?])\s+/)
       .filter(Boolean)
-      .map((line) => ({ speaker: "Narrator", mood: detectBeatMood("Narrator", line), text: line.trim() }));
+      .map((line) => ({
+        speaker: "Narrator",
+        role: "narrator",
+        npcIndex: -1,
+        mood: detectBeatMood("Narrator", line, "narrator"),
+        text: line.trim(),
+      }));
   }
 
   const raw = pageMeta.transcript || pageMeta.alt || "";
-  const sentences = raw.match(/[^.!?]+[.!?]+['"]?|[^.!?]+$/g) || [raw];
+  // Protect decimals (e.g., "Gimi 2.0", "0.32") and honorifics ("Dr.", "Prof.", "vs.") before splitting sentences
+  const DOT_TOKEN = "\u0001";
+  const protectedRaw = raw
+    .replace(/(\d)\.(\d)/g, `$1${DOT_TOKEN}$2`)
+    .replace(/\b(Dr|Mr|Mrs|Ms|Prof|St|vs)\./gi, `$1${DOT_TOKEN}`);
+  const sentences = (protectedRaw.match(/[^.!?]+[.!?]+['"]?|[^.!?]+$/g) || [protectedRaw]).map((s) =>
+    s.replaceAll(DOT_TOKEN, ".")
+  );
+  const guestNpcs = getGuestNpcNames(storyCast);
+  const gimiCastName =
+    (Array.isArray(storyCast) ? storyCast : []).find((m) => isGimiName(m?.name))?.name || "Gimi";
+
   const beats = [];
   let currentSpeaker = "Narrator";
+  let currentRole = "narrator";
+  let currentNpcIndex = -1;
 
   sentences.forEach((part) => {
     const clean = part.trim();
     if (!clean) return;
 
     const lower = clean.toLowerCase();
+    const matchedNpcIdx = guestNpcs.findIndex((npcName) => {
+      const re = new RegExp(`(?:^|\\b)${escapeRegex(npcName)}(?:\\b|:)`, "i");
+      return re.test(clean);
+    });
+
     if (
       /^nima\b/.test(lower) ||
-      lower.includes("nima asks") ||
-      lower.includes("nima exclaims") ||
-      lower.includes("nima realizes") ||
-      lower.includes("nima marvels") ||
-      lower.includes("nima smiles") ||
-      lower.includes("nima notes") ||
-      lower.includes("nima sums")
+      new RegExp(`\\bnima\\s+(?:${SPEECH_VERBS})\\b`, "i").test(clean)
     ) {
       currentSpeaker = "Nima";
+      currentRole = "nima";
+      currentNpcIndex = -1;
     } else if (
-      /^gimi\b/.test(lower) ||
-      lower.includes("gimi replies") ||
-      lower.includes("gimi explains") ||
-      lower.includes("gimi confirms") ||
-      lower.includes("gimi advises") ||
-      lower.includes("gimi tours") ||
-      lower.includes("gimi continues") ||
-      lower.includes("gimi greets") ||
-      lower.includes("gimi compares")
+      /^gimi(?:\s*2\.0)?\b/.test(lower) ||
+      new RegExp(`\\bgimi(?:\\s*2\\.0)?\\s+(?:${SPEECH_VERBS})\\b`, "i").test(clean)
     ) {
-      currentSpeaker = "Gimi";
+      currentSpeaker = gimiCastName;
+      currentRole = "gimi";
+      currentNpcIndex = -1;
+    } else if (matchedNpcIdx !== -1) {
+      currentSpeaker = guestNpcs[matchedNpcIdx];
+      currentRole = "guest-npc";
+      currentNpcIndex = matchedNpcIdx;
     } else if (lower.includes("dr. data audit")) {
       currentSpeaker = "Dr. Data Audit";
+      currentRole = "guest-npc";
+      currentNpcIndex = 0;
     } else if (/^manager\b/.test(lower)) {
       currentSpeaker = "Manager";
-    } else if (/^(memory trick|finale banner|summary|1\.|2\.|3\.|4\.|5\.)/.test(lower)) {
+      currentRole = "manager";
+      currentNpcIndex = -1;
+    } else if (/^(narrator\s*:|memory trick|finale banner|summary|exam summary|1\.|2\.|3\.|4\.|5\.)/.test(lower)) {
       currentSpeaker = "Narrator";
+      currentRole = "narrator";
+      currentNpcIndex = -1;
+    } else {
+      // Fallback: detect any unlisted cameo speaker formatted like "Captain Foo explains: '...'"
+      const cameoMatch = clean.match(
+        new RegExp(`^([A-Z][A-Za-z0-9.-]*(?:\\s+[A-Z][A-Za-z0-9.-]*){0,2})\\s+(?:${SPEECH_VERBS})\\b[^:]*:`)
+      );
+      if (cameoMatch && cameoMatch[1] && !/^Narrator$/i.test(cameoMatch[1])) {
+        currentSpeaker = cameoMatch[1].trim();
+        currentRole = "guest-npc";
+        currentNpcIndex = Math.max(0, guestNpcs.length);
+      }
     }
 
     beats.push({
       speaker: currentSpeaker,
-      mood: detectBeatMood(currentSpeaker, clean),
+      role: currentRole,
+      npcIndex: currentNpcIndex,
+      mood: detectBeatMood(currentSpeaker, clean, currentRole),
       text: clean,
     });
   });
@@ -173,10 +250,27 @@ export function createVoiceStudio({ extractPdfPageText, goToPage }) {
   function prepareSpokenText(beat) {
     let spoken = beat.text.replace(/['"]/g, "");
     if (state.ttsStyle === "comic-cast") {
-      const stripped = spoken.replace(
-        /^(Nima|Gimi|Manager|Dr\. Data Audit)\s+(asks|replies|explains|confirms|advises|exclaims|realizes|marvels|smiles|notes|sums it up|continues|greets|compares|tours)[^:]*:\s*/i,
-        ""
+      const dynamicNames = [
+        "Nima",
+        "Gimi 2.0",
+        "Gimi",
+        "Manager",
+        "Narrator",
+        "Dr. Data Audit",
+        ...getGuestNpcNames(state.story?.cast),
+      ];
+      if (beat.speaker && !dynamicNames.includes(beat.speaker)) {
+        dynamicNames.push(beat.speaker);
+      }
+      const speakerGroup = dynamicNames
+        .sort((a, b) => b.length - a.length)
+        .map(escapeRegex)
+        .join("|");
+      const stageTagRe = new RegExp(
+        `^(?:${speakerGroup})(?:\\s*\\([^)]*\\))?(?:\\s+(?:${SPEECH_VERBS})[^:]*)?:\\s*`,
+        "i"
       );
+      const stripped = spoken.replace(stageTagRe, "");
       if (stripped.length >= 6) spoken = stripped;
     }
     return spoken;
@@ -188,17 +282,19 @@ export function createVoiceStudio({ extractPdfPageText, goToPage }) {
     let pauseAfterMs = 185;
 
     if (state.ttsStyle === "comic-cast") {
-      if (beat.speaker === "Nima") {
+      if (beat.role === "nima" || isNimaName(beat.speaker)) {
         pitch = Math.min(1.42, state.ttsPitch + 0.06);
         rate = Math.min(1.55, state.ttsRate + 0.03);
-      } else if (beat.speaker === "Gimi") {
+      } else if (beat.role === "gimi" || isGimiName(beat.speaker)) {
         pitch = Math.min(1.48, state.ttsPitch + 0.14);
         rate = Math.min(1.55, state.ttsRate + 0.05);
-      } else if (beat.speaker === "Dr. Data Audit") {
-        pitch = Math.max(0.8, state.ttsPitch - 0.22);
-        rate = Math.max(0.86, state.ttsRate - 0.06);
-        pauseAfterMs = 240;
-      } else if (beat.speaker === "Manager") {
+      } else if (beat.role === "guest-npc" || beat.speaker === "Dr. Data Audit") {
+        // Distinct warm mentor prosody for Guest NPCs (subtly differentiated if 2 NPCs share an issue)
+        const isSecondNpc = Number(beat.npcIndex) % 2 === 1;
+        pitch = Math.max(0.8, state.ttsPitch - (isSecondNpc ? 0.14 : 0.22));
+        rate = Math.max(0.86, state.ttsRate - (isSecondNpc ? 0.02 : 0.06));
+        pauseAfterMs = isSecondNpc ? 220 : 240;
+      } else if (beat.role === "manager" || beat.speaker === "Manager") {
         pitch = Math.max(0.86, state.ttsPitch - 0.12);
         rate = Math.min(1.55, state.ttsRate + 0.08);
       } else {
@@ -321,7 +417,7 @@ export function createVoiceStudio({ extractPdfPageText, goToPage }) {
   async function updateTranscriptPanel(pageNum) {
     const pageMeta = state.story?.pages?.find((p) => p.page === pageNum);
     const extracted = pageMeta ? "" : await extractPdfPageText(pageNum);
-    const beats = parsePageBeats(pageMeta, extracted);
+    const beats = parsePageBeats(pageMeta, extracted, state.story?.cast);
     state.currentBeats = beats;
 
     if (pageMeta) {

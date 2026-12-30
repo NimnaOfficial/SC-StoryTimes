@@ -4,8 +4,8 @@
    story PDFs, content.json, and covers on demand into RUNTIME_CACHE.
    ========================================================================== */
 
-const CACHE_VERSION = "sc-storytimes-v6";
-const RUNTIME_CACHE = "sc-storytimes-runtime-v6";
+const CACHE_VERSION = "sc-storytimes-v7";
+const RUNTIME_CACHE = "sc-storytimes-runtime-v7";
 
 const CORE_ASSETS = [
   "./",
@@ -13,6 +13,8 @@ const CORE_ASSETS = [
   "./reader.html",
   "./404.html",
   "./manifest.webmanifest",
+  "./assets/cast/nima.webp",
+  "./assets/cast/gimi-v2.webp",
   "./assets/css/tokens.css",
   "./assets/css/main.css",
   "./assets/css/reader.css",
