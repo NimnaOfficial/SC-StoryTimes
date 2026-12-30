@@ -441,6 +441,96 @@ export function createPdfStage({
     dom.pdfStage.removeAttribute("data-panning");
   });
 
+  // ---- Desktop Floating Bottom Bar: Smooth Drag-to-Scroll + Wheel Scroll ----
+  const floatingDock = document.querySelector(".floating-dock");
+  if (floatingDock) {
+    const syncDockScrollCues = () => {
+      const maxScroll = Math.max(0, floatingDock.scrollWidth - floatingDock.clientWidth);
+      const scrollable = maxScroll > 4;
+      floatingDock.setAttribute("data-scrollable", String(scrollable));
+      floatingDock.setAttribute("data-can-scroll-left", String(scrollable && floatingDock.scrollLeft > 4));
+      floatingDock.setAttribute("data-can-scroll-right", String(scrollable && floatingDock.scrollLeft < maxScroll - 4));
+    };
+
+    let dockDrag = null;
+    let suppressNextDockClick = false;
+
+    floatingDock.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest("input, textarea, select")) return;
+      if (floatingDock.scrollWidth <= floatingDock.clientWidth + 4) return;
+      dockDrag = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startScrollLeft: floatingDock.scrollLeft,
+        moved: false,
+      };
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dockDrag || e.pointerId !== dockDrag.pointerId) return;
+      const dx = e.clientX - dockDrag.startX;
+      if (!dockDrag.moved && Math.abs(dx) > 5) {
+        dockDrag.moved = true;
+        floatingDock.setAttribute("data-dragging", "true");
+      }
+      if (dockDrag.moved) {
+        floatingDock.scrollLeft = dockDrag.startScrollLeft - dx;
+        syncDockScrollCues();
+      }
+    });
+
+    const endDockDrag = (e) => {
+      if (!dockDrag || (e.pointerId !== undefined && e.pointerId !== dockDrag.pointerId)) return;
+      const wasDragged = dockDrag.moved;
+      dockDrag = null;
+      floatingDock.removeAttribute("data-dragging");
+      if (wasDragged) {
+        suppressNextDockClick = true;
+        window.setTimeout(() => {
+          suppressNextDockClick = false;
+        }, 80);
+      }
+    };
+
+    window.addEventListener("pointerup", endDockDrag);
+    window.addEventListener("pointercancel", endDockDrag);
+
+    floatingDock.addEventListener(
+      "click",
+      (e) => {
+        if (suppressNextDockClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressNextDockClick = false;
+        }
+      },
+      true
+    );
+
+    floatingDock.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        if (floatingDock.scrollWidth <= floatingDock.clientWidth + 4) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (delta !== 0) {
+          e.preventDefault();
+          floatingDock.scrollLeft += delta;
+          syncDockScrollCues();
+        }
+      },
+      { passive: false }
+    );
+
+    floatingDock.addEventListener("scroll", syncDockScrollCues, { passive: true });
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(syncDockScrollCues).observe(floatingDock);
+    }
+    window.addEventListener("resize", syncDockScrollCues);
+    requestAnimationFrame(syncDockScrollCues);
+  }
+
   let touchStart = null;
   dom.pdfStage.addEventListener(
     "touchstart",

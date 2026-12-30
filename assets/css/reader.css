@@ -187,7 +187,7 @@
   background-color: var(--stage-bg);
   background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
   background-size: 18px 18px;
-  padding: 18px 18px calc(136px + env(safe-area-inset-bottom, 0px));
+  padding: 18px 18px calc(104px + env(safe-area-inset-bottom, 0px));
   outline-offset: -4px;
   -webkit-overflow-scrolling: touch;
 }
@@ -867,9 +867,9 @@ html[data-text-scale="130"] .panel-tabs {
 }
 
 /* ==========================================================================
-   Floating Bottom Control Dock
-   - Desktop (>860px): Full balanced Comic-Zine bottom bar holding ALL studio tools (auto-wraps cleanly when needed, zero sliced buttons!)
-   - Mobile (<=860px): Compact single-row pill; all extra tools live in Portable Motioned Hamburger Menu
+   Floating Bottom Control Dock (Separated Desktop vs Mobile Modes)
+   - Desktop (>860px): Single-row drag-scrollable comic pill holding ALL tools cleanly!
+   - Mobile (<=860px): Compact single-row pill; extra tools live strictly inside Portable Menu.
    ========================================================================== */
 .floating-dock-wrap {
   position: absolute;
@@ -878,34 +878,68 @@ html[data-text-scale="130"] .panel-tabs {
   transform: translateX(-50%);
   z-index: 40;
   width: max-content;
-  max-width: calc(100% - 16px);
+  max-width: calc(100% - 20px);
   pointer-events: none;
 }
 
 .floating-dock {
   pointer-events: auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
-  gap: 5px 5px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 6px 12px;
   background: var(--surface);
   border: 2.5px solid var(--border-ink);
-  border-radius: var(--radius-md);
+  border-radius: 999px;
   box-shadow: var(--comic-shadow);
-  overflow: visible;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
   max-width: 100%;
 }
 
-.floating-dock .btn-sm {
-  min-height: 32px;
-  min-width: 32px;
-  padding: 0 9px;
-  font-size: 0.8rem;
+.floating-dock[data-scrollable="true"] {
+  cursor: grab;
 }
 
-/* Desktop vs Mobile visibility for Reader topbar & bottom dock */
+.floating-dock[data-dragging="true"] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.floating-dock[data-dragging="true"] * {
+  user-select: none;
+}
+
+/* Crisp inset shadow cues when desktop dock can be dragged left/right */
+.floating-dock[data-can-scroll-left="true"][data-can-scroll-right="false"] {
+  box-shadow: var(--comic-shadow), inset 16px 0 12px -12px rgba(15, 23, 42, 0.35);
+}
+
+.floating-dock[data-can-scroll-left="false"][data-can-scroll-right="true"] {
+  box-shadow: var(--comic-shadow), inset -16px 0 12px -12px rgba(15, 23, 42, 0.35);
+}
+
+.floating-dock[data-can-scroll-left="true"][data-can-scroll-right="true"] {
+  box-shadow:
+    var(--comic-shadow),
+    inset 16px 0 12px -12px rgba(15, 23, 42, 0.35),
+    inset -16px 0 12px -12px rgba(15, 23, 42, 0.35);
+}
+
+.floating-dock .btn-sm {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+
+/* Desktop vs Mobile Mode Separation (Never mix desktop/mobile bars!) */
 .desktop-dock-only {
   display: inline-flex;
 }
@@ -941,8 +975,8 @@ span.dock-show-sm {
   }
 
   .floating-dock {
-    flex-wrap: nowrap;
-    border-radius: 999px;
+    padding: 5px 8px;
+    overflow-x: visible;
   }
 
   .dock-show-sm {

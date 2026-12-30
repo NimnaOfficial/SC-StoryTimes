@@ -49,6 +49,12 @@ export function initPortableMenu({
   triggerBtn.setAttribute("aria-controls", "portable-menu-panel");
 
   const homeSectionsHtml = `
+    <button type="button" class="pm-search-trigger" data-pm-action="search">
+      <span aria-hidden="true">&#128269;</span>
+      <span>Search CS concepts, formulas &amp; pages&hellip;</span>
+      <span class="pm-kbd">Ctrl+K</span>
+    </button>
+
     <div class="pm-group" style="--pm-stagger: 0">
       <div class="pm-group-label">Navigate</div>
       <a class="pm-item" href="#issues" data-pm-link>
@@ -67,10 +73,6 @@ export function initPortableMenu({
 
     <div class="pm-group" style="--pm-stagger: 1">
       <div class="pm-group-label">Quick Tools</div>
-      <button type="button" class="pm-item" data-pm-action="search">
-        <span class="pm-item-main"><strong>Search Concepts</strong><small>Jump straight to any exam page</small></span>
-        <span class="pm-kbd">Ctrl+K</span>
-      </button>
       <button type="button" class="pm-item" data-pm-action="vault">
         <span class="pm-item-main"><strong>Portable Encrypted Vault</strong><small>Lock, move &amp; manage offline storage</small></span>
         <span class="pm-kbd">AES</span>
@@ -99,6 +101,12 @@ export function initPortableMenu({
   `;
 
   const readerSectionsHtml = `
+    <button type="button" class="pm-search-trigger" data-pm-action="search">
+      <span aria-hidden="true">&#128269;</span>
+      <span>Search CS concepts &amp; jump to page&hellip;</span>
+      <span class="pm-kbd">Ctrl+K</span>
+    </button>
+
     <div class="pm-group" style="--pm-stagger: 0">
       <div class="pm-group-label">Issue Actions</div>
       <button type="button" class="pm-item" id="pm-save-offline-btn" data-pm-action="toggle-offline" aria-pressed="false">
@@ -148,9 +156,9 @@ export function initPortableMenu({
 
     <div class="pm-group" style="--pm-stagger: 2">
       <div class="pm-group-label">Study &amp; Community</div>
-      <button type="button" class="pm-item" data-pm-action="search">
-        <span class="pm-item-main"><strong>Search Concepts</strong><small>Jump to any CS term or issue</small></span>
-        <span class="pm-kbd">Ctrl+K</span>
+      <button type="button" class="pm-item" data-pm-action="a11y">
+        <span class="pm-item-main"><strong>Display &amp; A11y Settings</strong><small>Themes, PDF filters, fonts &amp; text size</small></span>
+        <span class="pm-kbd">A</span>
       </button>
       <button type="button" class="pm-item" data-pm-action="discuss">
         <span class="pm-item-main"><strong>Issue Discussion</strong><small>Student Q&amp;A via GitHub Discussions</small></span>
@@ -159,10 +167,6 @@ export function initPortableMenu({
       <button type="button" class="pm-item" data-pm-action="vault">
         <span class="pm-item-main"><strong>Portable Encrypted Vault</strong><small>Move notes &amp; manage offline storage</small></span>
         <span class="pm-kbd">AES</span>
-      </button>
-      <button type="button" class="pm-item" data-pm-action="a11y">
-        <span class="pm-item-main"><strong>Display &amp; A11y Settings</strong><small>Themes, PDF filters &amp; fonts</small></span>
-        <span class="pm-kbd">A</span>
       </button>
       <button type="button" class="pm-item" data-pm-action="notice">
         <span class="pm-item-main"><strong>Site Guide &amp; Notice</strong><small>Quick browser memory briefing</small></span>
