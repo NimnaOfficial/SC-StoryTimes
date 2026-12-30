@@ -3,6 +3,7 @@
    ========================================================================== */
 
 import { announce } from "../prefs.js";
+import { recordQuizResult } from "../memory.js";
 import { dom, escapeHtml, isOverlayViewport, persistProgress, state } from "./state.js";
 
 function cryptoRandomIndex(max) {
@@ -200,9 +201,14 @@ export function createStudyTools({ goToPage, setLeftOpen, setRightOpen }) {
     if (!optBtn) return;
     const qi = Number(optBtn.dataset.quizQ);
     const oi = Number(optBtn.dataset.quizOpt);
+    const isFirstAnswerInSet = Object.keys(state.quizAnswers).length === 0;
     state.quizAnswers[qi] = oi;
     const qObj = state.activeQuiz[qi];
     const correct = qObj && qObj.answerIndex === oi;
+    const correctCount = state.activeQuiz.filter((q, idx) => state.quizAnswers[idx] === q.answerIndex).length;
+    recordQuizResult(state.story?.slug, correctCount, state.activeQuiz.length, {
+      isNewAttempt: isFirstAnswerInSet,
+    });
     renderQuiz(state.story, { regenerate: false });
     announce(
       correct

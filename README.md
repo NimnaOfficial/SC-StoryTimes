@@ -18,7 +18,10 @@ Weekly illustrated **Computer Science** stories hosted on GitHub Pages, paired w
     - **Active Recall Exam Cheat Sheet**, **Cryptographically Randomized CS Quiz**, and **Personal Notes + 25-min Pomodoro + `.md` Export**.
     - **Reading Spotlight Ruler** (ADHD / low-vision panel focus aid).
     - Full keyboard navigation (`?` for shortcuts), screen-reader live announcements, bookmarks, persistent reading progress, and Focus (Zen) mode.
-  - **Offline-First & On-Demand Issue Saving**: Slim app-shell Service Worker (`sw.js`) caches opened PDFs automatically plus an explicit **Save Offline / Saved Offline ✓** button on every story card and in the Reader top bar.
+  - **Offline-First with Save & Unsave Offline**: Slim app-shell Service Worker (`sw.js`) caches opened PDFs on demand, plus toggleable **Save Offline / Saved Offline ✓ · Unsave** controls on the Hero Spread, Story Cards, Reader top bar, and Vault Storage Manager (evicting cached PDFs cleanly without touching personal notes or bookmarks).
+  - **Persistent Browser Memory & Zero-Knowledge Encrypted Portable Vault**: Automatically preserves progress, bookmarks, per-page notes, quiz stats, and preferences locally (`assets/js/memory.js`), and lets students encrypt/move their entire study memory across devices with a hidden custom secret key via **Web Crypto PBKDF2-SHA256 (`310,000` iterations) + AES-256-GCM** (`assets/js/vault.js`), plus an optional isolated free Cloudflare Worker + KV sync blueprint in [`sync-worker/`](sync-worker/README.md).
+  - **Comic-Zine Welcome & Browser Memory Notice**: Session & reload-aware reader briefing (`assets/js/notice.js`) with direct action links to Vault, PDF Studio, A11y Settings, and Feedback, plus permanent `"Don't show again"` control and footer reopen link.
+  - **Zero-Backend GitHub Discussions (Giscus)**: Collapsible per-issue discussion panel (`assets/js/discussions.js`) inside the Reader Study Studio with live 4-theme sync and zero-error offline degradation.
   - **Private Local PDF Preview**: Open or drag-and-drop any local PDF directly in the reader before publishing.
 - **Scalable Multi-Issue Data Architecture**:
   - Lightweight [`data/catalog.json`](data/catalog.json) keeps homepage loads fast even with 100+ weekly issues.

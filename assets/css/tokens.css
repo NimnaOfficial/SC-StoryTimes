@@ -692,3 +692,409 @@ kbd {
     animation: sc-eq-bounce 580ms ease-in-out 200ms infinite;
   }
 }
+
+/* ==========================================================================
+   Offline Save / Unsave Tag Pill
+   ========================================================================== */
+.offline-unsave-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid currentColor;
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+   Portable Encrypted Vault Dialog (#vault-dialog) & Welcome Notice (#welcome-notice-dialog)
+   Shared across Homepage and Student PDF Studio, matching all 4 WCAG themes.
+   ========================================================================== */
+dialog.vault-dialog,
+dialog.notice-dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+
+.vault-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 2px solid var(--border-ink);
+}
+
+.vault-tab {
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vault-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-ink);
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.vault-key-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-ink);
+  background: var(--surface-alt);
+}
+
+.vault-key-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.vault-key-row input {
+  flex: 1;
+  min-width: 0;
+  font-size: max(1rem, 16px);
+}
+
+.vault-strength-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1.5px solid var(--border-ink);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.vault-strength-pill[data-level="weak"] {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.vault-strength-pill[data-level="good"] {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.vault-strength-pill[data-level="strong"] {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.vault-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vault-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vault-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-subtle);
+  background: var(--surface-alt);
+}
+
+.vault-stat strong {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.vault-stat span {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.vault-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vault-actions-row .btn {
+  flex: 1 1 200px;
+}
+
+.vault-radio-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-subtle);
+  background: var(--surface-alt);
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.vault-offline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vault-offline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vault-offline-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-subtle);
+  background: var(--surface-alt);
+}
+
+.vault-cloud-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 2px dashed var(--border-subtle);
+  background: var(--surface-alt);
+}
+
+/* Welcome Notice Dialog */
+.notice-dialog-header {
+  background-image: radial-gradient(var(--halftone-dot) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.notice-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.notice-emblem {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.notice-emblem img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--border-ink);
+  background: var(--surface);
+}
+
+.notice-emblem img + img {
+  margin-left: -12px;
+}
+
+.notice-intro {
+  margin: 0;
+  font-size: 0.94rem;
+  color: var(--ink-muted);
+}
+
+.notice-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.notice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-ink);
+  background: var(--surface-alt);
+  box-shadow: 3px 3px 0 var(--border-ink);
+}
+
+.notice-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.notice-card p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.notice-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.notice-card-actions .btn {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+  padding: 6px 10px;
+}
+
+.notice-footer {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Collapsible Giscus Discussion Card inside Study Studio */
+.discussion-card {
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-ink);
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.discussion-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.discussion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.discussion-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border: 1.5px solid var(--border-ink);
+}
+
+.discussion-body {
+  padding: 0 12px 12px;
+  border-top: 1.5px solid var(--border-subtle);
+}
+
+.discussion-fallback {
+  padding-top: 10px;
+}
+
+/* Reader dialog form controls inside modals on both pages */
+dialog .field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+dialog .field-label {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+dialog .field-hint {
+  font-size: 0.79rem;
+  color: var(--ink-muted);
+}
+
+dialog .field-input,
+dialog .field-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: max(0.95rem, 16px);
+}
+
+dialog .form-banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+dialog .form-banner-success {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+dialog .form-banner-error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (max-width: 600px) {
+  .notice-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .vault-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vault-tabs {
+    grid-template-columns: 1fr;
+  }
+  .notice-footer,
+  dialog.vault-dialog .dialog-footer {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-height: 460px) {
+  dialog.vault-dialog,
+  dialog.notice-dialog {
+    max-height: calc(100dvh - 12px);
+  }
+  .notice-emblem {
+    display: none;
+  }
+}

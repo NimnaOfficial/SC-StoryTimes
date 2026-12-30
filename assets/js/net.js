@@ -3,11 +3,16 @@
    ========================================================================== */
 
 import { announce } from "./prefs.js";
+import {
+  clearSavedOfflineSlugs,
+  markIssueSavedOffline,
+  unmarkIssueSavedOffline,
+} from "./memory.js";
 
 const CATALOG_CACHE_KEY = "sc_storytimes_catalog_backup_v2";
 const OUTBOX_KEY = "sc_storytimes_feedback_outbox_v1";
 const RUNTIME_CACHE_PREFIX = "sc-storytimes-runtime-";
-const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v6";
+const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v8";
 
 /**
  * Convert technical JS/network/PDF exceptions into warm, clear, actionable human messages.
@@ -153,7 +158,7 @@ export async function saveIssueOffline(story) {
   for (const relUrl of urls) {
     const absUrl = new URL(relUrl, window.location.href).href;
     try {
-      const resp = await fetch(absUrl, { cache: "no-cache" });
+      const resp = await fetch(absUrl, { cache: "reload" });
       if (resp.ok && resp.status === 200) {
         await cache.put(absUrl, resp.clone());
         cachedCount += 1;
@@ -165,7 +170,96 @@ export async function saveIssueOffline(story) {
     }
   }
 
+  if (pdfCached) {
+    markIssueSavedOffline(story.slug);
+  }
   return { ok: pdfCached, cachedCount };
+}
+
+export async function unsaveIssueOffline(story) {
+  const slug = story?.slug;
+  if (!slug) return { ok: false, removedCount: 0 };
+
+  let removedCount = 0;
+  if ("caches" in window) {
+    try {
+      const cacheNames = await window.caches.keys();
+      const targetUrls = new Set(
+        [
+          story.pdfPath,
+          `stories/${encodeURIComponent(slug)}/content.json`,
+          story.coverWebp,
+          story.coverJpg,
+        ]
+          .filter(Boolean)
+          .map((u) => new URL(u, window.location.href).href)
+      );
+      const storySegment = `/stories/${encodeURIComponent(slug)}/`;
+
+      for (const name of cacheNames) {
+        if (!name.startsWith("sc-storytimes-")) continue;
+        const cache = await window.caches.open(name);
+        const requests = await cache.keys();
+        for (const req of requests) {
+          if (targetUrls.has(req.url) || req.url.includes(storySegment)) {
+            const deleted = await cache.delete(req);
+            if (deleted) removedCount += 1;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  unmarkIssueSavedOffline(slug);
+  return { ok: true, removedCount };
+}
+
+export async function clearAllOfflineComics(stories = []) {
+  let removedCount = 0;
+  if ("caches" in window) {
+    try {
+      const cacheNames = await window.caches.keys();
+      for (const name of cacheNames) {
+        if (!name.startsWith("sc-storytimes-")) continue;
+        const cache = await window.caches.open(name);
+        const requests = await cache.keys();
+        for (const req of requests) {
+          if (req.url.includes("/stories/")) {
+            const deleted = await cache.delete(req);
+            if (deleted) removedCount += 1;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  // Keep all localStorage notes, bookmarks, quiz stats & preferences intact
+  clearSavedOfflineSlugs();
+  return { ok: true, removedCount, clearedStories: stories.length };
+}
+
+export async function listCachedOfflineStories(stories = []) {
+  const cached = [];
+  for (const story of stories) {
+    if (await isIssueCachedOffline(story)) {
+      cached.push(story);
+    }
+  }
+  return cached;
+}
+
+export async function getOfflineStorageEstimate() {
+  try {
+    if (navigator.storage && typeof navigator.storage.estimate === "function") {
+      const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+      const usageLabel =
+        usage >= 1024 * 1024
+          ? `${(usage / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(usage / 1024))} KB`;
+      return { supported: true, usageBytes: usage, quotaBytes: quota, usageLabel };
+    }
+  } catch {}
+  return { supported: false, usageBytes: 0, quotaBytes: 0, usageLabel: "" };
 }
 
 /**

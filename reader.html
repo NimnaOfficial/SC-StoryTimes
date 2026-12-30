@@ -427,6 +427,15 @@
             <button type="button" id="export-notes-btn" class="btn btn-comic-gold btn-sm" style="flex: 1">
               Export Study Sheet (.md)
             </button>
+            <button type="button" id="reader-open-vault-btn" class="btn btn-subtle btn-sm">
+              Portable Vault
+            </button>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" id="reader-open-notice-btn" class="btn btn-subtle btn-sm" style="flex: 1">
+              Site Guide &amp; Notice
+            </button>
             <a class="btn btn-subtle btn-sm" href="index.html#feedback">Send Feedback</a>
           </div>
 
@@ -436,6 +445,15 @@
             </p>
             <div id="saved-notes-list" style="display: flex; flex-direction: column; gap: 8px"></div>
           </div>
+
+          <!-- Zero-Backend Per-Issue GitHub Discussions (Giscus) -->
+          <details id="discussion-details" class="discussion-card">
+            <summary class="discussion-summary">
+              <span>Issue Discussion</span>
+              <span class="discussion-badge">GitHub</span>
+            </summary>
+            <div id="giscus-mount" class="discussion-body"></div>
+          </details>
         </div>
       </aside>
     </div>

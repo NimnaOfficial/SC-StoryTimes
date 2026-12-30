@@ -1,0 +1,15 @@
+name = "sc-storytimes-vault-sync"
+main = "worker.js"
+compatibility_date = "2026-12-30"
+
+[observability]
+enabled = true
+
+[vars]
+ALLOWED_ORIGIN = "https://nimnaofficial.github.io"
+
+# Replace <YOUR_KV_NAMESPACE_ID> after running:
+#   npx wrangler kv namespace create VAULT_KV
+[[kv_namespaces]]
+binding = "VAULT_KV"
+id = "<YOUR_KV_NAMESPACE_ID>"

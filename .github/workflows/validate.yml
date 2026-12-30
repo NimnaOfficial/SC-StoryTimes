@@ -177,7 +177,7 @@ jobs:
 
       - name: Syntax-check all JavaScript & ES Module files
         run: |
-          for file in sw.js assets/js/*.js assets/js/reader/*.js; do
+          for file in sw.js assets/js/*.js assets/js/reader/*.js sync-worker/worker.js; do
             echo "Checking $file"
             node --check "$file"
           done

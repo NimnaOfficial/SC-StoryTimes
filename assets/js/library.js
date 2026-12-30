@@ -3,6 +3,9 @@
    ========================================================================== */
 
 import { announce, getReadingProgress, initA11yDialog } from "./prefs.js";
+import { initPersistentMemory } from "./memory.js";
+import { initVaultDialog } from "./vault.js";
+import { initWelcomeNotice } from "./notice.js";
 import {
   clearQueuedFeedback,
   fetchCatalogResilient,
@@ -15,8 +18,10 @@ import {
   queueFeedbackItem,
   saveIssueOffline,
   showToast,
+  unsaveIssueOffline,
 } from "./net.js";
 
+initPersistentMemory();
 const a11yModal = initA11yDialog({ includeReaderControls: false });
 document.getElementById("footer-open-a11y")?.addEventListener("click", (e) => {
   a11yModal?.openModal(e.currentTarget);
@@ -123,6 +128,23 @@ function renderFeatured(story) {
           <div class="featured-actions">
             <a class="btn btn-primary" href="${readerUrl}">${primaryLabel}</a>
             ${hasQuiz ? `<a class="btn btn-comic-gold" href="${quizUrl}">Take Exam Quiz</a>` : ""}
+            <button
+              type="button"
+              class="btn btn-subtle"
+              data-save-offline="${escapeHtml(story.slug)}"
+              aria-pressed="${offlineSavedSlugs.has(story.slug)}"
+              aria-label="${
+                offlineSavedSlugs.has(story.slug)
+                  ? `Saved offline — remove offline copy of ${escapeHtml(story.title)}`
+                  : `Save ${escapeHtml(story.title)} for offline reading`
+              }"
+            >
+              ${
+                offlineSavedSlugs.has(story.slug)
+                  ? `Saved Offline &#10003; <span class="offline-unsave-tag">Unsave</span>`
+                  : "Save Offline"
+              }
+            </button>
             <a class="btn btn-subtle" href="${escapeHtml(story.pdfPath)}" download>
               Download PDF (${escapeHtml(story.pdfSizeLabel)})
             </a>
@@ -211,11 +233,20 @@ function matchesStory(story) {
 }
 
 function syncOfflineButtonsInGrid() {
-  storyGrid.querySelectorAll("button[data-save-offline]").forEach((btn) => {
+  document.querySelectorAll("button[data-save-offline]").forEach((btn) => {
     const slug = btn.getAttribute("data-save-offline");
     const saved = offlineSavedSlugs.has(slug);
+    const story = allStories.find((s) => s.slug === slug);
+    const title = story?.title || "issue";
     btn.setAttribute("aria-pressed", String(saved));
-    btn.textContent = saved ? "Saved Offline ✓" : "Save Offline";
+    btn.setAttribute(
+      "aria-label",
+      saved ? `Saved offline — remove offline copy of ${title}` : `Save ${title} for offline reading`
+    );
+    btn.title = saved ? "Remove offline copy" : "Save issue for offline reading";
+    btn.innerHTML = saved
+      ? `Saved Offline &#10003; <span class="offline-unsave-tag">Unsave</span>`
+      : "Save Offline";
   });
 }
 
@@ -279,9 +310,18 @@ function renderGrid() {
                   class="btn btn-subtle btn-sm"
                   data-save-offline="${escapeHtml(story.slug)}"
                   aria-pressed="${savedOffline}"
-                  aria-label="Save ${escapeHtml(story.title)} for offline reading"
+                  title="${savedOffline ? "Remove offline copy" : "Save issue for offline reading"}"
+                  aria-label="${
+                    savedOffline
+                      ? `Saved offline — remove offline copy of ${escapeHtml(story.title)}`
+                      : `Save ${escapeHtml(story.title)} for offline reading`
+                  }"
                 >
-                  ${savedOffline ? "Saved Offline ✓" : "Save Offline"}
+                  ${
+                    savedOffline
+                      ? `Saved Offline &#10003; <span class="offline-unsave-tag">Unsave</span>`
+                      : "Save Offline"
+                  }
                 </button>
                 <a class="btn btn-primary btn-sm" href="${href}">${resumePage ? `Page ${resumePage}` : "Read"}</a>
               </div>
@@ -312,14 +352,33 @@ function renderGrid() {
   storyGrid.innerHTML = cardsHtml + upcomingHtml;
 }
 
-storyGrid.addEventListener("click", async (e) => {
+async function handleToggleOfflineClick(e) {
   const btn = e.target.closest("button[data-save-offline]");
   if (!btn) return;
   const slug = btn.getAttribute("data-save-offline");
   const story = allStories.find((s) => s.slug === slug);
   if (!story) return;
 
+  const currentlySaved = offlineSavedSlugs.has(slug);
   btn.disabled = true;
+
+  if (currentlySaved) {
+    btn.textContent = "Removing…";
+    announce(`Removing offline copy of ${story.title}.`);
+    try {
+      await unsaveIssueOffline(story);
+      offlineSavedSlugs.delete(slug);
+      syncOfflineButtonsInGrid();
+      showToast("Removed offline copy to free device storage.", { variant: "info" });
+    } catch (err) {
+      syncOfflineButtonsInGrid();
+      showToast(friendlyErrorMessage(err, "storage"), { variant: "warn" });
+    } finally {
+      btn.disabled = false;
+    }
+    return;
+  }
+
   btn.textContent = "Saving…";
   announce(`Saving ${story.title} for offline reading.`);
 
@@ -339,7 +398,10 @@ storyGrid.addEventListener("click", async (e) => {
   } finally {
     btn.disabled = false;
   }
-});
+}
+
+storyGrid.addEventListener("click", handleToggleOfflineClick);
+featuredContainer.addEventListener("click", handleToggleOfflineClick);
 
 tagFilters.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-tag]");
@@ -544,6 +606,7 @@ const feedbackCtrl = initFeedbackForm();
 initOfflineAndResilience({ onBackOnline: () => feedbackCtrl.tryFlushOutbox() });
 
 async function hydrateOfflineStatuses(stories) {
+  offlineSavedSlugs.clear();
   await Promise.all(
     stories.map(async (story) => {
       if (await isIssueCachedOffline(story)) {
@@ -553,6 +616,35 @@ async function hydrateOfflineStatuses(stories) {
   );
   syncOfflineButtonsInGrid();
 }
+
+const vaultModal = initVaultDialog({
+  getStories: () => allStories,
+  onOfflineChanged: () => hydrateOfflineStatuses(allStories),
+});
+
+const welcomeNotice = initWelcomeNotice({
+  page: "home",
+  onOpenVault: (trigger, tab) => vaultModal.openModal(trigger, tab),
+  onOpenA11y: (trigger) => a11yModal?.openModal(trigger),
+});
+
+document.getElementById("open-vault-btn")?.addEventListener("click", (e) => {
+  vaultModal.openModal(e.currentTarget, "export");
+});
+document.getElementById("footer-open-vault")?.addEventListener("click", (e) => {
+  vaultModal.openModal(e.currentTarget, "export");
+});
+document.getElementById("footer-open-notice")?.addEventListener("click", (e) => {
+  welcomeNotice.openModal(e.currentTarget);
+});
+
+window.addEventListener("sc:memory-restored", () => {
+  if (allStories.length) {
+    renderFeatured(allStories[0]);
+    renderGrid();
+    hydrateOfflineStatuses(allStories);
+  }
+});
 
 async function init() {
   try {

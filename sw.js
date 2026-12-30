@@ -4,8 +4,8 @@
    story PDFs, content.json, and covers on demand into RUNTIME_CACHE.
    ========================================================================== */
 
-const CACHE_VERSION = "sc-storytimes-v7";
-const RUNTIME_CACHE = "sc-storytimes-runtime-v7";
+const CACHE_VERSION = "sc-storytimes-v8";
+const RUNTIME_CACHE = "sc-storytimes-runtime-v8";
 
 const CORE_ASSETS = [
   "./",
@@ -19,7 +19,11 @@ const CORE_ASSETS = [
   "./assets/css/main.css",
   "./assets/css/reader.css",
   "./assets/js/prefs.js",
+  "./assets/js/memory.js",
   "./assets/js/net.js",
+  "./assets/js/vault.js",
+  "./assets/js/notice.js",
+  "./assets/js/discussions.js",
   "./assets/js/library.js",
   "./assets/js/reader.js",
   "./assets/js/reader/state.js",
@@ -98,10 +102,11 @@ self.addEventListener("fetch", (event) => {
     const targetCache = url.pathname.endsWith("content.json") ? RUNTIME_CACHE : CACHE_VERSION;
     event.respondWith(
       fetch(request)
-        .then((resp) => {
-          if (resp.ok) {
+        .then(async (resp) => {
+          if (resp.ok && resp.status === 200) {
             const copy = resp.clone();
-            caches.open(targetCache).then((c) => c.put(request, copy));
+            const c = await caches.open(targetCache);
+            await c.put(request, copy);
           }
           return resp;
         })

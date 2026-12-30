@@ -5,7 +5,7 @@
 > **GitHub Repository:** https://github.com/NimnaOfficial/SC-StoryTimes  
 > **Creator:** Nimna (`NimnaOfficial`)  
 > **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))  
-> **Last Updated:** December 30, 2026 (Modular Multi-Issue Architecture Upgrade)
+> **Last Updated:** December 30, 2026 (Zero-Knowledge Portable Vault, Browser Memory, Save/Unsave Offline, Welcome Notice & Giscus Discussions Upgrade)
 
 ---
 
@@ -125,7 +125,13 @@ flowchart TD
 | [reader.html](reader.html) | 27,521 B | Student PDF Studio shell: SVG `feColorMatrix` color-vision assist filters, slim 54px top bar (including `#save-offline-btn`), progress hairline, left slide-over Pages/Bookmarks drawer, flexible PDF stage + stage-centered floating control dock, 4-tab Study Studio (`Listen`, `Cheat Sheet`, `Quiz`, `My Notes`), Reading Spotlight Ruler overlay, Accessibility modal, and Keyboard Shortcuts modal. |
 | [404.html](404.html) | 1,127 B | Accessible branded 404 fallback page with direct links back to Library and PDF Studio. |
 | [manifest.webmanifest](manifest.webmanifest) | 537 B | Progressive Web App (PWA) manifest enabling "Add to Home Screen" / standalone app installation. |
-| [sw.js](sw.js) | 4,267 B | Slim Offline-First Service Worker (`sc-storytimes-v6`): precaches only the app shell, modular `assets/js/reader/*.js`, vendored PDF.js, and `data/catalog.json`; uses Network-First for HTML/`catalog.json`/`content.json` and Cache-First with background refresh for PDFs, covers, and cast portraits so multi-issue libraries stay fast on first visit. |
+| [sw.js](sw.js) | — | Slim Offline-First Service Worker (`sc-storytimes-v8`): precaches only the app shell, shared `assets/cast/*.webp`, modular JS (`memory.js`, `vault.js`, `notice.js`, `discussions.js`, `assets/js/reader/*.js`), vendored PDF.js, and `data/catalog.json`; uses Network-First for HTML/`catalog.json`/`content.json` and Cache-First with background refresh for PDFs/covers while keeping `creator-kit/` and `sync-worker/` excluded. |
+| [assets/js/memory.js](assets/js/memory.js) | — | Persistent Local-First Browser Memory Manager: silently requests `navigator.storage.persist()`, tracks reading progress/bookmarks/notes/quiz stats/completion/offline slugs/profile, and exposes `exportMemorySnapshot()` + `importMemorySnapshot({ mode: "merge" \| "replace" })` with live `sc:memory-restored` UI refresh. |
+| [assets/js/vault.js](assets/js/vault.js) | — | Zero-Knowledge Custom-Key Encrypted Portable Vault (`#vault-dialog`): client-side `PBKDF2-SHA256` (`310,000` rounds) + `AES-256-GCM`, non-reversible SHA-256 `vaultId`, `.enc.json` download & compact `SCV1:` code copy/paste, Merge/Replace restore, Offline Comics storage manager with Unsave & Clear All, and optional `VAULT_SYNC_ENDPOINT` cloud sync hook. |
+| [assets/js/notice.js](assets/js/notice.js) | — | Comic-Zine Session & Hard-Reload Welcome Notice (`#welcome-notice-dialog`): auto-opens on fresh browser session or reload unless permanently dismissed (`sc_storytimes_welcome_dismissed_v1`), with direct action buttons to Portable Vault, PDF Studio, A11y Settings, and Feedback + Footer reopen link. |
+| [assets/js/discussions.js](assets/js/discussions.js) | — | Zero-Backend Giscus GitHub Discussions controller inside Reader Study Studio: lazy-loads per-issue discussions, syncs live with all 4 WCAG themes via `postMessage`, and degrades cleanly offline or when unconfigured. |
+| [assets/cast/](assets/cast/) | — | Shared permanent Main-Cast square WebP avatars (`nima.webp` 11.2 KB, `gimi-v2.webp` 9.4 KB) precached once for all weekly issues. |
+| [sync-worker/](sync-worker/README.md) | — | Isolated optional free Cloudflare Worker + KV zero-knowledge sync blueprint (`worker.js`, `wrangler.toml`, `README.md`) enforcing `256 KB` cap, strict GitHub Pages CORS, AES-256-GCM envelope validation, and per-IP rate limiting. |
 | [.gitattributes](.gitattributes) | 406 B | Enforces consistent LF line endings (`* text=auto eol=lf`, `*.sh text eol=lf`) and marks binary media (`*.pdf`, `*.webp`, `*.jpg`, `*.png`) cleanly across Windows/macOS/Linux. |
 | [.github/workflows/validate.yml](.github/workflows/validate.yml) | 6,583 B | Automated GitHub Actions CI on push & pull requests: compiles `scripts/publish_story.py`, validates `data/catalog.json` + all `stories/*/content.json` schemas/uniqueness/disk assets, and syntax-checks all ES module `.js` files with `node --check`. |
 | [.nojekyll](.nojekyll) | 0 B | Disables GitHub Pages legacy Jekyll processing for faster, pure static deployments. |
@@ -351,13 +357,13 @@ Integrated into [index.html](index.html) (`#feedback`), [assets/js/library.js](a
 
 Implemented across [sw.js](sw.js), [manifest.webmanifest](manifest.webmanifest), and [assets/js/net.js](assets/js/net.js):
 
-### Caching Architecture (`sw.js` — `sc-storytimes-v6`, On-Demand Multi-Issue Caching)
-To scale smoothly to 50–150+ weekly issues without forcing first-time visitors to download hundreds of megabytes during `install`, `CORE_ASSETS` precaches **only the slim app shell** (HTML, CSS, modular JS, vendored PDF.js, and `data/catalog.json`):
+### Caching Architecture (`sw.js` — `sc-storytimes-v8`, On-Demand Save & Unsave Offline)
+To scale smoothly to 50–150+ weekly issues without forcing first-time visitors to download hundreds of megabytes during `install`, `CORE_ASSETS` precaches **only the slim app shell** (HTML, CSS, shared `assets/cast/*.webp`, modular JS including `memory.js`, `vault.js`, `notice.js`, `discussions.js`, vendored PDF.js, and `data/catalog.json` — strictly excluding `creator-kit/` and `sync-worker/`):
 
 | Resource Type | Strategy | Behavior During Sudden Internet Cut |
 | :--- | :--- | :--- |
 | HTML pages (`index.html`, `reader.html`, `404.html`), `data/catalog.json` & `stories/<slug>/content.json` | **Network-First → Cache Fallback** | Always serves latest updates online; falls back instantly to cached copy offline (plus per-catalog and per-story `localStorage` backups in `net.js`). |
-| `stories/<slug>/story.pdf`, `cover.webp`, `cover.jpg`, `cast-*.webp` & Static Assets | **Cache-First + Background Update (On-Demand)** | Any opened issue is automatically cached in `RUNTIME_CACHE` for instant offline reading; explicit **Save Offline / Saved Offline ✓** buttons on story cards and the Reader top bar let students pre-cache issues before traveling. |
+| `stories/<slug>/story.pdf`, `cover.webp`, `cover.jpg`, `cast-*.webp` & Static Assets | **Cache-First + Background Update (On-Demand + Unsave)** | Any opened or saved issue caches into `RUNTIME_CACHE`; toggleable **Save Offline / Saved Offline ✓ · Unsave** controls on the Hero Spread, Story Cards, Reader top bar, and Vault Offline Manager let students cache or evict issues cleanly while preserving notes, bookmarks, and preferences. |
 | Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) | **Cache-First with `204` Offline Degradation** | Cached fonts render offline; if uncached offline, degrades silently to system sans-serif without blocking. |
 
 ### Friendly Human Exception Messages (`friendlyErrorMessage`)
@@ -394,7 +400,10 @@ Audited and hardened against `better-accessibility`, `better-typography`, `bette
 | Key | Stored Data |
 | :--- | :--- |
 | `sc_storytimes_prefs_v2` | `{ theme, font, textScale, reduceMotion, pageFilter, brightness, contrast, readingMode, ttsStyle, ttsVoiceName, ttsRate, ttsPitch }` |
-| `sc_progress_<slug>` | `{ page, bookmarks: [number], notes: { "<page>": "string" }, updatedAt }` |
+| `sc_progress_<slug>` | `{ page, bookmarks: [number], notes: { "<page>": "string" }, quizAttempts, bestScore, lastScore, lastQuizTotal, completed, updatedAt }` |
+| `sc_storytimes_offline_slugs_v1` | `["<slug>", ...]` (saved offline issue registry synced with Cache API) |
+| `sc_storytimes_welcome_dismissed_v1` | `"true"` when permanently dismissed on this browser (`sessionStorage` key `sc_storytimes_notice_session_v1` tracks intra-session navigation) |
+| `sc_storytimes_profile_v1` | `{ firstVisitAt, lastActiveAt, totalPagesRead, lastStorySlug }` |
 | `sc_storytimes_catalog_backup_v2` | `{ data: <catalog.json>, savedAt }` (lightweight offline catalog fallback) |
 | `sc_storytimes_content_<slug>_v1` | `{ data: <content.json>, savedAt }` (per-issue offline study content fallback) |
 | `sc_storytimes_feedback_outbox_v1` | `[{ id, payload, queuedAt }]` (Formspree offline rollback queue) |

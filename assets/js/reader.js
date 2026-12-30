@@ -4,6 +4,10 @@
    ========================================================================== */
 
 import { announce, getReadingProgress, initA11yDialog } from "./prefs.js";
+import { initPersistentMemory, recordPageRead } from "./memory.js";
+import { initVaultDialog } from "./vault.js";
+import { initWelcomeNotice } from "./notice.js";
+import { createDiscussionsController } from "./discussions.js";
 import {
   fetchCatalogResilient,
   fetchStoryContentResilient,
@@ -12,6 +16,7 @@ import {
   isIssueCachedOffline,
   saveIssueOffline,
   showToast,
+  unsaveIssueOffline,
 } from "./net.js";
 import {
   activateRightTab,
@@ -26,13 +31,20 @@ import { createPdfStage, pdfjsLib } from "./reader/pdf-stage.js";
 import { createVoiceStudio } from "./reader/voice-studio.js";
 import { createStudyTools } from "./reader/study-tools.js";
 
+initPersistentMemory();
 const a11yModal = initA11yDialog({ includeReaderControls: true });
 initOfflineAndResilience();
 
+let catalogStories = [];
 let pdfStageCtrl;
 let voiceCtrl;
 let studyCtrl;
 let drawerCtrl;
+
+const discussionsCtrl = createDiscussionsController({
+  detailsEl: document.getElementById("discussion-details"),
+  mountEl: document.getElementById("giscus-mount"),
+});
 
 function setCurrentPageState(pageNum, { announceChange = true } = {}) {
   const clamped = Math.max(1, Math.min(state.totalPages || 1, pageNum));
@@ -56,6 +68,9 @@ function setCurrentPageState(pageNum, { announceChange = true } = {}) {
   studyCtrl.updateBookmarkButton();
   voiceCtrl.updateTranscriptPanel(clamped);
   persistProgress();
+  if (state.story?.slug) {
+    recordPageRead(state.story.slug, clamped, state.totalPages);
+  }
 
   if (state.story?.slug) {
     const url = new URL(window.location.href);
@@ -150,7 +165,7 @@ dom.sharePageBtn.addEventListener("click", async () => {
   }
 });
 
-// Save Issue Offline Button
+// Save / Unsave Issue Offline Toggle Button
 async function syncReaderSaveOfflineBtn(story) {
   if (!dom.saveOfflineBtn) return;
   if (!story?.pdfPath) {
@@ -160,12 +175,37 @@ async function syncReaderSaveOfflineBtn(story) {
   dom.saveOfflineBtn.hidden = false;
   const cached = await isIssueCachedOffline(story);
   dom.saveOfflineBtn.setAttribute("aria-pressed", String(cached));
-  dom.saveOfflineBtn.textContent = cached ? "Saved Offline ✓" : "Save Offline";
+  dom.saveOfflineBtn.title = cached ? "Remove offline copy" : "Save issue for offline reading";
+  dom.saveOfflineBtn.setAttribute(
+    "aria-label",
+    cached ? `Saved offline — remove offline copy of ${story.title}` : `Save ${story.title} for offline reading`
+  );
+  dom.saveOfflineBtn.innerHTML = cached
+    ? `Saved Offline &#10003; <span class="offline-unsave-tag">Unsave</span>`
+    : "Save Offline";
 }
 
 dom.saveOfflineBtn?.addEventListener("click", async () => {
   if (!state.story) return;
+  const currentlySaved = dom.saveOfflineBtn.getAttribute("aria-pressed") === "true";
   dom.saveOfflineBtn.disabled = true;
+
+  if (currentlySaved) {
+    dom.saveOfflineBtn.textContent = "Removing…";
+    announce(`Removing offline copy of ${state.story.title}.`);
+    try {
+      await unsaveIssueOffline(state.story);
+      await syncReaderSaveOfflineBtn(state.story);
+      showToast("Removed offline copy to free device storage.", { variant: "info" });
+    } catch (err) {
+      await syncReaderSaveOfflineBtn(state.story);
+      showToast(friendlyErrorMessage(err, "storage"), { variant: "warn" });
+    } finally {
+      dom.saveOfflineBtn.disabled = false;
+    }
+    return;
+  }
+
   dom.saveOfflineBtn.textContent = "Saving…";
   announce(`Saving ${state.story.title} for offline reading.`);
   try {
@@ -182,6 +222,41 @@ dom.saveOfflineBtn?.addEventListener("click", async () => {
   } finally {
     dom.saveOfflineBtn.disabled = false;
   }
+});
+
+// Portable Vault & Welcome Notice Integration
+const vaultModal = initVaultDialog({
+  getStories: () => catalogStories,
+  onOfflineChanged: () => syncReaderSaveOfflineBtn(state.story),
+});
+
+const welcomeNotice = initWelcomeNotice({
+  page: "reader",
+  onOpenVault: (trigger, tab) => vaultModal.openModal(trigger, tab),
+  onOpenA11y: (trigger) => a11yModal?.openModal(trigger),
+});
+
+document.getElementById("reader-open-vault-btn")?.addEventListener("click", (e) => {
+  vaultModal.openModal(e.currentTarget, "export");
+});
+document.getElementById("reader-open-notice-btn")?.addEventListener("click", (e) => {
+  welcomeNotice.openModal(e.currentTarget);
+});
+
+window.addEventListener("sc:memory-restored", () => {
+  if (!state.story?.slug) return;
+  const restored = getReadingProgress(state.story.slug);
+  state.bookmarks = new Set(restored?.bookmarks || []);
+  state.notes = restored?.notes || {};
+  if (restored?.page && restored.page !== state.currentPage && state.pdfDoc) {
+    goToPage(restored.page, { scroll: true });
+  } else {
+    dom.pageNoteInput.value = state.notes[String(state.currentPage)] || "";
+    studyCtrl.updateBookmarkButton();
+  }
+  studyCtrl.renderBookmarksList();
+  studyCtrl.renderSavedNotesList();
+  syncReaderSaveOfflineBtn(state.story);
 });
 
 // Local PDF File Picker
@@ -334,6 +409,7 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
 
     if (dom.workspace.getAttribute("data-left-open") === "true") pdfStageCtrl.renderThumbnails();
     syncReaderSaveOfflineBtn(storyMeta);
+    discussionsCtrl.setStorySlug(storyMeta?.slug || "");
     announce(`Loaded ${title}, ${pdf.numPages} pages.`);
   } catch (err) {
     const friendly = friendlyErrorMessage(err, "pdf");
@@ -374,6 +450,7 @@ async function init() {
   try {
     const { data: catalog, fromCache } = await fetchCatalogResilient();
     const stories = catalog.stories || [];
+    catalogStories = stories;
     const target = (slugParam && stories.find((s) => s.slug === slugParam)) || stories[0];
 
     if (slugParam && target && target.slug !== slugParam) {
