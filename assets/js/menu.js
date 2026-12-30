@@ -75,6 +75,10 @@ export function initPortableMenu({
         <span class="pm-item-main"><strong>Portable Encrypted Vault</strong><small>Lock, move &amp; manage offline storage</small></span>
         <span class="pm-kbd">AES</span>
       </button>
+      <button type="button" class="pm-item" id="pm-theme-row-btn" data-pm-action="cycle-theme">
+        <span class="pm-item-main"><strong>Theme Mode</strong><small>Switch Light, Dark, Sepia or High Contrast</small></span>
+        <span id="pm-theme-row-badge" class="pm-badge">Light</span>
+      </button>
       <button type="button" class="pm-item" data-pm-action="a11y">
         <span class="pm-item-main"><strong>Display &amp; A11y Settings</strong><small>Themes, fonts &amp; text size</small></span>
         <span class="pm-kbd">&#9881;</span>
@@ -199,6 +203,7 @@ export function initPortableMenu({
 
   const closeBtn = panel.querySelector("#pm-close-btn");
   const themeBtn = panel.querySelector("#pm-theme-btn");
+  const themeRowBadge = panel.querySelector("#pm-theme-row-badge");
   const netPill = panel.querySelector("#pm-net-pill");
   const offlineBtn = panel.querySelector("#pm-save-offline-btn");
   const offlineTitle = panel.querySelector("#pm-offline-title");
@@ -211,10 +216,14 @@ export function initPortableMenu({
   let closeTimer = null;
 
   function syncThemeChip(prefs = loadPrefs()) {
-    if (!themeBtn) return;
     const label = THEME_SHORT[prefs.theme] || "Light";
-    themeBtn.textContent = `Theme: ${label}`;
-    themeBtn.setAttribute("aria-label", `Theme: ${label}. Click to cycle theme.`);
+    if (themeBtn) {
+      themeBtn.textContent = `Theme: ${label}`;
+      themeBtn.setAttribute("aria-label", `Theme: ${label}. Click to cycle theme.`);
+    }
+    if (themeRowBadge) {
+      themeRowBadge.textContent = label;
+    }
   }
 
   function syncOnlinePill() {
@@ -336,12 +345,14 @@ export function initPortableMenu({
   closeBtn?.addEventListener("click", () => close());
   backdrop.addEventListener("click", () => close());
 
-  themeBtn?.addEventListener("click", () => {
+  function cycleTheme() {
     const curr = loadPrefs();
     const nextTheme = THEME_ORDER[(THEME_ORDER.indexOf(curr.theme) + 1) % THEME_ORDER.length];
     savePrefs({ theme: nextTheme });
     announce(`Switched theme to ${nextTheme.replace("-", " ")}.`);
-  });
+  }
+
+  themeBtn?.addEventListener("click", cycleTheme);
 
   panel.addEventListener("click", async (e) => {
     const link = e.target.closest("[data-pm-link]");
@@ -354,6 +365,11 @@ export function initPortableMenu({
     if (!btn) return;
     const actionName = btn.getAttribute("data-pm-action");
     const opensModal = ["search", "vault", "a11y", "notice", "discuss", "shortcuts"].includes(actionName);
+
+    if (actionName === "cycle-theme") {
+      cycleTheme();
+      return;
+    }
 
     if (actionName === "toggle-offline") {
       btn.disabled = true;
@@ -395,7 +411,12 @@ export function initPortableMenu({
   });
 
   window.addEventListener("resize", () => {
-    if (isOpen) positionPanel();
+    if (!isOpen) return;
+    if (getComputedStyle(triggerBtn).display === "none") {
+      close({ restoreFocus: false });
+      return;
+    }
+    positionPanel();
   });
   window.addEventListener("sc:prefs-changed", (e) => syncThemeChip(e?.detail));
   window.addEventListener("online", syncOnlinePill);
