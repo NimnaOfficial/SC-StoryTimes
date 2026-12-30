@@ -1304,31 +1304,73 @@ dialog.a11y-dialog::backdrop {
   }
 }
 
-/* Compact mobile layout (<= 680px): clean single-row top header + centered sections! */
+/* Compact mobile layout (<= 680px): clean single-row top header (Brand + Vault + Menu) + centered sections! */
 @media (max-width: 680px), (max-height: 480px) {
   .site-header {
     position: sticky;
   }
 
   .header-inner {
-    padding: 8px 12px;
-    gap: 8px;
+    padding: 8px 10px;
+    gap: 6px;
   }
 
   .brand-link {
-    font-size: 1.06rem;
+    font-size: 1.02rem;
+    gap: 7px;
     min-width: 0;
   }
 
   .brand-mark {
-    width: 34px;
-    height: 34px;
-    font-size: 1.05rem;
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-actions .btn-sm {
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 0.8rem;
+    gap: 5px;
   }
 
   .page-main {
     padding-top: 16px;
     gap: 28px;
+  }
+}
+
+@media (max-width: 360px) {
+  .header-inner {
+    padding: 7px 8px;
+    gap: 4px;
+  }
+
+  .brand-link {
+    font-size: 0.92rem;
+    gap: 6px;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  .header-actions .btn-sm {
+    min-height: 34px;
+    min-width: 34px;
+    padding: 0 7px;
+    font-size: 0.76rem;
+    gap: 4px;
   }
 }
 

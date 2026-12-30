@@ -308,6 +308,15 @@ document.getElementById("reader-studio-search-btn")?.addEventListener("click", (
 document.getElementById("reader-open-vault-btn")?.addEventListener("click", (e) => {
   vaultModal.openModal(e.currentTarget, "export");
 });
+document.getElementById("dock-vault-btn")?.addEventListener("click", (e) => {
+  vaultModal.openModal(e.currentTarget, "export");
+});
+document.getElementById("dock-open-local-btn")?.addEventListener("click", () => {
+  dom.localPdfInput?.click();
+});
+document.getElementById("dock-guide-btn")?.addEventListener("click", (e) => {
+  welcomeNotice.openModal(e.currentTarget);
+});
 document.getElementById("reader-open-notice-btn")?.addEventListener("click", (e) => {
   welcomeNotice.openModal(e.currentTarget);
 });

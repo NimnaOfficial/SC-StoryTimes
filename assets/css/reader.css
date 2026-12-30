@@ -187,7 +187,7 @@
   background-color: var(--stage-bg);
   background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
   background-size: 18px 18px;
-  padding: 20px 18px calc(108px + env(safe-area-inset-bottom, 0px));
+  padding: 18px 18px calc(136px + env(safe-area-inset-bottom, 0px));
   outline-offset: -4px;
   -webkit-overflow-scrolling: touch;
 }
@@ -867,7 +867,9 @@ html[data-text-scale="130"] .panel-tabs {
 }
 
 /* ==========================================================================
-   Floating Bottom Control Dock (Stage-Container-Adaptive — Zero Sliced Buttons!)
+   Floating Bottom Control Dock
+   - Desktop (>860px): Full balanced Comic-Zine bottom bar holding ALL studio tools (auto-wraps cleanly when needed, zero sliced buttons!)
+   - Mobile (<=860px): Compact single-row pill; all extra tools live in Portable Motioned Hamburger Menu
    ========================================================================== */
 .floating-dock-wrap {
   position: absolute;
@@ -876,68 +878,84 @@ html[data-text-scale="130"] .panel-tabs {
   transform: translateX(-50%);
   z-index: 40;
   width: max-content;
-  max-width: calc(100% - 12px);
+  max-width: calc(100% - 16px);
   pointer-events: none;
 }
 
 .floating-dock {
   pointer-events: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px 5px;
   padding: 6px 10px;
   background: var(--surface);
   border: 2.5px solid var(--border-ink);
-  border-radius: 999px;
+  border-radius: var(--radius-md);
   box-shadow: var(--comic-shadow);
   overflow: visible;
   max-width: 100%;
 }
 
-/* Container-Query Progressive Disclosure inside Floating Dock (adapts to remaining stage width!) */
-.dock-show-sm,
-.dock-show-md,
-.dock-show-lg,
-.dock-show-xl {
+.floating-dock .btn-sm {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 9px;
+  font-size: 0.8rem;
+}
+
+/* Desktop vs Mobile visibility for Reader topbar & bottom dock */
+.desktop-dock-only {
+  display: inline-flex;
+}
+
+.desktop-only-reader {
+  display: inline-flex;
+}
+
+.reader-topbar .mobile-only-menu {
   display: none !important;
 }
 
-@container stage (min-width: 480px) {
+.dock-show-sm {
+  display: inline-flex;
+}
+
+span.dock-show-sm {
+  display: inline-block;
+}
+
+@media (max-width: 860px) {
+  .desktop-only-reader,
+  .desktop-dock-only {
+    display: none !important;
+  }
+
+  .reader-topbar .mobile-only-menu {
+    display: inline-flex !important;
+  }
+
+  .floating-dock-wrap {
+    max-width: calc(100% - 12px);
+  }
+
+  .floating-dock {
+    flex-wrap: nowrap;
+    border-radius: 999px;
+  }
+
+  .dock-show-sm {
+    display: none !important;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 860px) {
   .dock-show-sm {
     display: inline-flex !important;
   }
   span.dock-show-sm {
     display: inline-block !important;
-  }
-}
-
-@container stage (min-width: 620px) {
-  .dock-show-md {
-    display: inline-flex !important;
-  }
-}
-
-@container stage (min-width: 720px) {
-  .dock-show-lg {
-    display: inline-flex !important;
-  }
-}
-
-@container stage (min-width: 860px) {
-  .dock-show-xl {
-    display: inline-flex !important;
-  }
-}
-
-/* Text-scale 130% safety: compact optional dock items so pill never slices */
-html[data-text-scale="130"] .dock-show-xl,
-html[data-text-scale="130"] .dock-show-lg {
-  display: none !important;
-}
-
-@media (max-width: 1340px) {
-  .hide-below-xl {
-    display: none !important;
   }
 }
 

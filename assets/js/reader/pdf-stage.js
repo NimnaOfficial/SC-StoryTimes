@@ -50,6 +50,8 @@ export function createPdfStage({
     const unscaled = page.getViewport({ scale: 1, rotation: state.rotation });
     const isCompactHeight = window.innerHeight <= 460;
     const isMobilePortrait = window.innerWidth <= 768 && !isCompactHeight;
+    const dockEl = document.querySelector(".floating-dock-wrap");
+    const dockH = dockEl && dockEl.offsetHeight ? dockEl.offsetHeight : 54;
     const padX = isMobilePortrait
       ? window.innerWidth <= 480
         ? 30
@@ -58,12 +60,10 @@ export function createPdfStage({
         ? 22
         : 40;
     const padY = isCompactHeight
-      ? 80
+      ? Math.max(80, dockH + 26)
       : isMobilePortrait
-        ? window.innerWidth <= 480
-          ? 126
-          : 134
-        : 128;
+        ? Math.max(window.innerWidth <= 480 ? 126 : 134, dockH + 56)
+        : Math.max(128, dockH + 46);
     const availW = Math.max(220, dom.pdfStage.clientWidth - padX);
     const availH = Math.max(200, dom.pdfStage.clientHeight - padY);
 

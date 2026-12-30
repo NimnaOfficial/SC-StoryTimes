@@ -146,7 +146,7 @@
         <button
           type="button"
           id="save-offline-btn"
-          class="btn btn-subtle btn-sm hide-below-xl"
+          class="btn btn-subtle btn-sm desktop-only-reader"
           aria-pressed="false"
           hidden
         >
@@ -156,16 +156,17 @@
         <button
           type="button"
           id="open-a11y-btn"
-          class="btn btn-subtle btn-sm btn-icon hide-below-xl"
+          class="btn btn-subtle btn-sm desktop-only-reader"
           aria-label="Display and accessibility settings"
         >
-          &#9881;
+          <span aria-hidden="true">&#9881;</span>
+          <span class="hide-md">A11y</span>
         </button>
 
         <button
           type="button"
           id="portable-menu-btn"
-          class="btn btn-subtle btn-sm pm-trigger"
+          class="btn btn-subtle btn-sm pm-trigger mobile-only-menu"
           aria-expanded="false"
           aria-controls="portable-menu-panel"
           aria-label="Open Studio Menu"
@@ -221,8 +222,8 @@
           </div>
         </main>
 
-        <!-- Sleek Stage-Adaptive Floating Bottom Control Dock (Zero Sliced Buttons!) -->
-        <nav class="floating-dock-wrap" aria-label="PDF page and zoom controls">
+        <!-- Floating Bottom Control Dock: Compact Pill on Mobile (<=860px) / Full Tool Bar on Desktop (>860px) -->
+        <nav class="floating-dock-wrap" aria-label="PDF page, zoom, and studio controls">
           <div class="floating-dock">
             <button type="button" id="prev-page-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Previous page">
               &#8592;
@@ -259,25 +260,61 @@
             <button type="button" id="fit-page-btn" class="btn btn-subtle btn-sm dock-show-sm" title="Fit full page inside screen">
               Fit Page
             </button>
-            <button type="button" id="fit-width-btn" class="btn btn-subtle btn-sm dock-show-md" title="Fit page width">
-              Fit Width
+            <button type="button" id="fit-width-btn" class="btn btn-subtle btn-sm desktop-dock-only" title="Fit page width">
+              Fit W
             </button>
-            <button type="button" id="rotate-btn" class="btn btn-subtle btn-sm btn-icon dock-show-lg" aria-label="Rotate page 90 degrees">
+            <button type="button" id="rotate-btn" class="btn btn-subtle btn-sm btn-icon desktop-dock-only" aria-label="Rotate page 90 degrees" title="Rotate 90°">
               &#8635;
             </button>
 
             <span class="dock-divider dock-show-sm" aria-hidden="true"></span>
 
-            <button type="button" id="bookmark-btn" class="btn btn-subtle btn-sm btn-icon dock-show-sm" aria-pressed="false" aria-label="Bookmark current page">
+            <button type="button" id="bookmark-btn" class="btn btn-subtle btn-sm btn-icon dock-show-sm" aria-pressed="false" aria-label="Bookmark current page" title="Bookmark page (B)">
               <span aria-hidden="true">&#9734;</span>
             </button>
 
-            <button type="button" id="zen-btn" class="btn btn-subtle btn-sm dock-show-xl" aria-label="Enter distraction-free focus mode">
+            <button type="button" id="toggle-ruler-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-pressed="false" aria-label="Toggle reading spotlight ruler" title="Reading Spotlight Ruler (R)">
+              Ruler
+            </button>
+
+            <button type="button" id="zen-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Enter distraction-free focus mode" title="Focus / Zen Mode (Z)">
               Focus
             </button>
 
-            <button type="button" id="dock-discuss-btn" class="btn btn-subtle btn-sm dock-show-xl" aria-label="Open issue discussion">
+            <button type="button" id="share-page-btn" class="btn btn-subtle btn-sm desktop-dock-only" title="Copy link to current page">
+              Share
+            </button>
+
+            <button type="button" id="dock-discuss-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Open issue discussion" title="Issue Discussion (GitHub)">
               Discuss
+            </button>
+
+            <button type="button" id="open-search-palette-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Search CS concepts (Ctrl+K)" title="Search Concepts (Ctrl+K)">
+              Find
+            </button>
+
+            <button type="button" id="dock-vault-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Open Portable Encrypted Vault" title="Portable Encrypted Vault">
+              Vault
+            </button>
+
+            <button type="button" id="dock-open-local-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Open local PDF from device" title="Open Local PDF">
+              Open PDF
+            </button>
+
+            <a id="download-pdf-link" class="btn btn-subtle btn-sm btn-icon desktop-dock-only" href="#" download hidden aria-label="Download PDF" title="Download PDF">
+              &#11015;
+            </a>
+
+            <button type="button" id="fullscreen-btn" class="btn btn-subtle btn-sm btn-icon desktop-dock-only" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+              &#9974;
+            </button>
+
+            <button type="button" id="shortcuts-btn" class="btn btn-subtle btn-sm btn-icon desktop-dock-only" aria-label="Keyboard shortcuts" title="Keyboard Shortcuts (?)">
+              ?
+            </button>
+
+            <button type="button" id="dock-guide-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Open Site Guide and Notice" title="Site Guide & Notice">
+              Guide
             </button>
           </div>
         </nav>
