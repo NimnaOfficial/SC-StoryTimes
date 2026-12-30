@@ -10,3 +10,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Creator Kit temporary per-issue workspace drafts
+creator-kit/workspace/*
+!creator-kit/workspace/.gitkeep

@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "SC-StoryTimes",
+  "artDirection": {
+    "styleName": "Clean Shonen-Tech Colored Manga",
+    "summary": "Modern high-resolution full-color manga / premium webtoon aesthetic with crisp dark ink linework, vibrant cel-shading, glowing holographic tech HUDs, uncluttered backgrounds, and mobile-first white speech bubbles.",
+    "aspectRatio": "9:16 portrait (1150x2044 web-optimized target)",
+    "linework": "Crisp dark ink (#111827) with clean weight variation; never muddy brushwork, sketchy cross-hatching, or heavy Western halftone grime.",
+    "coloring": "Vibrant cel-shading with clean 2-step light/shadow planes and crisp luminous cyan/gold holographic glows.",
+    "mangaCues": [
+      "Dynamic action speed lines during system crashes, deadlocks, or exam traps",
+      "Small comic sweat drops when Nima spots a tricky university exam gotcha",
+      "Sparkle highlights during 'Aha!' clarity breakthroughs",
+      "Occasional compact chibi reaction insets to reinforce memory tricks"
+    ],
+    "readabilityRules": {
+      "speechBubbles": "Pure white (#FFFFFF) fill with crisp dark ink outline (#0F172A), large bold dark lettering readable at 320px-390px mobile width",
+      "examKeywords": "Exact university syllabus keywords BOLDED in uppercase or crisp bold type inside speech bubbles and glowing HUD signs",
+      "diagrams": "Ultra-clean glowing 3D holographic HUD panels projected in mid-air by Gimi 2.0; never warped, skewed, or illegible",
+      "backgrounds": "Uncluttered, atmospheric, low-contrast environments so characters, white bubbles, and HUD diagrams pop immediately"
+    }
+  },
+  "mainCast": {
+    "nima": {
+      "id": "nima",
+      "name": "Nima",
+      "role": "Permanent Protagonist — University Software Engineering / CS / AI Student",
+      "personality": "Relatable, observant, curious, energetic, sharp university student preparing for CS/SE/AI exams; asks the exact questions students hesitate to ask.",
+      "lockRule": "IMMUTABLE FACE, HAIR, SKIN TONE, AGE & BUILD — NEVER change Nima's physical identity across panels or weekly issues. ONLY swap the outfit per module arc.",
+      "immutableTraits": {
+        "ethnicityAndAge": "Early-20s South Asian / Sri Lankan university male student",
+        "build": "Lean, agile, average-height university student build (~7-head manga proportions), clean-shaven, no glasses",
+        "faceStructure": "Clean oval-tapered jawline with gentle youthful chin, straight medium nose, warm expressive mouth",
+        "skinTone": {
+          "description": "Warm medium-brown / golden-tan complexion",
+          "baseHex": "#B87A52",
+          "shadowHex": "#965D3B",
+          "highlightHex": "#D2986F"
+        },
+        "hair": {
+          "description": "Short-to-medium wavy, slightly tousled dark espresso-brown hair with soft parted bangs curving across the forehead and natural flicked tips at sides and nape",
+          "baseHex": "#2C1E18",
+          "highlightHex": "#4A3429"
+        },
+        "eyebrows": {
+          "description": "Thick, well-defined expressive dark-brown eyebrows",
+          "hex": "#231712"
+        },
+        "eyes": {
+          "description": "Medium-large expressive dark-brown manga eyes with bright white sclera and crisp catchlights",
+          "irisHex": "#2B1A12"
+        },
+        "expressionVibe": "Curious, enthusiastic, relatable, determined when cracking tough exam concepts"
+      },
+      "swappableOutfitSlot": {
+        "rule": "Intentionally change clothes per university module arc to keep each weekly issue visually fresh while preserving Nima's locked face and body.",
+        "issue1Baseline": "Teal-slate zip-up hoodie over dark charcoal crew-neck tee, dark backpack, blue jeans, grey sneakers",
+        "modulePresets": {
+          "Data Warehousing & BI": "Teal-slate casual tech hoodie over charcoal tee, slim dark jeans, grey sneakers, student backpack",
+          "Operating Systems": "Charcoal tactical zip-up tech jacket over crisp white tee, slate utility trousers, minimalist sneakers",
+          "Computer Networks & Security": "Dark navy cyber-bomber jacket with subtle silver trim over heather-grey tee, dark cargo joggers, clean trainers",
+          "Data Structures & Algorithms": "Clean layered streetwear — olive overshirt over cream tee, tapered dark denim, white low-top sneakers",
+          "AI & Machine Learning": "Modern dark-slate varsity/lab zip jacket with subtle gold-trim cuff over black tee, dark chinos, athletic sneakers",
+          "Database Systems & SQL": "Cobalt-blue casual button-up overshirt rolled at sleeves over white tee, dark jeans, clean sneakers",
+          "Software Engineering & Cloud": "Warm terracotta-and-charcoal windbreaker over off-white tee, slim dark trousers, everyday campus sneakers"
+        }
+      },
+      "referenceFiles": {
+        "lockedFace": "creator-kit/references/nima-locked-face.png",
+        "lockedBody": "creator-kit/references/nima-locked-body.png",
+        "issue1Source": "stories/from-messy-receipts-to-smart-decisions/cast-nima.webp"
+      }
+    },
+    "gimi": {
+      "id": "gimi-v2",
+      "name": "Gimi 2.0",
+      "role": "Permanent Co-Protagonist — Intelligent AI Guide & Right-Hand Study Companion",
+      "personality": "Warm, clever, upbeat, slightly playful AI mentor who turns intimidating CS theory into crystal-clear visual worlds and exam memory hooks.",
+      "lockRule": "IMMUTABLE DESIGN & COLOR PALETTE — ALWAYS draw Gimi 2.0 with the exact spherical drone silhouette, owl/cat ear-fins, 5 signature hex colors, curved dark-glass visor with electric-cyan manga eyes (NO mouth), and floating cyan halo projector ring.",
+      "immutableDesign": {
+        "formAndScale": "Compact floating spherical AI companion drone, roughly basketball-sized, hovering effortlessly near Nima's shoulder",
+        "earFins": "Smooth articulated side ear-fins angled expressively like an alert owl/cat that tilt with mood (perked up when excited, flattened when warning of an exam trap)",
+        "visorAndEyes": "Curved glossy dark-glass front visor displaying bright animated electric-cyan manga eyes (^_^, O_O, >_<, smug half-lids, starry eyes) — STRICTLY NO robotic mouth and NO nose",
+        "foreheadCore": "Small glowing crimson diamond power-core gem centered on the forehead above the visor",
+        "signatureAction": "Thin floating electric-cyan holographic halo ring hovering above Gimi's head that projects crisp 3D holographic HUD diagrams, formulas, tables, and portals into mid-air"
+      },
+      "palette": [
+        { "name": "Matte Obsidian Carbon Shell", "hex": "#0B0D12", "usage": "Primary spherical body shell and visor housing" },
+        { "name": "Deep Sea-Blue Trim", "hex": "#0D2B52", "usage": "Structural seam trim, inner ear-fin bevels, and lower contour rings" },
+        { "name": "Dark Purple Accent Panels", "hex": "#2E1A47", "usage": "Side armor accent panels and articulated ear-fin bases" },
+        { "name": "Crimson Forehead Power Core Gem", "hex": "#DC143C", "usage": "Centered forehead diamond power-core gem" },
+        { "name": "Electric-Cyan Visor Eyes & Halo Ring", "hex": "#00F0FF", "usage": "Animated manga visor eyes, floating halo ring, and projected 3D HUD holograms" }
+      ],
+      "visorExpressions": [
+        { "code": "^_^", "mood": "Warm / Cheerful", "useCase": "Greeting, celebrating an Aha! moment, exam readiness" },
+        { "code": "O_O", "mood": "Alert / Shocked", "useCase": "System crash, deadlock, sudden race condition, exam trap warning" },
+        { "code": ">_<", "mood": "Focused / Intense", "useCase": "Heavy computation, crunching formulas, tight step-by-step math" },
+        { "code": "-_- / half-lid", "mood": "Playful / Smug", "useCase": "Catching a classic student misconception before the exam" },
+        { "code": "*_*", "mood": "Starry / Excited", "useCase": "Unveiling an elegant CS breakthrough or shortcut" }
+      ],
+      "referenceFiles": {
+        "conceptArt": "creator-kit/references/gimi-v2-concept.png",
+        "styleBoard": "creator-kit/references/cast-and-style-board.png"
+      }
+    }
+  },
+  "guestNpcRules": {
+    "countPerIssue": "1 to 2 memorable domain specialists per university module",
+    "visualContrastRule": "Guest NPCs MUST use distinct silhouettes and contrasting theme palettes (warm amber #D97706, emerald #059669, silver-gold #CA8A04, crimson-white lab coat, bronze steampunk, etc.) so they NEVER visually blend into Nima or Gimi 2.0's obsidian/deep-blue/purple/cyan palette.",
+    "examples": [
+      { "module": "Data Warehousing", "npc": "Dr. Data Audit", "palette": "Crisp white clinic coat + emerald/amber diagnostic badges" },
+      { "module": "Operating Systems", "npc": "Captain Mutex", "palette": "Emerald & brushed-steel Kernel Traffic Warden armor" },
+      { "module": "Computer Networks", "npc": "Router Rex", "palette": "Warm amber & copper Packet Dispatch Controller vest" },
+      { "module": "Algorithms", "npc": "Professor Big-O", "palette": "Silver-gold scholarly coat with glowing golden complexity spectacles" }
+    ]
+  },
+  "siteContentSchema": {
+    "catalogFile": "data/catalog.json",
+    "perIssueContentFile": "stories/<slug>/content.json",
+    "requiredArrays": ["cast", "keyTakeaways", "quiz", "pages"],
+    "targets": {
+      "keyTakeawaysCount": 12,
+      "quizBankCount": 15,
+      "quizDrawPerStudent": 6,
+      "voiceSpeakers": ["Nima", "Gimi", "Narrator", "<Guest NPC Name>"]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+SC-STORYTIMES COMIC LAYOUT & VISUAL PACING SPECIFICATION (NOTEBOOKLM SOURCE)
+============================================================================
+NOTE: Use this file strictly for visual layout, panel pacing, speech-bubble
+clarity, and holographic HUD diagram formatting. Source 100% of CS theory,
+formulas, definitions, and exam content from the uploaded university lectures.
+
+1. PAGE FORMAT & PANEL RHYTHM
+- Orientation: Vertical 9:16 portrait comic pages (built for mobile Webtoon
+  scroll and desktop single/2-page viewing).
+- Panel Count: 3 to 5 generous, well-spaced panels per page (never cramped).
+- Story Arc Across Pages:
+  * Page 1: Real-world crisis / relatable campus or industry failure hooking
+    Nima, immediate appearance of Gimi 2.0 opening a glowing cyan portal.
+  * Middle Pages: One cohesive syllabus topic per page (or 2 pages for heavy
+    math/diagrams). Introduce 1-2 Guest NPC specialists in contrasting colors.
+  * Final Page: Crisis solved in the real world + bold "EXAM SUMMARY ROADMAP"
+    with connected HUD recap nodes covering every core exam concept.
+
+2. SPEECH BUBBLE & TYPOGRAPHY CLARITY (MOBILE-FIRST 320px-390px)
+- Fill: Pure white (#FFFFFF) with crisp dark ink outline (#0F172A).
+- Text: Large, bold, clean dark sans-serif lettering—readable on small phones
+  without zooming.
+- Brevity: Keep each bubble concise (12-22 words max). Split longer dialogue
+  into two linked bubbles or back-and-forth exchanges between Nima and Gimi 2.0.
+- Keyword Highlighting: BOLD exact university exam terms, acronyms, and trap
+  phrases inside dialogue bubbles and HUD headers.
+
+3. HOLOGRAPHIC HUD DIAGRAMS & FORMULAS
+- Projected mid-air from Gimi 2.0's floating Electric-Cyan (#00F0FF) halo ring.
+- Container: Flat, front-facing dark obsidian-navy translucent panel (#0B1324)
+  with sharp cyan (#00F0FF) or warm gold (#FBBF24) border and crisp white/cyan
+  labels.
+- Legibility Rule: Keep all labels, arrows, table headers, code tokens, and
+  math equations strictly horizontal and unwarped. Never shrink formula text.
+- Math Rule: Show clear numbered steps (Formula -> Substitution -> Result)
+  whenever a lecture topic includes numeric calculations.
+
+4. CHARACTER CONSISTENCY & VISUAL CONTRAST
+- Nima: LOCKED face, tousled dark espresso-brown hair, warm brown skin,
+  thick dark eyebrows, dark-brown eyes, lean build. ONLY change outfit per
+  module prompt.
+- Gimi 2.0: LOCKED basketball-sized floating sphere, Matte Obsidian (#0B0D12),
+  Deep Sea-Blue (#0D2B52), Dark Purple (#2E1A47), Crimson forehead gem
+  (#DC143C), Electric-Cyan visor manga eyes (^_^, O_O, >_<) with NO mouth,
+  articulated owl/cat ear-fins, floating cyan halo ring.
+- Guest NPCs: Contrasting silhouettes & warm/emerald/gold palettes so they
+  stand out clearly from Nima and Gimi 2.0.
+
+5. MANGA EXPRESSIVENESS CHECKLIST
+- Use crisp action speed lines during errors, crashes, or urgent warnings.
+- Use small comic sweat drops when flagging common university exam traps.
+- Use bright sparkle cues and Gimi 2.0 ^_^ / *_* eyes on "Aha!" takeaways.
+- Keep backgrounds atmospheric and uncluttered so characters and study HUDs
+  always command instant focus.
