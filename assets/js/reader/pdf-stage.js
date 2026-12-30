@@ -441,16 +441,32 @@ export function createPdfStage({
     dom.pdfStage.removeAttribute("data-panning");
   });
 
-  // ---- Desktop Floating Bottom Bar: Smooth Drag-to-Scroll + Wheel Scroll ----
+  // ---- Desktop Floating Bottom Bar: Smooth Drag-to-Scroll + Wheel Scroll + Edge Nudges ----
+  const floatingDockWrap = document.querySelector(".floating-dock-wrap");
   const floatingDock = document.querySelector(".floating-dock");
+  const dockScrollLeftBtn = document.getElementById("dock-scroll-left-btn");
+  const dockScrollRightBtn = document.getElementById("dock-scroll-right-btn");
   if (floatingDock) {
     const syncDockScrollCues = () => {
       const maxScroll = Math.max(0, floatingDock.scrollWidth - floatingDock.clientWidth);
       const scrollable = maxScroll > 4;
+      const canLeft = scrollable && floatingDock.scrollLeft > 4;
+      const canRight = scrollable && floatingDock.scrollLeft < maxScroll - 4;
       floatingDock.setAttribute("data-scrollable", String(scrollable));
-      floatingDock.setAttribute("data-can-scroll-left", String(scrollable && floatingDock.scrollLeft > 4));
-      floatingDock.setAttribute("data-can-scroll-right", String(scrollable && floatingDock.scrollLeft < maxScroll - 4));
+      floatingDock.setAttribute("data-can-scroll-left", String(canLeft));
+      floatingDock.setAttribute("data-can-scroll-right", String(canRight));
+      if (floatingDockWrap) {
+        floatingDockWrap.setAttribute("data-can-scroll-left", String(canLeft));
+        floatingDockWrap.setAttribute("data-can-scroll-right", String(canRight));
+      }
     };
+
+    const nudgeDock = (delta) => {
+      floatingDock.scrollBy({ left: delta, behavior: "smooth" });
+      window.setTimeout(syncDockScrollCues, 220);
+    };
+    dockScrollLeftBtn?.addEventListener("click", () => nudgeDock(-200));
+    dockScrollRightBtn?.addEventListener("click", () => nudgeDock(200));
 
     let dockDrag = null;
     let suppressNextDockClick = false;

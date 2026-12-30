@@ -222,8 +222,18 @@
           </div>
         </main>
 
-        <!-- Floating Bottom Control Dock: Compact Pill on Mobile (<=860px) / Full Tool Bar on Desktop (>860px) -->
+        <!-- Floating Bottom Control Dock: Compact Pill on Mobile (<=860px) / Slim Horizontal-Scroll Bar on Desktop (>860px) -->
         <nav class="floating-dock-wrap" aria-label="PDF page, zoom, and studio controls">
+          <button
+            type="button"
+            id="dock-scroll-left-btn"
+            class="dock-scroll-btn dock-scroll-left"
+            aria-label="Scroll controls left"
+            title="Scroll tools left"
+            tabindex="-1"
+          >
+            &#8249;
+          </button>
           <div class="floating-dock">
             <button type="button" id="prev-page-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Previous page">
               &#8592;
@@ -317,6 +327,16 @@
               Guide
             </button>
           </div>
+          <button
+            type="button"
+            id="dock-scroll-right-btn"
+            class="dock-scroll-btn dock-scroll-right"
+            aria-label="Scroll controls right"
+            title="Scroll tools right"
+            tabindex="-1"
+          >
+            &#8250;
+          </button>
         </nav>
       </div>
 

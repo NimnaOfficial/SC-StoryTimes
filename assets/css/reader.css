@@ -187,7 +187,7 @@
   background-color: var(--stage-bg);
   background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
   background-size: 18px 18px;
-  padding: 18px 18px calc(104px + env(safe-area-inset-bottom, 0px));
+  padding: 18px 18px calc(72px + env(safe-area-inset-bottom, 0px));
   outline-offset: -4px;
   -webkit-overflow-scrolling: touch;
 }
@@ -360,6 +360,15 @@
 
   .voice-style-pills {
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  }
+
+  .panel-tabs {
+    gap: 2px;
+  }
+
+  .panel-tab {
+    padding: 0 7px;
+    font-size: 0.78rem;
   }
 }
 
@@ -873,13 +882,49 @@ html[data-text-scale="130"] .panel-tabs {
    ========================================================================== */
 .floating-dock-wrap {
   position: absolute;
-  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
   width: max-content;
-  max-width: calc(100% - 20px);
+  max-width: min(560px, calc(100% - 84px));
   pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.dock-scroll-btn {
+  display: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 0 var(--border-ink);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 150ms ease, background 150ms ease;
+  z-index: 2;
+}
+
+.dock-scroll-left {
+  left: -30px;
+}
+
+.dock-scroll-right {
+  right: -30px;
 }
 
 .floating-dock {
@@ -913,22 +958,6 @@ html[data-text-scale="130"] .panel-tabs {
 
 .floating-dock[data-dragging="true"] * {
   user-select: none;
-}
-
-/* Crisp inset shadow cues when desktop dock can be dragged left/right */
-.floating-dock[data-can-scroll-left="true"][data-can-scroll-right="false"] {
-  box-shadow: var(--comic-shadow), inset 16px 0 12px -12px rgba(15, 23, 42, 0.35);
-}
-
-.floating-dock[data-can-scroll-left="false"][data-can-scroll-right="true"] {
-  box-shadow: var(--comic-shadow), inset -16px 0 12px -12px rgba(15, 23, 42, 0.35);
-}
-
-.floating-dock[data-can-scroll-left="true"][data-can-scroll-right="true"] {
-  box-shadow:
-    var(--comic-shadow),
-    inset 16px 0 12px -12px rgba(15, 23, 42, 0.35),
-    inset -16px 0 12px -12px rgba(15, 23, 42, 0.35);
 }
 
 .floating-dock .btn-sm {
@@ -1044,6 +1073,108 @@ span.dock-show-sm {
   font-size: 0.82rem;
   font-weight: 700;
   flex-shrink: 0;
+}
+
+/* Desktop (>860px): Ultra-slim horizontal-scrolling bar (capped width, compact ~38px height, sleek flat pill buttons) */
+@media (min-width: 861px) {
+  .dock-scroll-btn {
+    display: inline-flex;
+  }
+
+  .floating-dock-wrap[data-can-scroll-left="true"] .dock-scroll-left,
+  .floating-dock-wrap[data-can-scroll-right="true"] .dock-scroll-right {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (hover: hover) {
+    .dock-scroll-btn:hover {
+      background: var(--comic-gold);
+      color: var(--comic-gold-ink);
+    }
+  }
+
+  .floating-dock {
+    gap: 3px;
+    padding: 3px 7px;
+    border-width: 2px;
+    box-shadow: 0 2px 0 var(--border-ink);
+  }
+
+  .floating-dock .btn-sm {
+    min-height: 28px;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-width: 1.5px;
+    border-color: transparent;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .floating-dock .btn-icon {
+    width: 28px;
+    min-width: 28px;
+    padding: 0;
+  }
+
+  @media (hover: hover) {
+    .floating-dock .btn-sm:hover {
+      background: var(--surface-alt);
+      border-color: var(--border-ink);
+      transform: none;
+    }
+  }
+
+  .floating-dock .btn-sm[aria-pressed="true"] {
+    background: var(--comic-gold);
+    color: var(--comic-gold-ink);
+    border-color: var(--border-ink);
+  }
+
+  .floating-dock .dock-divider {
+    height: 16px;
+    width: 1px;
+    margin: 0 2px;
+  }
+
+  .floating-dock .dock-page-form {
+    font-size: 0.75rem;
+    gap: 3px;
+  }
+
+  .floating-dock .dock-page-input {
+    width: 38px;
+    min-height: 26px;
+    height: 26px;
+    padding: 0 3px;
+    font-size: 0.78rem;
+    border-width: 1.5px;
+    border-radius: 999px;
+  }
+
+  .floating-dock .zoom-readout {
+    min-width: 36px;
+    font-size: 0.74rem;
+  }
+
+  .floating-dock[data-can-scroll-left="true"][data-can-scroll-right="false"] {
+    box-shadow: 0 2px 0 var(--border-ink), inset 14px 0 10px -10px rgba(15, 23, 42, 0.35);
+  }
+
+  .floating-dock[data-can-scroll-left="false"][data-can-scroll-right="true"] {
+    box-shadow: 0 2px 0 var(--border-ink), inset -14px 0 10px -10px rgba(15, 23, 42, 0.35);
+  }
+
+  .floating-dock[data-can-scroll-left="true"][data-can-scroll-right="true"] {
+    box-shadow:
+      0 2px 0 var(--border-ink),
+      inset 14px 0 10px -10px rgba(15, 23, 42, 0.35),
+      inset -14px 0 10px -10px rgba(15, 23, 42, 0.35);
+  }
 }
 
 /* Reading Spotlight Ruler */
