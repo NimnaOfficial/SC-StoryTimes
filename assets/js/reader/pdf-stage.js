@@ -1,0 +1,571 @@
+/* ==========================================================================
+   SC-StoryTimes Reader — PDF.js Canvas Stage, Gestures, Thumbnails, Ruler & Zen
+   ========================================================================== */
+
+import * as pdfjsLib from "../../vendor/pdfjs/pdf.min.mjs";
+import { announce, loadPrefs, savePrefs } from "../prefs.js";
+import { dom, state, updateBackdrop } from "./state.js";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "../../vendor/pdfjs/pdf.worker.min.mjs",
+  import.meta.url
+).href;
+
+export { pdfjsLib };
+
+export function createPdfStage({
+  onCurrentPageVisible,
+  onGoToPage,
+  onCloseLeft,
+  onOpenLocalFile,
+}) {
+  // Visual Comfort Filters Sync
+  function applyReaderVisualPrefs(prefs) {
+    dom.pdfStage.setAttribute("data-page-filter", prefs.pageFilter || "none");
+    dom.pdfStage.style.setProperty("--pdf-brightness", String((prefs.brightness || 100) / 100));
+    dom.pdfStage.style.setProperty("--pdf-contrast", String((prefs.contrast || 100) / 100));
+  }
+  applyReaderVisualPrefs(loadPrefs());
+  window.addEventListener("sc:prefs-changed", (e) => applyReaderVisualPrefs(e.detail));
+
+  async function extractPdfPageText(pageNum) {
+    if (!state.pdfDoc) return "";
+    if (state.extractedTextCache.has(pageNum)) return state.extractedTextCache.get(pageNum);
+    try {
+      const page = await state.pdfDoc.getPage(pageNum);
+      const content = await page.getTextContent();
+      const text = content.items
+        .map((i) => i.str || "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      state.extractedTextCache.set(pageNum, text);
+      return text;
+    } catch {
+      return "";
+    }
+  }
+
+  function computeScale(page) {
+    const unscaled = page.getViewport({ scale: 1, rotation: state.rotation });
+    const isCompactHeight = window.innerHeight <= 460;
+    const padX = window.innerWidth <= 600 ? 18 : 40;
+    const padY = isCompactHeight ? 74 : window.innerWidth <= 600 ? 108 : 124;
+    const availW = Math.max(240, dom.pdfStage.clientWidth - padX);
+    const availH = Math.max(220, dom.pdfStage.clientHeight - padY);
+
+    if (state.fitMode === "page") {
+      const wLimit = state.layoutMode === "spread" ? (availW - 20) / 2 : availW;
+      return Math.max(0.25, Math.min(wLimit / unscaled.width, availH / unscaled.height));
+    }
+    if (state.fitMode === "width") {
+      const targetW = state.layoutMode === "spread" ? (availW - 20) / 2 : Math.min(availW, 820);
+      return Math.max(0.25, targetW / unscaled.width);
+    }
+    return state.zoom;
+  }
+
+  function updateZoomUI(scale) {
+    if (state.fitMode === "page") {
+      dom.zoomReadout.textContent = "Fit P";
+    } else if (state.fitMode === "width") {
+      dom.zoomReadout.textContent = "Fit W";
+    } else {
+      dom.zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    }
+    dom.fitPageBtn.setAttribute("aria-pressed", String(state.fitMode === "page"));
+    dom.fitWidthBtn.setAttribute("aria-pressed", String(state.fitMode === "width"));
+  }
+
+  function updatePannableState() {
+    const canPan = dom.pdfStage.scrollWidth > dom.pdfStage.clientWidth + 6;
+    dom.pdfStage.setAttribute("data-pannable", String(canPan));
+  }
+
+  async function renderPageIntoSlot(pageNum, slot, { force = false } = {}) {
+    if (!state.pdfDoc || !slot) return;
+    if (!force && state.renderedPages.has(pageNum)) return;
+    state.renderedPages.add(pageNum);
+
+    try {
+      const page = await state.pdfDoc.getPage(pageNum);
+      const scale = computeScale(page);
+      updateZoomUI(scale);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+      const cssVp = page.getViewport({ scale, rotation: state.rotation });
+      const hiVp = page.getViewport({ scale: scale * dpr, rotation: state.rotation });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(hiVp.width);
+      canvas.height = Math.floor(hiVp.height);
+      canvas.style.width = `${Math.floor(cssVp.width)}px`;
+      canvas.style.height = `${Math.floor(cssVp.height)}px`;
+
+      const pageMeta = state.story?.pages?.find((p) => p.page === pageNum);
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute(
+        "aria-label",
+        pageMeta
+          ? `Page ${pageNum}: ${pageMeta.heading}. ${pageMeta.alt}`
+          : `Page ${pageNum} of ${state.totalPages}`
+      );
+
+      const prevTask = state.renderTasks.get(pageNum);
+      if (prevTask) {
+        try {
+          prevTask.cancel();
+        } catch {}
+      }
+
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const task = page.render({ canvasContext: ctx, viewport: hiVp });
+      state.renderTasks.set(pageNum, task);
+      await task.promise;
+
+      slot.style.width = `${Math.floor(cssVp.width)}px`;
+      slot.style.height = `${Math.floor(cssVp.height)}px`;
+
+      const oldCanvas = slot.querySelector("canvas");
+      const loadingEl = slot.querySelector(".pdf-page-loading");
+      if (loadingEl) loadingEl.remove();
+      if (oldCanvas) oldCanvas.replaceWith(canvas);
+      else slot.appendChild(canvas);
+
+      updatePannableState();
+    } catch (err) {
+      if (err?.name === "RenderingCancelledException") return;
+      state.renderedPages.delete(pageNum);
+    }
+  }
+
+  function getPagesToDisplay() {
+    if (state.layoutMode === "webtoon") {
+      return Array.from({ length: state.totalPages }, (_, i) => i + 1);
+    }
+    if (state.layoutMode === "spread") {
+      const start = state.currentPage % 2 === 0 ? Math.max(1, state.currentPage - 1) : state.currentPage;
+      const pair = [start];
+      if (start + 1 <= state.totalPages) pair.push(start + 1);
+      return pair;
+    }
+    return [state.currentPage];
+  }
+
+  function scrollStageToPage(pageNum, smooth = false) {
+    const slot = dom.pagesContainer.querySelector(`[data-page-number="${pageNum}"]`);
+    if (!slot) return;
+    const reduce = loadPrefs().reduceMotion;
+    dom.pdfStage.scrollTo({
+      top: Math.max(0, slot.offsetTop - 16),
+      behavior: smooth && !reduce ? "smooth" : "auto",
+    });
+  }
+
+  async function buildPagesLayout({ scrollToCurrent = false, preserveSlots = false } = {}) {
+    if (!state.pdfDoc) return;
+
+    const visiblePages = getPagesToDisplay();
+    const existingSlots = Array.from(dom.pagesContainer.querySelectorAll(".pdf-page-slot"));
+    const samePageSet =
+      preserveSlots &&
+      existingSlots.length === visiblePages.length &&
+      existingSlots.every((el, idx) => Number(el.dataset.pageNumber) === visiblePages[idx]);
+
+    if (samePageSet) {
+      state.renderedPages.clear();
+      if (state.layoutMode === "webtoon") {
+        const priority = [state.currentPage, state.currentPage - 1, state.currentPage + 1].filter(
+          (n) => n >= 1 && n <= state.totalPages
+        );
+        for (const n of priority) {
+          const slot = dom.pagesContainer.querySelector(`[data-page-number="${n}"]`);
+          if (slot) await renderPageIntoSlot(n, slot, { force: true });
+        }
+      } else {
+        for (const n of visiblePages) {
+          const slot = dom.pagesContainer.querySelector(`[data-page-number="${n}"]`);
+          if (slot) await renderPageIntoSlot(n, slot, { force: true });
+        }
+      }
+      return;
+    }
+
+    if (state.observer) {
+      state.observer.disconnect();
+      state.observer = null;
+    }
+    state.renderTasks.forEach((t) => {
+      try {
+        t.cancel();
+      } catch {}
+    });
+    state.renderTasks.clear();
+    state.renderedPages.clear();
+
+    dom.pagesContainer.setAttribute("data-layout", state.layoutMode);
+    dom.pagesContainer.replaceChildren();
+
+    const firstPage = await state.pdfDoc.getPage(1);
+    const baseScale = computeScale(firstPage);
+    const estVp = firstPage.getViewport({ scale: baseScale, rotation: state.rotation });
+    const estW = Math.floor(estVp.width);
+    const estH = Math.floor(estVp.height);
+    updateZoomUI(baseScale);
+
+    const frag = document.createDocumentFragment();
+    visiblePages.forEach((num) => {
+      const slot = document.createElement("div");
+      slot.className = "pdf-page-slot";
+      slot.dataset.pageNumber = String(num);
+      if (state.layoutMode !== "webtoon") {
+        slot.setAttribute("data-page-enter", "true");
+      }
+      slot.style.width = `${estW}px`;
+      slot.style.height = `${estH}px`;
+      slot.innerHTML = `<span class="pdf-page-badge">Page ${num} / ${state.totalPages}</span><div class="pdf-page-loading">Rendering page ${num}&hellip;</div>`;
+      frag.appendChild(slot);
+    });
+    dom.pagesContainer.appendChild(frag);
+
+    if (state.layoutMode === "webtoon") {
+      state.observer = new IntersectionObserver(
+        (entries) => {
+          let bestVisible = null;
+          entries.forEach((entry) => {
+            const num = Number(entry.target.dataset.pageNumber);
+            if (entry.isIntersecting) {
+              renderPageIntoSlot(num, entry.target);
+              if (!bestVisible || entry.intersectionRatio > bestVisible.ratio) {
+                bestVisible = { num, ratio: entry.intersectionRatio };
+              }
+            }
+          });
+          if (bestVisible && bestVisible.num !== state.currentPage) {
+            onCurrentPageVisible?.(bestVisible.num);
+          }
+        },
+        { root: dom.pdfStage, rootMargin: "700px 0px 700px 0px", threshold: [0.05, 0.4, 0.7] }
+      );
+      dom.pagesContainer.querySelectorAll(".pdf-page-slot").forEach((s) => state.observer.observe(s));
+
+      const currSlot = dom.pagesContainer.querySelector(`[data-page-number="${state.currentPage}"]`);
+      if (currSlot) {
+        await renderPageIntoSlot(state.currentPage, currSlot);
+        if (scrollToCurrent) scrollStageToPage(state.currentPage, false);
+      }
+    } else {
+      for (const num of visiblePages) {
+        const slot = dom.pagesContainer.querySelector(`[data-page-number="${num}"]`);
+        await renderPageIntoSlot(num, slot);
+      }
+      dom.pdfStage.scrollTop = 0;
+    }
+  }
+
+  let refitTimer = null;
+  function scheduleRefit() {
+    if (!state.pdfDoc) return;
+    window.clearTimeout(refitTimer);
+    refitTimer = window.setTimeout(() => {
+      buildPagesLayout({ preserveSlots: true });
+    }, 110);
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    const stageResizeObserver = new ResizeObserver(() => {
+      updateBackdrop();
+      if (state.fitMode !== "custom") scheduleRefit();
+    });
+    stageResizeObserver.observe(dom.pdfStage);
+  } else {
+    window.addEventListener("resize", () => {
+      updateBackdrop();
+      if (state.fitMode !== "custom") scheduleRefit();
+    });
+  }
+
+  // ---- Layout Mode Controls ----
+  function syncLayoutButtons() {
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-mode") === state.layoutMode));
+    });
+  }
+  syncLayoutButtons();
+
+  document.querySelectorAll("[data-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-mode");
+      state.layoutMode = mode;
+      state.fitMode = mode === "webtoon" ? "width" : "page";
+      savePrefs({ readingMode: mode });
+      syncLayoutButtons();
+      buildPagesLayout({ scrollToCurrent: true, preserveSlots: false });
+      announce(`Switched to ${mode} reading layout.`);
+    });
+  });
+
+  // ---- Zoom, Fit & Rotate ----
+  async function stepZoom(delta) {
+    if (!state.pdfDoc) return;
+    const page = await state.pdfDoc.getPage(state.currentPage);
+    const currentScale = computeScale(page);
+    state.fitMode = "custom";
+    state.zoom = Math.max(0.35, Math.min(2.6, Number((currentScale + delta).toFixed(2))));
+    buildPagesLayout({ preserveSlots: true });
+    announce(`Zoom ${Math.round(state.zoom * 100)} percent.`);
+  }
+
+  dom.zoomInBtn.addEventListener("click", () => stepZoom(0.15));
+  dom.zoomOutBtn.addEventListener("click", () => stepZoom(-0.15));
+  dom.fitWidthBtn.addEventListener("click", () => {
+    state.fitMode = "width";
+    buildPagesLayout({ preserveSlots: true });
+    announce("Zoom set to fit width.");
+  });
+  dom.fitPageBtn.addEventListener("click", () => {
+    state.fitMode = "page";
+    buildPagesLayout({ preserveSlots: true });
+    announce("Zoom set to fit full page.");
+  });
+  dom.rotateBtn.addEventListener("click", () => {
+    state.rotation = (state.rotation + 90) % 360;
+    buildPagesLayout({ preserveSlots: true });
+    announce(`Rotated page to ${state.rotation} degrees.`);
+  });
+
+  // ---- Gestures: Ctrl+Wheel, Double-Click, Drag-Pan & Swipe ----
+  dom.pdfStage.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        stepZoom(e.deltaY < 0 ? 0.14 : -0.14);
+      }
+    },
+    { passive: false }
+  );
+
+  dom.pdfStage.addEventListener("dblclick", async (e) => {
+    if (!state.pdfDoc || !e.target.closest(".pdf-page-slot")) return;
+    if (state.fitMode === "custom") {
+      state.fitMode = state.layoutMode === "webtoon" ? "width" : "page";
+    } else {
+      const page = await state.pdfDoc.getPage(state.currentPage);
+      state.fitMode = "custom";
+      state.zoom = Math.min(2.2, Number((computeScale(page) * 1.45).toFixed(2)));
+    }
+    buildPagesLayout({ preserveSlots: true });
+  });
+
+  let panStart = null;
+  dom.pdfStage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || dom.pdfStage.getAttribute("data-pannable") !== "true") return;
+    panStart = { x: e.clientX, y: e.clientY, left: dom.pdfStage.scrollLeft, top: dom.pdfStage.scrollTop };
+    dom.pdfStage.setAttribute("data-panning", "true");
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!panStart) return;
+    dom.pdfStage.scrollLeft = panStart.left - (e.clientX - panStart.x);
+    dom.pdfStage.scrollTop = panStart.top - (e.clientY - panStart.y);
+  });
+  window.addEventListener("pointerup", () => {
+    if (!panStart) return;
+    panStart = null;
+    dom.pdfStage.removeAttribute("data-panning");
+  });
+
+  let touchStart = null;
+  dom.pdfStage.addEventListener(
+    "touchstart",
+    (e) => {
+      if (
+        e.touches.length === 1 &&
+        state.layoutMode !== "webtoon" &&
+        dom.pdfStage.scrollWidth <= dom.pdfStage.clientWidth + 8
+      ) {
+        touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+    },
+    { passive: true }
+  );
+  dom.pdfStage.addEventListener(
+    "touchend",
+    (e) => {
+      if (!touchStart || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStart.x;
+      const dy = e.changedTouches[0].clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) dom.nextPageBtn.click();
+        else dom.prevPageBtn.click();
+      }
+    },
+    { passive: true }
+  );
+
+  // ---- Thumbnails Rail ----
+  async function renderThumbnails() {
+    if (!state.pdfDoc || state.thumbsRenderedForDoc === state.pdfDoc) return;
+    state.thumbsRenderedForDoc = state.pdfDoc;
+    dom.panelThumbs.replaceChildren();
+
+    for (let num = 1; num <= state.totalPages; num += 1) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "thumb-btn";
+      btn.dataset.page = String(num);
+      if (num === state.currentPage) btn.setAttribute("aria-current", "page");
+      const heading = state.story?.pages?.find((p) => p.page === num)?.heading;
+      btn.setAttribute("aria-label", heading ? `Jump to page ${num}: ${heading}` : `Jump to page ${num}`);
+      btn.innerHTML = `
+        <div class="thumb-canvas-wrap" data-thumb-slot="${num}"><small>${num}</small></div>
+        <span class="thumb-label">Page ${num}</span>
+      `;
+      btn.addEventListener("click", () => {
+        onGoToPage?.(num);
+        onCloseLeft?.();
+      });
+      dom.panelThumbs.appendChild(btn);
+    }
+
+    for (let num = 1; num <= state.totalPages; num += 1) {
+      if (state.thumbsRenderedForDoc !== state.pdfDoc) return;
+      try {
+        const page = await state.pdfDoc.getPage(num);
+        const vp = page.getViewport({ scale: 1 });
+        const thumbVp = page.getViewport({ scale: 155 / vp.width });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(thumbVp.width);
+        canvas.height = Math.floor(thumbVp.height);
+        const ctx = canvas.getContext("2d", { alpha: false });
+        await page.render({ canvasContext: ctx, viewport: thumbVp }).promise;
+        const slot = dom.panelThumbs.querySelector(`[data-thumb-slot="${num}"]`);
+        if (slot) slot.replaceChildren(canvas);
+      } catch {}
+    }
+  }
+
+  // ---- Reading Spotlight Ruler, Zen Mode, Fullscreen & Shortcuts Dialog ----
+  function updateRulerPosition(y) {
+    const bandHeight = 220;
+    const clamped = Math.max(0, Math.min(window.innerHeight - bandHeight, y - bandHeight / 2));
+    state.rulerTop = clamped + bandHeight / 2;
+    dom.readingRuler.style.setProperty("--ruler-top", `${clamped}px`);
+    dom.readingRuler.style.setProperty("--ruler-height", `${bandHeight}px`);
+  }
+
+  function setRulerActive(active) {
+    state.rulerActive = active;
+    dom.readingRuler.setAttribute("data-active", String(active));
+    dom.toggleRulerBtn.setAttribute("aria-pressed", String(active));
+    updateRulerPosition(state.rulerTop);
+    announce(active ? "Reading spotlight ruler enabled." : "Reading spotlight ruler disabled.");
+  }
+
+  dom.toggleRulerBtn.addEventListener("click", () => setRulerActive(!state.rulerActive));
+  window.addEventListener("pointermove", (e) => {
+    if (state.rulerActive) updateRulerPosition(e.clientY);
+  });
+
+  function setZenMode(active) {
+    document.body.setAttribute("data-zen", String(active));
+    announce(active ? "Focus mode enabled. Press Escape to exit." : "Exited focus mode.");
+    scheduleRefit();
+  }
+  dom.zenBtn.addEventListener("click", () => setZenMode(true));
+  dom.exitZenBtn.addEventListener("click", () => setZenMode(false));
+
+  dom.fullscreenBtn.addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        announce("Entered fullscreen.");
+      } else {
+        await document.exitFullscreen();
+        announce("Exited fullscreen.");
+      }
+    } catch {
+      announce("Fullscreen is unavailable in this browser.");
+    }
+  });
+
+  let shortcutsTrigger = null;
+  dom.shortcutsBtn.addEventListener("click", () => {
+    shortcutsTrigger = document.activeElement;
+    dom.shortcutsDialog.showModal();
+    dom.closeShortcutsBtn.focus();
+  });
+  dom.closeShortcutsBtn.addEventListener("click", () => dom.shortcutsDialog.close());
+  dom.shortcutsDialog.addEventListener("close", () => shortcutsTrigger?.focus());
+  if (typeof HTMLDialogElement !== "undefined" && !("closedBy" in HTMLDialogElement.prototype)) {
+    const isOutsideShortcuts = (e) => {
+      const rect = dom.shortcutsDialog.getBoundingClientRect();
+      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+    };
+    let pressedOutsideShortcuts = false;
+    dom.shortcutsDialog.addEventListener("pointerdown", (e) => {
+      pressedOutsideShortcuts = isOutsideShortcuts(e);
+    });
+    dom.shortcutsDialog.addEventListener("pointerup", (e) => {
+      if (pressedOutsideShortcuts && isOutsideShortcuts(e)) dom.shortcutsDialog.close();
+      pressedOutsideShortcuts = false;
+    });
+  }
+
+  // ---- Local PDF Dropzone ----
+  function showLocalDropzone() {
+    dom.readerTitle.textContent = "Local PDF Preview";
+    document.title = "Local PDF Preview — SC-StoryTimes Studio";
+    dom.downloadLink.hidden = true;
+    if (dom.saveOfflineBtn) dom.saveOfflineBtn.hidden = true;
+    dom.pagesContainer.innerHTML = `
+      <div id="dropzone" class="local-dropzone">
+        <span class="comic-stamp" style="margin-bottom: 12px">PRIVATE PREVIEW</span>
+        <h2 style="margin: 0 0 10px; font-family: var(--font-display)">Drop any PDF here to preview</h2>
+        <p style="margin: 0 0 20px; color: var(--ink-muted)">
+          Renders 100% locally in your browser—nothing is uploaded—with Single, Webtoon, and 2-Page layouts,
+          energetic read aloud, visual comfort filters, reading ruler, and personal study notes.
+        </p>
+        <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap">
+          <button type="button" id="dropzone-pick-btn" class="btn btn-primary">Choose PDF file</button>
+          <a class="btn btn-comic-gold" href="reader.html">Open latest CS issue</a>
+        </div>
+      </div>
+    `;
+    const dz = document.getElementById("dropzone");
+    document.getElementById("dropzone-pick-btn")?.addEventListener("click", () => dom.localPdfInput.click());
+    ["dragenter", "dragover"].forEach((ev) =>
+      dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.setAttribute("data-dragover", "true");
+      })
+    );
+    ["dragleave", "drop"].forEach((ev) =>
+      dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.setAttribute("data-dragover", "false");
+      })
+    );
+    dz.addEventListener("drop", (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"))) {
+        onOpenLocalFile?.(file);
+      } else {
+        announce("Please drop a valid PDF file.");
+      }
+    });
+  }
+
+  return {
+    extractPdfPageText,
+    buildPagesLayout,
+    scrollStageToPage,
+    scheduleRefit,
+    stepZoom,
+    renderThumbnails,
+    setRulerActive,
+    setZenMode,
+    showLocalDropzone,
+  };
+}

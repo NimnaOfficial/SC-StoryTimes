@@ -8,17 +8,22 @@ Weekly illustrated **Computer Science** stories hosted on GitHub Pages, paired w
 
 ## Features
 
-- **Custom Reliable PDF.js Reader** (vendored locally — zero third-party CDN risk):
+- **Custom Reliable PDF.js Reader** (vendored locally, modular native ES modules under `assets/js/reader/` — zero third-party CDN or bundler risk):
   - **3 Reading Modes**: Continuous Webtoon scroll (built for 9:16 portrait comics), Single Page, and 2-Page Spread.
   - **Accessibility & Visual Comfort Suite**:
     - 4 themes: Paper Light, Studio Dark, Warm Sepia, and High Contrast (WCAG AAA).
     - PDF page filters: Warm Night Tint, Smart Dark Pages, High Contrast Boost, Grayscale, and Color-Vision Assist (Protanopia, Deuteranopia, Tritanopia) plus Brightness/Contrast sliders.
     - Readable typography toggles: Default, Atkinson Hyperlegible, and Wide-Spaced dyslexia-friendly mode + UI text scaling (100% / 115% / 130%).
-    - **Synced Page Transcripts & Read-Aloud (Web Speech API)** with auto-advance and speed control.
-    - **Exam Notes Cheat Sheet** with jump-to-page links.
+    - **Synced Page Transcripts & Friendly Emotional Read-Aloud (Web Speech API)** (`Energetic Boy`, `Comic Cast`, `Calm Study`) with auto-advance, `Test Voice`, and speed/pitch control.
+    - **Active Recall Exam Cheat Sheet**, **Cryptographically Randomized CS Quiz**, and **Personal Notes + 25-min Pomodoro + `.md` Export**.
     - **Reading Spotlight Ruler** (ADHD / low-vision panel focus aid).
     - Full keyboard navigation (`?` for shortcuts), screen-reader live announcements, bookmarks, persistent reading progress, and Focus (Zen) mode.
+  - **Offline-First & On-Demand Issue Saving**: Slim app-shell Service Worker (`sw.js`) caches opened PDFs automatically plus an explicit **Save Offline / Saved Offline ✓** button on every story card and in the Reader top bar.
   - **Private Local PDF Preview**: Open or drag-and-drop any local PDF directly in the reader before publishing.
+- **Scalable Multi-Issue Data Architecture**:
+  - Lightweight [`data/catalog.json`](data/catalog.json) keeps homepage loads fast even with 100+ weekly issues.
+  - Heavy per-issue study payloads (`cast`, `keyTakeaways`, `quiz`, `pages`) live in `stories/<slug>/content.json` and load on demand.
+  - Automated CI validation in [`.github/workflows/validate.yml`](.github/workflows/validate.yml) checks `publish_story.py`, JSON schemas, referenced media assets, and ES module syntax on every push and PR.
 
 ## Published Issues
 
@@ -42,17 +47,20 @@ python scripts/publish_story.py "path\to\Your_New_Story.pdf" `
 This script automatically:
 1. Compresses the raw bitmap PDF (~70 MB → ~5–6 MB, ~90% smaller) into `stories/<slug>/story.pdf`.
 2. Generates fast `cover.webp` and `cover.jpg` thumbnails from Page 1.
-3. Adds the new issue to `data/stories.json` (where you can optionally add per-page `pages` transcripts and `keyTakeaways` exam notes).
+3. Updates lightweight `data/catalog.json` (including `searchableKeywords` built from exam concepts) and creates/updates `stories/<slug>/content.json` while preserving all existing hand-authored `cast`, `keyTakeaways`, `quiz`, `pages`, `characters`, and custom fields.
+4. Auto-bumps `CACHE_VERSION` and `RUNTIME_CACHE` in `sw.js` so returning readers immediately get the new issue catalog.
 
 Then commit and push to `main`:
 
 ```powershell
 git add .
 git commit -m "Publish Issue #2: Your Story Title"
-git push
+git -c http.postBuffer=1048576 -c http.version=HTTP/2 push origin main
 ```
 
-GitHub Pages automatically deploys the updated static site in seconds.
+GitHub Actions validates schemas/assets/JS syntax automatically, and GitHub Pages deploys the updated static site in seconds.
+
+For the full technical deep dive, see [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md).
 
 ## License
 

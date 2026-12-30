@@ -1,11 +1,13 @@
 /* ==========================================================================
-   SC-StoryTimes — Offline Engine, Smart Network Rollback & Friendly Errors
+   SC-StoryTimes — Offline Engine, Split Catalog/Content Fetchers & Rollback
    ========================================================================== */
 
 import { announce } from "./prefs.js";
 
-const CATALOG_CACHE_KEY = "sc_storytimes_catalog_backup_v1";
+const CATALOG_CACHE_KEY = "sc_storytimes_catalog_backup_v2";
 const OUTBOX_KEY = "sc_storytimes_feedback_outbox_v1";
+const RUNTIME_CACHE_PREFIX = "sc-storytimes-runtime-";
+const DEFAULT_RUNTIME_CACHE = "sc-storytimes-runtime-v6";
 
 /**
  * Convert technical JS/network/PDF exceptions into warm, clear, actionable human messages.
@@ -19,7 +21,7 @@ export function friendlyErrorMessage(err, context = "general") {
       return "Looks like your internet dropped for a second! Don't worry—we safely saved your note on this device and will send it automatically when you're back online.";
     }
     if (context === "pdf") {
-      return "Your internet disconnected before this PDF finished downloading. Previously opened stories still work offline, or you can preview any PDF saved on your device.";
+      return "Your internet disconnected before this PDF finished downloading. Previously opened or saved stories still work offline, or you can preview any PDF saved on your device.";
     }
     return "You appear to be offline right now. Cached stories, notes, and quizzes still work—check your connection and tap Retry when ready.";
   }
@@ -44,11 +46,11 @@ export function friendlyErrorMessage(err, context = "general") {
 }
 
 /**
- * Fetch stories.json with automatic localStorage backup rollback if offline.
+ * Fetch lightweight data/catalog.json with localStorage backup rollback if offline.
  */
 export async function fetchCatalogResilient() {
   try {
-    const resp = await fetch("data/stories.json", { cache: "no-cache" });
+    const resp = await fetch("data/catalog.json", { cache: "no-cache" });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
     try {
@@ -67,6 +69,103 @@ export async function fetchCatalogResilient() {
     } catch {}
     throw err;
   }
+}
+
+/**
+ * Fetch per-issue heavy study content (stories/<slug>/content.json) with
+ * per-story localStorage fallback and graceful empty default for fresh issues.
+ */
+export async function fetchStoryContentResilient(slug) {
+  const empty = { slug, cast: [], keyTakeaways: [], quiz: [], pages: [] };
+  if (!slug) return { data: empty, fromCache: false };
+
+  const storageKey = `sc_storytimes_content_${slug}_v1`;
+  try {
+    const resp = await fetch(`stories/${encodeURIComponent(slug)}/content.json`, { cache: "no-cache" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const raw = await resp.json();
+    const data = { ...empty, ...raw };
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ data, savedAt: Date.now() }));
+    } catch {}
+    return { data, fromCache: false };
+  } catch {
+    try {
+      const cached = localStorage.getItem(storageKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed?.data) {
+          return { data: { ...empty, ...parsed.data }, fromCache: true };
+        }
+      }
+    } catch {}
+    return { data: empty, fromCache: true };
+  }
+}
+
+/**
+ * On-Demand Offline Issue Caching (Cache API)
+ */
+async function resolveRuntimeCacheName() {
+  if (!("caches" in window)) return DEFAULT_RUNTIME_CACHE;
+  try {
+    const keys = await window.caches.keys();
+    const runtimeKeys = keys.filter((k) => k.startsWith(RUNTIME_CACHE_PREFIX)).sort();
+    return runtimeKeys[runtimeKeys.length - 1] || DEFAULT_RUNTIME_CACHE;
+  } catch {
+    return DEFAULT_RUNTIME_CACHE;
+  }
+}
+
+export async function isIssueCachedOffline(story) {
+  if (!story?.pdfPath || !("caches" in window)) return false;
+  try {
+    const match = await window.caches.match(new URL(story.pdfPath, window.location.href).href);
+    return Boolean(match);
+  } catch {
+    return false;
+  }
+}
+
+export async function saveIssueOffline(story) {
+  if (!story?.slug || !story?.pdfPath) {
+    return { ok: false, reason: "Missing issue metadata." };
+  }
+  if (!("caches" in window)) {
+    return { ok: false, reason: "Offline storage requires HTTPS or localhost in a modern browser." };
+  }
+
+  const contentUrl = `stories/${encodeURIComponent(story.slug)}/content.json`;
+  const urls = new Set([story.pdfPath, contentUrl, story.coverWebp, story.coverJpg].filter(Boolean));
+
+  // Include cast portrait images if available
+  const { data: content } = await fetchStoryContentResilient(story.slug);
+  (content.cast || []).forEach((c) => {
+    if (c?.avatar) urls.add(c.avatar);
+  });
+
+  const cacheName = await resolveRuntimeCacheName();
+  const cache = await window.caches.open(cacheName);
+
+  let pdfCached = false;
+  let cachedCount = 0;
+
+  for (const relUrl of urls) {
+    const absUrl = new URL(relUrl, window.location.href).href;
+    try {
+      const resp = await fetch(absUrl, { cache: "no-cache" });
+      if (resp.ok && resp.status === 200) {
+        await cache.put(absUrl, resp.clone());
+        cachedCount += 1;
+        if (relUrl === story.pdfPath) pdfCached = true;
+      }
+    } catch {
+      const existing = await window.caches.match(absUrl);
+      if (existing && relUrl === story.pdfPath) pdfCached = true;
+    }
+  }
+
+  return { ok: pdfCached, cachedCount };
 }
 
 /**

@@ -1,11 +1,11 @@
 /* ==========================================================================
-   SC-StoryTimes Offline-First Service Worker
-   Keeps Library, Student PDF Studio, Comics, Transcripts & Quizzes working
-   seamlessly even if the internet suddenly disconnects.
+   SC-StoryTimes Offline-First Service Worker (Scalable Multi-Issue Edition)
+   Precaches only the slim app shell & catalog.json; caches opened or saved
+   story PDFs, content.json, and covers on demand into RUNTIME_CACHE.
    ========================================================================== */
 
-const CACHE_VERSION = "sc-storytimes-v5";
-const RUNTIME_CACHE = "sc-storytimes-runtime-v5";
+const CACHE_VERSION = "sc-storytimes-v6";
+const RUNTIME_CACHE = "sc-storytimes-runtime-v6";
 
 const CORE_ASSETS = [
   "./",
@@ -20,30 +20,24 @@ const CORE_ASSETS = [
   "./assets/js/net.js",
   "./assets/js/library.js",
   "./assets/js/reader.js",
+  "./assets/js/reader/state.js",
+  "./assets/js/reader/pdf-stage.js",
+  "./assets/js/reader/voice-studio.js",
+  "./assets/js/reader/study-tools.js",
   "./assets/vendor/pdfjs/pdf.min.mjs",
   "./assets/vendor/pdfjs/pdf.worker.min.mjs",
-  "./data/stories.json",
-  "./stories/from-messy-receipts-to-smart-decisions/cover.webp",
-  "./stories/from-messy-receipts-to-smart-decisions/cover.jpg",
-  "./stories/from-messy-receipts-to-smart-decisions/cast-nima.webp",
-  "./stories/from-messy-receipts-to-smart-decisions/cast-gimi.webp",
-  "./stories/from-messy-receipts-to-smart-decisions/cast-doctor.webp",
+  "./data/catalog.json",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then(async (cache) => {
-      // Cache core app shell reliably; tolerate individual failures gracefully
-      await Promise.allSettled(
+    caches.open(CACHE_VERSION).then((cache) =>
+      Promise.allSettled(
         CORE_ASSETS.map((url) =>
           cache.add(new Request(url, { cache: "reload" })).catch(() => {})
         )
-      );
-      // Warm Story #1 PDF in background so offline reading works immediately
-      cache
-        .add(new Request("./stories/from-messy-receipts-to-smart-decisions/story.pdf"))
-        .catch(() => {});
-    })
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -90,20 +84,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML navigations & stories.json: Network-First with immediate Cache fallback
+  // HTML navigations, catalog.json & per-issue content.json: Network-First with Cache fallback
   const isDocOrData =
     request.mode === "navigate" ||
     url.pathname.endsWith(".html") ||
     url.pathname.endsWith("/") ||
-    url.pathname.endsWith("stories.json");
+    url.pathname.endsWith("catalog.json") ||
+    url.pathname.endsWith("content.json");
 
   if (isDocOrData) {
+    const targetCache = url.pathname.endsWith("content.json") ? RUNTIME_CACHE : CACHE_VERSION;
     event.respondWith(
       fetch(request)
         .then((resp) => {
           if (resp.ok) {
             const copy = resp.clone();
-            caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
+            caches.open(targetCache).then((c) => c.put(request, copy));
           }
           return resp;
         })
@@ -122,7 +118,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets, PDF.js modules, Covers & Story PDFs: Cache-First with background update
+  // Static assets, PDF.js modules, Covers, Cast Portraits & Story PDFs: Cache-First with background refresh
   event.respondWith(
     caches.match(request, { ignoreSearch: false }).then((cached) => {
       const fetchPromise = fetch(request)

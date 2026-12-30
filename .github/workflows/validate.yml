@@ -1,0 +1,173 @@
+name: Validate SC-StoryTimes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    name: Validate Scripts, Schemas & ES Modules
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Compile Python publisher script
+        run: python -m py_compile scripts/publish_story.py
+
+      - name: Validate catalog.json, content.json files, and referenced assets
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path(".")
+          errors = []
+
+          catalog_path = root / "data" / "catalog.json"
+          if not catalog_path.is_file():
+              print("ERROR: data/catalog.json is missing", file=sys.stderr)
+              sys.exit(1)
+
+          try:
+              catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          except Exception as exc:
+              print(f"ERROR: data/catalog.json is not valid JSON: {exc}", file=sys.stderr)
+              sys.exit(1)
+
+          if not isinstance(catalog.get("site"), dict):
+              errors.append("catalog.json: missing or invalid 'site' object")
+
+          stories = catalog.get("stories")
+          if not isinstance(stories, list) or len(stories) == 0:
+              errors.append("catalog.json: 'stories' must be a non-empty list")
+              stories = []
+
+          required_story_keys = [
+              "slug",
+              "issue",
+              "title",
+              "subtitle",
+              "topic",
+              "tags",
+              "publishedDate",
+              "pageCount",
+              "readMinutes",
+              "pdfPath",
+              "pdfBytes",
+              "pdfSizeLabel",
+              "coverWebp",
+              "coverJpg",
+              "summary",
+              "characters",
+              "searchableKeywords",
+          ]
+
+          seen_slugs = set()
+          seen_issues = set()
+
+          for idx, story in enumerate(stories):
+              label = f"catalog.json stories[{idx}] ({story.get('slug', 'unknown')})"
+              for key in required_story_keys:
+                  if key not in story:
+                      errors.append(f"{label}: missing required key '{key}'")
+
+              slug = story.get("slug")
+              issue = story.get("issue")
+              if not isinstance(slug, str) or not slug.strip():
+                  errors.append(f"{label}: 'slug' must be a non-empty string")
+              elif slug in seen_slugs:
+                  errors.append(f"{label}: duplicate slug '{slug}'")
+              else:
+                  seen_slugs.add(slug)
+
+              if not isinstance(issue, int) or issue < 1:
+                  errors.append(f"{label}: 'issue' must be a positive integer")
+              elif issue in seen_issues:
+                  errors.append(f"{label}: duplicate issue number {issue}")
+              else:
+                  seen_issues.add(issue)
+
+              for asset_key in ("pdfPath", "coverWebp", "coverJpg"):
+                  rel = story.get(asset_key)
+                  if not isinstance(rel, str) or not rel.strip():
+                      errors.append(f"{label}: '{asset_key}' must be a non-empty path")
+                  elif not (root / rel).is_file():
+                      errors.append(f"{label}: referenced {asset_key} '{rel}' does not exist on disk")
+
+              if slug:
+                  content_file = root / "stories" / slug / "content.json"
+                  if not content_file.is_file():
+                      errors.append(f"{label}: missing per-issue content file '{content_file.as_posix()}'")
+
+          content_files = sorted(root.glob("stories/*/content.json"))
+          if not content_files:
+              errors.append("No stories/*/content.json files found")
+
+          required_content_keys = ["slug", "issue", "cast", "keyTakeaways", "quiz", "pages"]
+
+          for cf in content_files:
+              rel_cf = cf.as_posix()
+              try:
+                  data = json.loads(cf.read_text(encoding="utf-8"))
+              except Exception as exc:
+                  errors.append(f"{rel_cf}: invalid JSON ({exc})")
+                  continue
+
+              for key in required_content_keys:
+                  if key not in data:
+                      errors.append(f"{rel_cf}: missing required key '{key}'")
+
+              folder_slug = cf.parent.name
+              if data.get("slug") != folder_slug:
+                  errors.append(f"{rel_cf}: 'slug' ({data.get('slug')}) does not match folder '{folder_slug}'")
+
+              for list_key in ("cast", "keyTakeaways", "quiz", "pages"):
+                  if list_key in data and not isinstance(data[list_key], list):
+                      errors.append(f"{rel_cf}: '{list_key}' must be a list")
+
+              for c_idx, member in enumerate(data.get("cast") or []):
+                  avatar = member.get("avatar") if isinstance(member, dict) else None
+                  if avatar:
+                      if not (root / avatar).is_file():
+                          errors.append(f"{rel_cf}: cast[{c_idx}] avatar '{avatar}' does not exist on disk")
+
+              for q_idx, q in enumerate(data.get("quiz") or []):
+                  if not isinstance(q, dict):
+                      errors.append(f"{rel_cf}: quiz[{q_idx}] must be an object")
+                      continue
+                  opts = q.get("options")
+                  ans = q.get("answerIndex")
+                  if not isinstance(opts, list) or len(opts) < 2:
+                      errors.append(f"{rel_cf}: quiz[{q_idx}] must have at least 2 options")
+                  elif not isinstance(ans, int) or ans < 0 or ans >= len(opts):
+                      errors.append(f"{rel_cf}: quiz[{q_idx}] answerIndex {ans} out of range")
+
+          if errors:
+              print("Validation failed:", file=sys.stderr)
+              for err in errors:
+                  print(f"  - {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"OK: Validated catalog.json ({len(stories)} stories) and {len(content_files)} content.json file(s).")
+          PY
+
+      - name: Syntax-check all JavaScript & ES Module files
+        run: |
+          for file in sw.js assets/js/*.js assets/js/reader/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done

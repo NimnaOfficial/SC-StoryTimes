@@ -1,16 +1,19 @@
 /* ==========================================================================
-   SC-StoryTimes — Homepage Library, Cast Showcase & Formspree AJAX Feedback
+   SC-StoryTimes — Homepage Library, Cast Showcase, Save Offline & Formspree
    ========================================================================== */
 
 import { announce, getReadingProgress, initA11yDialog } from "./prefs.js";
 import {
   clearQueuedFeedback,
   fetchCatalogResilient,
+  fetchStoryContentResilient,
   flushFeedbackOutbox,
   friendlyErrorMessage,
   getQueuedFeedback,
   initOfflineAndResilience,
+  isIssueCachedOffline,
   queueFeedbackItem,
+  saveIssueOffline,
   showToast,
 } from "./net.js";
 
@@ -35,6 +38,7 @@ const feedbackStorySelect = document.getElementById("fb-story");
 let allStories = [];
 let activeTag = "all";
 let searchQuery = "";
+const offlineSavedSlugs = new Set();
 
 function escapeHtml(str = "") {
   return String(str)
@@ -65,6 +69,8 @@ function renderFeatured(story) {
     : `reader.html?story=${encodeURIComponent(story.slug)}`;
   const quizUrl = `reader.html?story=${encodeURIComponent(story.slug)}&tab=quiz`;
   const primaryLabel = resumePage ? `Continue on page ${resumePage}` : `Read Issue #${story.issue}`;
+  const hasQuiz = Number(story.quizCount || 0) > 0;
+  const hasAudio = Boolean(story.hasTranscript);
 
   featuredContainer.innerHTML = `
     <article class="hero-comic-spread anim-enter">
@@ -110,13 +116,13 @@ function renderFeatured(story) {
             <li>${story.pageCount} illustrated pages</li>
             <li>~${story.readMinutes} min read</li>
             <li>PDF ${escapeHtml(story.pdfSizeLabel)}</li>
-            ${story.pages?.length ? "<li>Friendly Emotional Voice Audio</li>" : ""}
-            ${story.quiz?.length ? `<li>Randomized Exam Quiz (${story.quiz.length}-Q Bank)</li>` : ""}
+            ${hasAudio ? "<li>Friendly Emotional Voice Audio</li>" : ""}
+            ${hasQuiz ? `<li>Randomized Exam Quiz (${story.quizCount}-Q Bank)</li>` : ""}
           </ul>
 
           <div class="featured-actions">
             <a class="btn btn-primary" href="${readerUrl}">${primaryLabel}</a>
-            ${story.quiz?.length ? `<a class="btn btn-comic-gold" href="${quizUrl}">Take Exam Quiz</a>` : ""}
+            ${hasQuiz ? `<a class="btn btn-comic-gold" href="${quizUrl}">Take Exam Quiz</a>` : ""}
             <a class="btn btn-subtle" href="${escapeHtml(story.pdfPath)}" download>
               Download PDF (${escapeHtml(story.pdfSizeLabel)})
             </a>
@@ -135,8 +141,7 @@ function renderFeatured(story) {
   `;
 }
 
-function renderCast(story) {
-  const cast = story?.cast || [];
+function renderCast(cast = []) {
   if (!cast.length) {
     castSection.hidden = true;
     return;
@@ -195,14 +200,23 @@ function matchesStory(story) {
       story.subtitle,
       story.topic,
       story.summary,
+      story.searchableKeywords || "",
       ...(story.tags || []),
-      ...(story.keyTakeaways || []).map((k) => `${k.term} ${k.detail}`),
     ]
       .join(" ")
       .toLowerCase();
     if (!haystack.includes(q)) return false;
   }
   return true;
+}
+
+function syncOfflineButtonsInGrid() {
+  storyGrid.querySelectorAll("button[data-save-offline]").forEach((btn) => {
+    const slug = btn.getAttribute("data-save-offline");
+    const saved = offlineSavedSlugs.has(slug);
+    btn.setAttribute("aria-pressed", String(saved));
+    btn.textContent = saved ? "Saved Offline ✓" : "Save Offline";
+  });
 }
 
 function renderGrid() {
@@ -235,6 +249,7 @@ function renderGrid() {
       const href = resumePage
         ? `reader.html?story=${encodeURIComponent(story.slug)}&page=${resumePage}`
         : `reader.html?story=${encodeURIComponent(story.slug)}`;
+      const savedOffline = offlineSavedSlugs.has(story.slug);
 
       const tagsHtml = (story.tags || [])
         .slice(0, 4)
@@ -258,7 +273,18 @@ function renderGrid() {
             <ul class="story-card-tags" aria-label="Topics covered">${tagsHtml}</ul>
             <div class="story-card-footer">
               <span class="story-card-meta">${story.pageCount} pages &bull; ${escapeHtml(story.pdfSizeLabel)}</span>
-              <a class="btn btn-primary btn-sm" href="${href}">${resumePage ? `Page ${resumePage}` : "Read"}</a>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center">
+                <button
+                  type="button"
+                  class="btn btn-subtle btn-sm"
+                  data-save-offline="${escapeHtml(story.slug)}"
+                  aria-pressed="${savedOffline}"
+                  aria-label="Save ${escapeHtml(story.title)} for offline reading"
+                >
+                  ${savedOffline ? "Saved Offline ✓" : "Save Offline"}
+                </button>
+                <a class="btn btn-primary btn-sm" href="${href}">${resumePage ? `Page ${resumePage}` : "Read"}</a>
+              </div>
             </div>
           </div>
         </article>
@@ -285,6 +311,35 @@ function renderGrid() {
 
   storyGrid.innerHTML = cardsHtml + upcomingHtml;
 }
+
+storyGrid.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-save-offline]");
+  if (!btn) return;
+  const slug = btn.getAttribute("data-save-offline");
+  const story = allStories.find((s) => s.slug === slug);
+  if (!story) return;
+
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+  announce(`Saving ${story.title} for offline reading.`);
+
+  try {
+    const res = await saveIssueOffline(story);
+    if (res.ok) {
+      offlineSavedSlugs.add(slug);
+      syncOfflineButtonsInGrid();
+      showToast(`Saved "${story.title}" for offline reading!`, { variant: "success" });
+    } else {
+      syncOfflineButtonsInGrid();
+      showToast(res.reason || "Could not cache this issue offline right now.", { variant: "warn" });
+    }
+  } catch (err) {
+    syncOfflineButtonsInGrid();
+    showToast(friendlyErrorMessage(err, "pdf"), { variant: "warn" });
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 tagFilters.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-tag]");
@@ -421,7 +476,6 @@ function initFeedbackForm() {
       if (k !== "_gotcha") payloadObj[k] = v;
     });
 
-    // Smart Offline Rollback: if already offline, queue immediately without losing the user's message!
     if (navigator.onLine === false) {
       queueFeedbackItem(payloadObj);
       form.reset();
@@ -435,7 +489,7 @@ function initFeedbackForm() {
 
     const origLabel = submitBtn.textContent;
     submitBtn.disabled = true;
-    submitBtn.textContent = "Sending...";
+    submitBtn.textContent = "Sending…";
 
     try {
       const response = await fetch(form.action, {
@@ -470,7 +524,6 @@ function initFeedbackForm() {
         announce(errText);
       }
     } catch (err) {
-      // Mid-flight network cut rollback: save to local outbox so the user never loses what they wrote!
       queueFeedbackItem(payloadObj);
       form.reset();
       renderOutboxBar();
@@ -490,14 +543,34 @@ function initFeedbackForm() {
 const feedbackCtrl = initFeedbackForm();
 initOfflineAndResilience({ onBackOnline: () => feedbackCtrl.tryFlushOutbox() });
 
+async function hydrateOfflineStatuses(stories) {
+  await Promise.all(
+    stories.map(async (story) => {
+      if (await isIssueCachedOffline(story)) {
+        offlineSavedSlugs.add(story.slug);
+      }
+    })
+  );
+  syncOfflineButtonsInGrid();
+}
+
 async function init() {
   try {
     const { data: catalog, fromCache } = await fetchCatalogResilient();
     allStories = catalog.stories || [];
     renderFeatured(allStories[0]);
-    renderCast(allStories[0]);
     renderTagFilters(allStories);
     renderGrid();
+
+    // Load latest issue's per-issue content.json for Cast Showcase & check offline cache status
+    if (allStories[0]) {
+      fetchStoryContentResilient(allStories[0].slug).then(({ data: content }) => {
+        renderCast(content?.cast || []);
+      });
+    } else {
+      renderCast([]);
+    }
+    hydrateOfflineStatuses(allStories);
 
     if (fromCache) {
       showToast("Loaded your saved offline catalog—stories and quizzes are ready!", { variant: "warn" });

@@ -1,0 +1,44 @@
+{
+  "site": {
+    "name": "SC-StoryTimes",
+    "tagline": "Weekly illustrated Computer Science stories with a built-in accessible PDF reader.",
+    "author": "Nimna",
+    "cadence": "New CS story every week"
+  },
+  "stories": [
+    {
+      "slug": "from-messy-receipts-to-smart-decisions",
+      "issue": 1,
+      "title": "From Messy Receipts to Smart Decisions",
+      "subtitle": "Data Warehousing, ETL, Dimensional Modeling & OLAP",
+      "topic": "Data Warehousing",
+      "tags": [
+        "OLTP",
+        "Data Warehouse",
+        "ETL",
+        "Preprocessing",
+        "Star Schema",
+        "SCD",
+        "OLAP"
+      ],
+      "publishedDate": "2026-12-29",
+      "pageCount": 13,
+      "readMinutes": 6,
+      "pdfPath": "stories/from-messy-receipts-to-smart-decisions/story.pdf",
+      "pdfBytes": 6506704,
+      "pdfSizeLabel": "6.2 MB",
+      "archivePdfUrl": "",
+      "coverWebp": "stories/from-messy-receipts-to-smart-decisions/cover.webp",
+      "coverJpg": "stories/from-messy-receipts-to-smart-decisions/cover.jpg",
+      "summary": "When a 5-year sales report freezes MegaMart's checkout registers at 6 PM rush, Nima and Gimi follow a receipt into the Data Warehouse to master S-I-N-T, ETL pipelines, data cleaning, Star vs. Snowflake schemas, SCDs, and the 5 OLAP moves.",
+      "characters": [
+        "Nima (University Student)",
+        "Gimi (AI Guide Robot)",
+        "Dr. Data Audit (Dirty Data Clinic Specialist)"
+      ],
+      "hasTranscript": true,
+      "quizCount": 15,
+      "searchableKeywords": "OLTP vs. Data Warehouse, S-I-N-T Properties, SMART KPIs First, ETL & Load Modes, Data Warehouse vs. Data Lake & ELT, Data Cleaning & Binning, Normalization & Reduction, Inmon (Top-Down) vs. Kimball (Bottom-Up), Star vs. Snowflake & Fact Grain, Slowly Changing Dimensions (SCDs), OLAP Engines, 5 OLAP Operations"
+    }
+  ]
+}
