@@ -694,6 +694,17 @@ kbd {
 }
 
 /* ==========================================================================
+   Fluid Spacing Scale (8px Grid + clamp() Fluid Gutters)
+   ========================================================================== */
+:root {
+  --gutter: clamp(12px, 3vw, 28px);
+  --space-section: clamp(24px, 4.5vw, 52px);
+  --space-card: clamp(14px, 2.4vw, 26px);
+  --dialog-pad-x: clamp(14px, 2.5vw, 22px);
+  --dialog-pad-y: clamp(10px, 2dvh, 16px);
+}
+
+/* ==========================================================================
    Offline Save / Unsave Tag Pill
    ========================================================================== */
 .offline-unsave-tag {
@@ -710,17 +721,11 @@ kbd {
 
 /* ==========================================================================
    Portable Encrypted Vault Dialog (#vault-dialog) & Welcome Notice (#welcome-notice-dialog)
-   Shared across Homepage and Student PDF Studio, matching all 4 WCAG themes.
+   Intrinsic container-query scaling — zero clipped headers/footers at any size or zoom!
    ========================================================================== */
-dialog.vault-dialog,
-dialog.notice-dialog {
-  width: min(640px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-}
-
 .vault-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 6px;
   padding: 4px;
   border-radius: var(--radius-sm);
@@ -738,9 +743,9 @@ dialog.notice-dialog {
   font-weight: 700;
   font-size: 0.84rem;
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .vault-tab[aria-selected="true"] {
@@ -754,7 +759,7 @@ dialog.notice-dialog {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 14px;
+  padding: clamp(10px, 1.8vw, 14px);
   border-radius: var(--radius-sm);
   border: 2px solid var(--border-ink);
   background: var(--surface-alt);
@@ -764,10 +769,11 @@ dialog.notice-dialog {
   display: flex;
   gap: 8px;
   align-items: stretch;
+  flex-wrap: wrap;
 }
 
 .vault-key-row input {
-  flex: 1;
+  flex: 1 1 160px;
   min-width: 0;
   font-size: max(1rem, 16px);
 }
@@ -782,6 +788,7 @@ dialog.notice-dialog {
   border: 1.5px solid var(--border-ink);
   background: var(--surface);
   color: var(--ink-muted);
+  max-width: 100%;
 }
 
 .vault-strength-pill[data-level="weak"] {
@@ -803,11 +810,12 @@ dialog.notice-dialog {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .vault-stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -820,11 +828,12 @@ dialog.notice-dialog {
   border-radius: var(--radius-sm);
   border: 2px solid var(--border-subtle);
   background: var(--surface-alt);
+  min-width: 0;
 }
 
 .vault-stat strong {
   font-family: var(--font-mono);
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -842,7 +851,11 @@ dialog.notice-dialog {
 }
 
 .vault-actions-row .btn {
-  flex: 1 1 200px;
+  flex: 1 1 min(200px, 100%);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  padding: 8px 12px;
 }
 
 .vault-radio-pill {
@@ -856,6 +869,7 @@ dialog.notice-dialog {
   font-weight: 600;
   font-size: 0.86rem;
   cursor: pointer;
+  min-width: 0;
 }
 
 .vault-offline-header {
@@ -877,10 +891,16 @@ dialog.notice-dialog {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   border: 2px solid var(--border-subtle);
   background: var(--surface-alt);
+}
+
+.vault-offline-row > div {
+  min-width: 0;
+  flex: 1 1 160px;
 }
 
 .vault-cloud-card {
@@ -902,7 +922,12 @@ dialog.notice-dialog {
 .notice-title-wrap {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.notice-title-wrap > div:last-child {
   min-width: 0;
 }
 
@@ -913,27 +938,28 @@ dialog.notice-dialog {
 }
 
 .notice-emblem img {
-  width: 40px;
-  height: 40px;
+  width: clamp(32px, 5vw, 40px);
+  height: clamp(32px, 5vw, 40px);
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--border-ink);
   background: var(--surface);
+  flex-shrink: 0;
 }
 
 .notice-emblem img + img {
-  margin-left: -12px;
+  margin-left: -10px;
 }
 
 .notice-intro {
   margin: 0;
-  font-size: 0.94rem;
+  font-size: clamp(0.86rem, 1.4vw, 0.94rem);
   color: var(--ink-muted);
 }
 
 .notice-cards-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 10px;
 }
 
@@ -941,23 +967,24 @@ dialog.notice-dialog {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 13px;
+  padding: clamp(10px, 1.8vw, 13px);
   border-radius: var(--radius-sm);
   border: 2px solid var(--border-ink);
   background: var(--surface-alt);
   box-shadow: 3px 3px 0 var(--border-ink);
+  min-width: 0;
 }
 
 .notice-card h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.96rem;
+  font-size: clamp(0.9rem, 1.5vw, 0.98rem);
   color: var(--ink);
 }
 
 .notice-card p {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: clamp(0.8rem, 1.3vw, 0.85rem);
   color: var(--ink-muted);
   line-height: 1.45;
 }
@@ -975,11 +1002,31 @@ dialog.notice-dialog {
   text-align: center;
   line-height: 1.2;
   padding: 6px 10px;
+  max-width: 100%;
 }
 
 .notice-footer {
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+}
+
+/* Container-Query Intrinsic Breakpoints inside ALL Dialogs (adapts to dialog width & text-scale!) */
+@container sc-dialog (min-inline-size: 380px) {
+  .vault-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container sc-dialog (min-inline-size: 440px) {
+  .vault-stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container sc-dialog (min-inline-size: 490px) {
+  .notice-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Collapsible Giscus Discussion Card inside Study Studio */
@@ -1014,6 +1061,7 @@ dialog.notice-dialog {
   background: var(--comic-gold);
   color: var(--comic-gold-ink);
   border: 1.5px solid var(--border-ink);
+  flex-shrink: 0;
 }
 
 .discussion-body {
@@ -1025,11 +1073,12 @@ dialog.notice-dialog {
   padding-top: 10px;
 }
 
-/* Reader dialog form controls inside modals on both pages */
+/* Dialog form controls shared on both Homepage & Reader */
 dialog .field-group {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 dialog .field-label {
@@ -1046,6 +1095,7 @@ dialog .field-hint {
 dialog .field-input,
 dialog .field-textarea {
   width: 100%;
+  min-width: 0;
   padding: 9px 11px;
   border-radius: var(--radius-sm);
   border: 2px solid var(--border-subtle);
@@ -1058,7 +1108,7 @@ dialog .form-banner {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   border: 2px solid var(--border-ink);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
 }
 
@@ -1072,15 +1122,9 @@ dialog .form-banner-error {
   color: #991b1b;
 }
 
-@media (max-width: 600px) {
-  .notice-cards-grid {
-    grid-template-columns: 1fr;
-  }
-  .vault-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .vault-tabs {
-    grid-template-columns: 1fr;
+@media (max-width: 520px) {
+  .notice-emblem {
+    display: none;
   }
   .notice-footer,
   dialog.vault-dialog .dialog-footer {
@@ -1089,12 +1133,11 @@ dialog .form-banner-error {
   }
 }
 
-@media (max-height: 460px) {
-  dialog.vault-dialog,
-  dialog.notice-dialog {
-    max-height: calc(100dvh - 12px);
-  }
+@media (max-height: 520px) {
   .notice-emblem {
+    display: none;
+  }
+  dialog .comic-stamp {
     display: none;
   }
 }

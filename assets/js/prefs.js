@@ -196,7 +196,10 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
     } else {
       dialog.setAttribute("open", "");
     }
-    closeBtn?.focus();
+    const body = dialog.querySelector(".dialog-body");
+    if (body) body.scrollTop = 0;
+    dialog.scrollTop = 0;
+    closeBtn?.focus({ preventScroll: true });
   };
 
   openBtn?.addEventListener("click", () => openModal(openBtn));

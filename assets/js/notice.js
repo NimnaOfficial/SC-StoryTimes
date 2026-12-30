@@ -225,7 +225,10 @@ export function initWelcomeNotice({
     dontShowCheckbox.checked = isWelcomeDismissed();
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
-    gotItBtn.focus();
+    const body = dialog.querySelector(".dialog-body");
+    if (body) body.scrollTop = 0;
+    dialog.scrollTop = 0;
+    gotItBtn.focus({ preventScroll: true });
   }
 
   // Auto-open on fresh session or reload unless permanently dismissed

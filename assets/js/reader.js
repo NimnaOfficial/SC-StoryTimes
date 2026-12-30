@@ -165,33 +165,42 @@ dom.sharePageBtn.addEventListener("click", async () => {
   }
 });
 
-// Save / Unsave Issue Offline Toggle Button
+// Save / Unsave Issue Offline Toggle Buttons (Topbar + Study Studio mobile/tablet mirror)
+const studioSaveOfflineBtn = document.getElementById("reader-studio-save-offline-btn");
+const offlineToggleBtns = [dom.saveOfflineBtn, studioSaveOfflineBtn].filter(Boolean);
+
 async function syncReaderSaveOfflineBtn(story) {
-  if (!dom.saveOfflineBtn) return;
+  if (!offlineToggleBtns.length) return;
   if (!story?.pdfPath) {
-    dom.saveOfflineBtn.hidden = true;
+    offlineToggleBtns.forEach((b) => {
+      b.hidden = true;
+    });
     return;
   }
-  dom.saveOfflineBtn.hidden = false;
   const cached = await isIssueCachedOffline(story);
-  dom.saveOfflineBtn.setAttribute("aria-pressed", String(cached));
-  dom.saveOfflineBtn.title = cached ? "Remove offline copy" : "Save issue for offline reading";
-  dom.saveOfflineBtn.setAttribute(
-    "aria-label",
-    cached ? `Saved offline — remove offline copy of ${story.title}` : `Save ${story.title} for offline reading`
-  );
-  dom.saveOfflineBtn.innerHTML = cached
-    ? `Saved Offline &#10003; <span class="offline-unsave-tag">Unsave</span>`
-    : "Save Offline";
+  offlineToggleBtns.forEach((b) => {
+    b.hidden = false;
+    b.setAttribute("aria-pressed", String(cached));
+    b.title = cached ? "Remove offline copy" : "Save issue for offline reading";
+    b.setAttribute(
+      "aria-label",
+      cached ? `Saved offline — remove offline copy of ${story.title}` : `Save ${story.title} for offline reading`
+    );
+    b.innerHTML = cached
+      ? `Saved Offline &#10003; <span class="offline-unsave-tag">Unsave</span>`
+      : "Save Offline";
+  });
 }
 
-dom.saveOfflineBtn?.addEventListener("click", async () => {
+async function handleReaderOfflineToggle() {
   if (!state.story) return;
-  const currentlySaved = dom.saveOfflineBtn.getAttribute("aria-pressed") === "true";
-  dom.saveOfflineBtn.disabled = true;
+  const currentlySaved = offlineToggleBtns[0]?.getAttribute("aria-pressed") === "true";
+  offlineToggleBtns.forEach((b) => {
+    b.disabled = true;
+    b.textContent = currentlySaved ? "Removing…" : "Saving…";
+  });
 
   if (currentlySaved) {
-    dom.saveOfflineBtn.textContent = "Removing…";
     announce(`Removing offline copy of ${state.story.title}.`);
     try {
       await unsaveIssueOffline(state.story);
@@ -201,12 +210,13 @@ dom.saveOfflineBtn?.addEventListener("click", async () => {
       await syncReaderSaveOfflineBtn(state.story);
       showToast(friendlyErrorMessage(err, "storage"), { variant: "warn" });
     } finally {
-      dom.saveOfflineBtn.disabled = false;
+      offlineToggleBtns.forEach((b) => {
+        b.disabled = false;
+      });
     }
     return;
   }
 
-  dom.saveOfflineBtn.textContent = "Saving…";
   announce(`Saving ${state.story.title} for offline reading.`);
   try {
     const res = await saveIssueOffline(state.story);
@@ -220,8 +230,15 @@ dom.saveOfflineBtn?.addEventListener("click", async () => {
     await syncReaderSaveOfflineBtn(state.story);
     showToast(friendlyErrorMessage(err, "pdf"), { variant: "warn" });
   } finally {
-    dom.saveOfflineBtn.disabled = false;
+    offlineToggleBtns.forEach((b) => {
+      b.disabled = false;
+    });
   }
+}
+
+offlineToggleBtns.forEach((b) => b.addEventListener("click", handleReaderOfflineToggle));
+document.getElementById("reader-studio-open-local-btn")?.addEventListener("click", () => {
+  dom.localPdfInput?.click();
 });
 
 // Portable Vault & Welcome Notice Integration

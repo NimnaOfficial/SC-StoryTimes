@@ -662,7 +662,10 @@ export function initVaultDialog({ getStories = () => [], onOfflineChanged = null
     activateTab(initialTab);
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
-    keyInput.focus();
+    const body = dialog.querySelector(".dialog-body");
+    if (body) body.scrollTop = 0;
+    dialog.scrollTop = 0;
+    keyInput.focus({ preventScroll: true });
   }
 
   return { openModal, refreshOffline: renderOfflineTab };

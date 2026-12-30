@@ -16,12 +16,12 @@
 .header-inner {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 10px 20px;
+  padding: clamp(8px, 1.5vw, 12px) var(--gutter);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 8px clamp(10px, 2vw, 18px);
 }
 
 .header-right {
@@ -29,14 +29,16 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px 14px;
+  gap: 8px 12px;
   margin-inline-start: auto;
+  min-width: 0;
 }
 
 .header-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
 .brand-link {
@@ -105,10 +107,10 @@
 .page-main {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 28px max(16px, env(safe-area-inset-left, 0px)) 72px max(16px, env(safe-area-inset-right, 0px));
+  padding: clamp(16px, 3vw, 32px) max(var(--gutter), env(safe-area-inset-left, 0px)) clamp(44px, 6vw, 72px) max(var(--gutter), env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
-  gap: 44px;
+  gap: var(--space-section);
 }
 
 /* Reserve Hero & Cast Heights to Eliminate CLS (web-perf) */
@@ -972,10 +974,13 @@
   }
 }
 
-/* Native <dialog> Modal for Accessibility Settings & Shortcuts */
+/* Native <dialog> Modal — True Flex-Column Shell (Zero Clipped Headers or Footers at ANY Size/Zoom!) */
 dialog.a11y-dialog {
-  width: min(540px, calc(100% - 24px));
-  max-height: calc(100dvh - 32px);
+  width: min(560px, calc(100% - clamp(16px, 4vw, 32px)));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - clamp(16px, 4dvh, 36px));
+  margin: auto;
   padding: 0;
   border: 3px solid var(--border-ink);
   border-radius: var(--radius-md);
@@ -983,6 +988,16 @@ dialog.a11y-dialog {
   color: var(--ink);
   box-shadow: var(--comic-shadow);
   overflow: hidden;
+}
+
+dialog.a11y-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.a11y-dialog.vault-dialog,
+dialog.a11y-dialog.notice-dialog {
+  width: min(680px, calc(100% - clamp(16px, 4vw, 32px)));
 }
 
 dialog.a11y-dialog:modal {
@@ -996,11 +1011,12 @@ dialog.a11y-dialog::backdrop {
 }
 
 .dialog-header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 15px 20px;
+  gap: 10px;
+  padding: clamp(10px, 2dvh, 16px) clamp(14px, 2.5vw, 22px);
   border-bottom: 2px solid var(--border-ink);
   background: var(--surface-alt);
 }
@@ -1008,17 +1024,23 @@ dialog.a11y-dialog::backdrop {
 .dialog-header h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: clamp(1.02rem, 2.2vw, 1.22rem);
+  line-height: 1.2;
 }
 
 .dialog-body {
-  padding: 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding: clamp(12px, 2.2dvh, 20px) clamp(14px, 2.5vw, 22px);
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
-  max-height: calc(100dvh - 150px);
+  container-type: inline-size;
+  container-name: sc-dialog;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: clamp(12px, 2dvh, 18px);
 }
 
 .pref-group {
@@ -1044,8 +1066,15 @@ dialog.a11y-dialog::backdrop {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+@container sc-dialog (max-inline-size: 390px) {
+  .option-grid,
+  .option-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
 .choice-btn {
-  min-height: 42px;
+  min-height: 40px;
   padding: 8px 12px;
   border: 2px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -1055,6 +1084,9 @@ dialog.a11y-dialog::backdrop {
   font-size: 0.88rem;
   cursor: pointer;
   text-align: start;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .choice-btn:hover {
@@ -1113,12 +1145,20 @@ dialog.a11y-dialog::backdrop {
 }
 
 .dialog-footer {
-  padding: 14px 20px;
+  flex: 0 0 auto;
+  padding: clamp(10px, 1.8dvh, 14px) clamp(14px, 2.5vw, 22px);
   border-top: 2px solid var(--border-subtle);
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   background: var(--surface-alt);
+}
+
+.dialog-footer .btn {
+  white-space: normal;
+  text-align: center;
 }
 
 /* Responsive Breakpoints (content-driven) */
