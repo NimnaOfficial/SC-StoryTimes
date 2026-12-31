@@ -1073,10 +1073,11 @@ kbd {
 .pm-header {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-bottom: 2.5px solid var(--border-ink);
   background-color: var(--surface-alt);
   background-image: radial-gradient(var(--halftone-dot) 1px, transparent 1px);
@@ -1086,8 +1087,9 @@ kbd {
 .pm-brand-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 0;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 152px;
 }
 
 .pm-emblem {
@@ -1097,8 +1099,8 @@ kbd {
 }
 
 .pm-emblem img {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--border-ink);
@@ -1113,8 +1115,9 @@ kbd {
 .pm-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   line-height: 1.15;
+  white-space: nowrap;
 }
 
 .pm-net-pill {
@@ -1124,6 +1127,7 @@ kbd {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .pm-net-pill::before {

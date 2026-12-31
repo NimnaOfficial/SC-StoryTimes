@@ -1054,9 +1054,9 @@ export function createPdfInspector({ onGoToPage, onRerenderPages, onScanComplete
 
       <div class="dialog-footer inspector-footer">
         <span style="font-size: 0.78rem; color: var(--ink-muted)">100% Client-Side &middot; Zero Upload</span>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap">
-          <button type="button" id="inspector-export-json" class="btn btn-subtle btn-sm" disabled>Export Report (.json)</button>
-          <button type="button" id="inspector-export-md" class="btn btn-comic-gold btn-sm" disabled>Export Report (.md)</button>
+        <div class="inspector-export-actions">
+          <button type="button" id="inspector-export-json" class="btn btn-subtle btn-sm" disabled>Export (.json)</button>
+          <button type="button" id="inspector-export-md" class="btn btn-comic-gold btn-sm" disabled>Export (.md)</button>
         </div>
       </div>
     `;
@@ -1221,20 +1221,6 @@ export function createPdfInspector({ onGoToPage, onRerenderPages, onScanComplete
       qr: rep.links.filter((l) => l.sources.includes("QR Code")).length,
     };
 
-    const filtered = rep.links.filter((l) => {
-      if (linkFilter === "external" && l.kind !== "external") return false;
-      if (linkFilter === "internal" && l.kind !== "internal") return false;
-      if (linkFilter === "warnings" && !(l.safety?.severity === "danger" || l.safety?.severity === "warn" || l.safety?.blocked)) return false;
-      if (linkFilter === "entity" && l.kind !== "entity") return false;
-      if (linkFilter === "qr" && !l.sources.includes("QR Code")) return false;
-      if (linkSearchQuery) {
-        const q = linkSearchQuery.toLowerCase();
-        const hay = `${l.url} ${l.display} ${l.entityType} ${l.sources.join(" ")} ${(l.safety?.flags || []).join(" ")}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
     const hasBarcode = typeof window.BarcodeDetector === "function";
 
     panels.links.innerHTML = `
@@ -1267,79 +1253,95 @@ export function createPdfInspector({ onGoToPage, onRerenderPages, onScanComplete
         <div id="insp-qr-status" class="insp-muted" role="status" aria-live="polite" style="font-size: 0.8rem"></div>
       </div>
 
-      <div class="insp-list">
-        ${
-          filtered.length
-            ? filtered
-                .map((l, idx) => {
-                  const sev = l.safety?.severity || "clean";
-                  return `
-                    <article class="insp-card" data-severity="${escapeHtml(sev)}">
-                      <div class="insp-card-top">
-                        <div class="insp-chip-list">
-                          <span class="insp-badge" data-severity="${escapeHtml(sev)}">${escapeHtml(l.entityType || "Link")}</span>
-                          ${l.sources.map((s) => `<span class="insp-source-pill">${escapeHtml(s)}</span>`).join("")}
-                          ${l.page ? `<span class="insp-source-pill">Page ${l.page}</span>` : `<span class="insp-source-pill">Global Stream</span>`}
-                        </div>
-                        <div style="display: flex; gap: 6px; flex-shrink: 0">
-                          ${l.page ? `<button type="button" class="btn btn-subtle btn-sm" data-insp-jump="${l.page}">Page ${l.page}</button>` : ""}
-                          <button type="button" class="btn btn-subtle btn-sm" data-insp-copy-idx="${idx}">Copy</button>
-                        </div>
-                      </div>
-                      <div class="insp-url-line">${escapeHtml(l.url)}</div>
-                      ${l.display && l.display !== l.url ? `<div class="insp-muted" style="font-size: 0.8rem">Visible text: ${escapeHtml(l.display)}</div>` : ""}
-                      ${
-                        l.safety?.flags?.length
-                          ? `<div class="insp-warning-box">${l.safety.flags.map((f) => `<div>&#9888; ${escapeHtml(f)}</div>`).join("")}</div>`
-                          : ""
-                      }
-                    </article>
-                  `;
-                })
-                .join("")
-            : `<p class="insp-muted">No links or entities match the current filter.</p>`
-        }
-      </div>
+      <div id="insp-links-results" class="insp-list"></div>
     `;
+
+    const resultsEl = panels.links.querySelector("#insp-links-results");
+
+    const paintFilteredList = () => {
+      const filtered = rep.links.filter((l) => {
+        if (linkFilter === "external" && l.kind !== "external") return false;
+        if (linkFilter === "internal" && l.kind !== "internal") return false;
+        if (linkFilter === "warnings" && !(l.safety?.severity === "danger" || l.safety?.severity === "warn" || l.safety?.blocked)) return false;
+        if (linkFilter === "entity" && l.kind !== "entity") return false;
+        if (linkFilter === "qr" && !l.sources.includes("QR Code")) return false;
+        if (linkSearchQuery) {
+          const q = linkSearchQuery.toLowerCase();
+          const hay = `${l.url} ${l.display} ${l.entityType} ${l.sources.join(" ")} ${(l.safety?.flags || []).join(" ")}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      resultsEl.innerHTML = filtered.length
+        ? filtered
+            .map((l, idx) => {
+              const sev = l.safety?.severity || "clean";
+              return `
+                <article class="insp-card" data-severity="${escapeHtml(sev)}">
+                  <div class="insp-card-top">
+                    <div class="insp-chip-list">
+                      <span class="insp-badge" data-severity="${escapeHtml(sev)}">${escapeHtml(l.entityType || "Link")}</span>
+                      ${l.sources.map((s) => `<span class="insp-source-pill">${escapeHtml(s)}</span>`).join("")}
+                      ${l.page ? `<span class="insp-source-pill">Page ${l.page}</span>` : `<span class="insp-source-pill">Global Stream</span>`}
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-shrink: 0">
+                      ${l.page ? `<button type="button" class="btn btn-subtle btn-sm" data-insp-jump="${l.page}">Page ${l.page}</button>` : ""}
+                      <button type="button" class="btn btn-subtle btn-sm" data-insp-copy-idx="${idx}">Copy</button>
+                    </div>
+                  </div>
+                  <div class="insp-url-line">${escapeHtml(l.url)}</div>
+                  ${l.display && l.display !== l.url ? `<div class="insp-muted" style="font-size: 0.8rem">Visible text: ${escapeHtml(l.display)}</div>` : ""}
+                  ${
+                    l.safety?.flags?.length
+                      ? `<div class="insp-warning-box">${l.safety.flags.map((f) => `<div>&#9888; ${escapeHtml(f)}</div>`).join("")}</div>`
+                      : ""
+                  }
+                </article>
+              `;
+            })
+            .join("")
+        : `<p class="insp-muted">No links or entities match the current filter.</p>`;
+
+      resultsEl.querySelectorAll("[data-insp-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pg = Number(btn.getAttribute("data-insp-jump"));
+          dialog.close();
+          onGoToPage?.(pg);
+        });
+      });
+
+      resultsEl.querySelectorAll("[data-insp-copy-idx]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const item = filtered[Number(btn.getAttribute("data-insp-copy-idx"))];
+          if (!item) return;
+          try {
+            await navigator.clipboard.writeText(item.url);
+            btn.textContent = "Copied ✓";
+            window.setTimeout(() => {
+              btn.textContent = "Copy";
+            }, 1400);
+          } catch {}
+        });
+      });
+    };
+
+    paintFilteredList();
 
     panels.links.querySelectorAll("[data-link-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         linkFilter = btn.getAttribute("data-link-filter");
-        renderLinks(rep);
+        panels.links.querySelectorAll("[data-link-filter]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-link-filter") === linkFilter));
+        });
+        paintFilteredList();
       });
     });
 
     const searchInput = panels.links.querySelector("#insp-link-search");
     searchInput?.addEventListener("input", () => {
       linkSearchQuery = searchInput.value;
-      renderLinks(rep);
-      const refreshed = panels.links.querySelector("#insp-link-search");
-      if (refreshed) {
-        refreshed.focus();
-        refreshed.setSelectionRange(linkSearchQuery.length, linkSearchQuery.length);
-      }
-    });
-
-    panels.links.querySelectorAll("[data-insp-jump]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const pg = Number(btn.getAttribute("data-insp-jump"));
-        dialog.close();
-        onGoToPage?.(pg);
-      });
-    });
-
-    panels.links.querySelectorAll("[data-insp-copy-idx]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const item = filtered[Number(btn.getAttribute("data-insp-copy-idx"))];
-        if (!item) return;
-        try {
-          await navigator.clipboard.writeText(item.url);
-          btn.textContent = "Copied ✓";
-          window.setTimeout(() => {
-            btn.textContent = "Copy";
-          }, 1400);
-        } catch {}
-      });
+      paintFilteredList();
     });
 
     panels.links.querySelector("#insp-qr-scan-btn")?.addEventListener("click", async () => {
@@ -1746,9 +1748,7 @@ export function createPdfInspector({ onGoToPage, onRerenderPages, onScanComplete
       return null;
     } finally {
       rescanBtn.disabled = false;
-      window.setTimeout(() => {
-        progressBar.hidden = true;
-      }, 350);
+      progressBar.hidden = true;
     }
   }
 

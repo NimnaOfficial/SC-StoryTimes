@@ -253,5 +253,16 @@ export function initA11yDialog({ includeReaderControls = false } = {}) {
     announce("All display and accessibility preferences reset to default.");
   });
 
+  // CSP-safe declarative dialog close handler (zero inline onclick attributes)
+  document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
+    if (btn.dataset.closeBound === "true") return;
+    btn.dataset.closeBound = "true";
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-close-dialog");
+      const targetDialog = targetId ? document.getElementById(targetId) : btn.closest("dialog");
+      targetDialog?.close?.();
+    });
+  });
+
   return { openModal };
 }

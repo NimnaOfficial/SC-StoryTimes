@@ -245,7 +245,7 @@ If you also want automatic encrypted device-to-device Vault sync (in addition to
 - **Locally Vendored PDF Engine:** Mozilla **PDF.js v4.10.38** (`assets/vendor/pdfjs/pdf.min.mjs` + `pdf.worker.min.mjs`) for reliable offline-capable HiDPI rendering with zero external CDN runtime risk.
 - **Split Multi-Issue Data Layer:** Lightweight [`data/catalog.json`](data/catalog.json) (~2.4 KB) powers homepage search/cards, while per-issue `stories/<slug>/content.json` loads strictly on demand.
 - **Three-Tier Offline-First Service Worker ([`sw.js`](sw.js)):**
-  - `SHELL_CACHE` (`sc-storytimes-shell-v18`) — App shell HTML, CSS, JS modules, vendored PDF.js, PWA icons, shared cast avatars, and `catalog.json` (bumped cleanly on deploys).
+  - `SHELL_CACHE` (`sc-storytimes-shell-v19`) — App shell HTML, CSS, JS modules, vendored PDF.js, PWA icons, shared cast avatars, and `catalog.json` (bumped cleanly on deploys).
   - `RUNTIME_CACHE` (`sc-storytimes-runtime-v1`) — Cached Google Fonts and transient browsed covers.
   - `OFFLINE_STORIES_CACHE` (`sc-storytimes-offline-v1`) — **Persistent** storage for user-saved offline comics; never wiped on deploys.
 - **Client-Side Web Crypto & Native Web APIs:** `window.crypto.subtle` (`PBKDF2-SHA256` 310k + `AES-256-GCM` with AAD), `crypto.getRandomValues` quiz shuffling, Web Speech API narration, Canvas 2D Score Card PNG export, and native `<dialog closedby="any">` modals.

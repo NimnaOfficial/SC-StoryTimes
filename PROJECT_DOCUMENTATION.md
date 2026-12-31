@@ -111,7 +111,7 @@ flowchart TD
     Repo -->|"CI Validate (.github/workflows/validate.yml)"| CI["GitHub Actions Schema & Syntax Check"]
     Repo -->|"Auto Deploy (.nojekyll)"| Pages["GitHub Pages CDN (HTTPS)"]
 
-    Pages --> SW["Service Worker (sw.js — 3-Tier: shell-v18, runtime-v1, persistent offline-v1)"]
+    Pages --> SW["Service Worker (sw.js — 3-Tier: shell-v19, runtime-v1, persistent offline-v1)"]
     SW -->|"App Shell + catalog.json"| Home["Library Homepage (index.html + library.js)"]
     SW -->|"On-Demand PDF & content.json Cache"| Studio["Student PDF Studio (reader.html + assets/js/reader/*)"]
 
@@ -134,7 +134,7 @@ flowchart TD
 | [manifest.webmanifest](manifest.webmanifest) | Installable PWA manifest referencing square (`192×192`, `512×512`) and maskable (`512×512`) PNG icons under `assets/icons/`. |
 | [feed.xml](feed.xml) | Auto-generated RSS 2.0 feed listing all published weekly issues (`scripts/publish_story.py`). |
 | [giscus.json](giscus.json) | Security origin-lock restricting Giscus embeds to `https://nimnaofficial.github.io` and local dev servers. |
-| [sw.js](sw.js) | Three-tier Offline-First Service Worker (`SHELL_CACHE = sc-storytimes-shell-v18`, `RUNTIME_CACHE = sc-storytimes-runtime-v1`, persistent `OFFLINE_STORIES_CACHE = sc-storytimes-offline-v1` never wiped on deploy). Precaches only the app shell, shared `assets/cast/*.webp`, `assets/icons/icon-192.png`, modular JS (including `pdf-search.js` and `pdf-inspector.js`), vendored PDF.js, and `data/catalog.json`—strictly excluding `story.pdf`, `creator-kit/`, `sync-worker/`, `giscus.json`, and `feed.xml`. |
+| [sw.js](sw.js) | Three-tier Offline-First Service Worker (`SHELL_CACHE = sc-storytimes-shell-v19`, `RUNTIME_CACHE = sc-storytimes-runtime-v1`, persistent `OFFLINE_STORIES_CACHE = sc-storytimes-offline-v1` never wiped on deploy). Precaches only the app shell, shared `assets/cast/*.webp`, `assets/icons/icon-192.png`, modular JS (including `pdf-search.js` and `pdf-inspector.js`), vendored PDF.js, and `data/catalog.json`—strictly excluding `story.pdf`, `creator-kit/`, `sync-worker/`, `giscus.json`, and `feed.xml`. |
 | [assets/css/tokens.css](assets/css/tokens.css) | Design tokens for all 4 WCAG themes (`light`, `dark`, `sepia`, `high-contrast`), accessible typography modes (`default`, `hyperlegible`, `dyslexia-friendly`), UI text scaling (`100%/115%/130%`), Portable Motioned Menu styles, Command Palette & Vault modal styles, cross-browser hidden scrollbars, reduced-motion guards, network toast styles, `.eq-bars` audio waves, and `@media (hover: hover)` interactions. |
 | [assets/css/main.css](assets/css/main.css) | Homepage layout: Desktop 3-column sticky header vs. Mobile centered header, CLS-reserving hero skeleton, Hero Comic Spread & speech bubble, Cast Grid, Student Studio callout, Semester Study Progress Strip, searchable Story Shelf, Formspree Feedback grid, Creative Comic Footer, and `<dialog>` modal rules. |
 | [assets/css/reader.css](assets/css/reader.css) | PDF Studio layout: `100dvh` shell, container-query Study Studio (`container: studio`) & stage (`container: stage`), Desktop slim `560×38px` horizontal-scrolling bottom dock vs. Mobile compact pill, 8 PDF canvas visual comfort & color-vision filters, Reading Spotlight Ruler, Voice Studio, Active Recall blur cards, Quiz animations, Pomodoro card, `320px` + `844×390` landscape rules, and `@media print` A4 Cheat Sheet styles. |
@@ -365,9 +365,9 @@ Integrated into [index.html](index.html) (`#feedback`), [assets/js/library.js](a
 
 Implemented across [sw.js](sw.js), [manifest.webmanifest](manifest.webmanifest), and [assets/js/net.js](assets/js/net.js):
 
-### Caching Architecture (`sw.js` — 3-Tier `sc-storytimes-shell-v18`, Persistent `sc-storytimes-offline-v1`)
+### Caching Architecture (`sw.js` — 3-Tier `sc-storytimes-shell-v19`, Persistent `sc-storytimes-offline-v1`)
 To scale smoothly to 50–150+ weekly issues without forcing first-time visitors to download hundreds of megabytes during `install`—and without ever wiping users' saved offline comics on app updates—`sw.js` uses **three distinct caches**:
-- **`SHELL_CACHE` (`sc-storytimes-shell-v18`):** Precaches only the slim app shell (HTML, CSS, shared `assets/cast/*.webp`, `assets/icons/icon-192.png`, modular JS, vendored PDF.js, and `data/catalog.json` — strictly excluding `story.pdf`, `creator-kit/`, `sync-worker/`, `giscus.json`, and `feed.xml`). Bumped and pruned automatically on deploy.
+- **`SHELL_CACHE` (`sc-storytimes-shell-v19`):** Precaches only the slim app shell (HTML, CSS, shared `assets/cast/*.webp`, `assets/icons/icon-192.png`, modular JS, vendored PDF.js, and `data/catalog.json` — strictly excluding `story.pdf`, `creator-kit/`, `sync-worker/`, `giscus.json`, and `feed.xml`). Bumped and pruned automatically on deploy.
 - **`RUNTIME_CACHE` (`sc-storytimes-runtime-v1`):** Transient browsed covers and cached Google Fonts.
 - **`OFFLINE_STORIES_CACHE` (`sc-storytimes-offline-v1`):** **Persistent** storage for user-saved offline comics (`story.pdf`, `content.json`, covers, NPC portraits) — **never deleted during Service Worker `activate`**!
 

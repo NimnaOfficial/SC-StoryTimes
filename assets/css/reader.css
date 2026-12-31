@@ -332,9 +332,21 @@
   line-height: 1.25;
   min-width: 0;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
   text-align: center;
   padding-block: 6px;
+}
+
+.tts-action-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tts-action-row .btn {
+  width: 100%;
+  white-space: nowrap;
 }
 
 .studio-action-grid {
@@ -360,15 +372,6 @@
 
   .voice-style-pills {
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  }
-
-  .panel-tabs {
-    gap: 2px;
-  }
-
-  .panel-tab {
-    padding: 0 7px;
-    font-size: 0.78rem;
   }
 }
 
@@ -424,6 +427,23 @@ html[data-text-scale="130"] .panel-tabs {
   background: var(--comic-gold);
   color: var(--comic-gold-ink);
   border-color: var(--border-ink);
+}
+
+@container studio (max-width: 390px) {
+  .panel-header {
+    padding: 7px 8px;
+    gap: 4px;
+  }
+
+  .panel-tabs {
+    gap: 2px;
+  }
+
+  .panel-tab {
+    padding: 0 6px;
+    font-size: 0.74rem;
+    min-height: 32px;
+  }
 }
 
 .drawer-scroll-body {
@@ -1230,6 +1250,7 @@ span.dock-show-sm {
 /* Zen Focus Mode */
 .reader-body[data-zen="true"] .reader-topbar,
 .reader-body[data-zen="true"] .reading-progress-track,
+.reader-body[data-zen="true"] .pdf-find-bar,
 .reader-body[data-zen="true"] .floating-dock-wrap,
 .reader-body[data-zen="true"] .reader-drawer-left,
 .reader-body[data-zen="true"] .reader-drawer-right {
@@ -1521,7 +1542,8 @@ html[data-theme="high-contrast"] .pdf-text-layer ::selection {
 }
 
 .pdf-transcript-match-pill {
-  top: 10px;
+  top: auto;
+  bottom: 10px;
   left: 10px;
   padding: 5px 10px;
   border-radius: 999px;
@@ -1531,7 +1553,7 @@ html[data-theme="high-contrast"] .pdf-text-layer ::selection {
   box-shadow: 0 2px 0 var(--border-ink);
   font-size: 0.76rem;
   font-weight: 800;
-  max-width: calc(100% - 20px);
+  max-width: calc(100% - 110px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1590,9 +1612,9 @@ html[data-theme="high-contrast"] .pdf-text-layer ::selection {
 }
 
 .left-panel-tabs .panel-tab {
-  padding: 0 7px;
-  font-size: 0.78rem;
-  min-height: 34px;
+  padding: 0 5px;
+  font-size: 0.74rem;
+  min-height: 32px;
 }
 
 .outline-fallback-note {
@@ -1744,17 +1766,43 @@ html[data-theme="high-contrast"] .pdf-text-layer ::selection {
 /* ==========================================================================
    Deep PDF Forensic Inspector Modal (#inspector-dialog)
    ========================================================================== */
-.inspector-dialog {
-  width: min(94vw, 840px);
-  max-width: 840px;
+dialog.a11y-dialog.inspector-dialog {
+  width: min(820px, calc(100% - clamp(16px, 4vw, 32px)));
+  max-width: calc(100vw - 16px);
   max-height: min(90dvh, 780px);
   padding: 0;
   overflow: hidden;
 }
 
-.inspector-dialog[open] {
+dialog.a11y-dialog.inspector-dialog[open] {
   display: flex;
   flex-direction: column;
+}
+
+.inspector-export-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .inspector-footer {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .inspector-export-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .inspector-export-actions .btn {
+    width: 100%;
+    padding: 0 8px;
+    font-size: 0.76rem;
+  }
 }
 
 .inspector-progress {
