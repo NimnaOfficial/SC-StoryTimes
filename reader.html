@@ -188,12 +188,15 @@
     <div id="reader-workspace" class="reader-workspace" data-left-open="false" data-right-open="true">
       <div id="drawer-backdrop" class="drawer-backdrop" data-visible="false" aria-hidden="true"></div>
 
-      <!-- Left Slide-Over Drawer: Page Thumbnails & Bookmarks -->
-      <aside id="sidebar-left" class="reader-drawer-left" aria-label="Page thumbnails and bookmarks">
+      <!-- Left Slide-Over Drawer: Page Thumbnails, Outline & Bookmarks -->
+      <aside id="sidebar-left" class="reader-drawer-left" aria-label="Page thumbnails, outline, and bookmarks">
         <div class="panel-header">
-          <div class="panel-tabs" role="tablist" aria-label="Pages sidebar tabs">
+          <div class="panel-tabs left-panel-tabs" role="tablist" aria-label="Pages sidebar tabs">
             <button type="button" id="tab-thumbs" class="panel-tab" role="tab" aria-selected="true" aria-controls="panel-thumbs">
               Pages
+            </button>
+            <button type="button" id="tab-outline" class="panel-tab" role="tab" aria-selected="false" aria-controls="panel-outline">
+              Outline
             </button>
             <button type="button" id="tab-bookmarks" class="panel-tab" role="tab" aria-selected="false" aria-controls="panel-bookmarks">
               Saved (<span id="bookmark-count">0</span>)
@@ -204,11 +207,37 @@
           </button>
         </div>
         <div id="panel-thumbs" class="drawer-scroll-body" role="tabpanel" aria-labelledby="tab-thumbs"></div>
+        <div id="panel-outline" class="drawer-scroll-body" role="tabpanel" aria-labelledby="tab-outline" hidden></div>
         <div id="panel-bookmarks" class="drawer-scroll-body" role="tabpanel" aria-labelledby="tab-bookmarks" hidden></div>
       </aside>
 
       <!-- Center Flexible PDF Stage + Stage-Centered Floating Dock -->
       <div class="pdf-stage-shell">
+        <!-- Non-Modal In-PDF Full-Text Find Bar (Ctrl+F / Cmd+F) -->
+        <div id="pdf-find-bar" class="pdf-find-bar" role="region" aria-label="Find inside PDF" hidden>
+          <label for="pdf-find-input" class="sr-only">Find text inside this PDF</label>
+          <input
+            id="pdf-find-input"
+            type="search"
+            class="pdf-find-input"
+            placeholder="Find in PDF…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span id="pdf-find-count" class="pdf-find-count" role="status" aria-live="polite"></span>
+          <button type="button" id="pdf-find-case-btn" class="btn btn-subtle btn-sm" aria-pressed="false" title="Match case">
+            Aa
+          </button>
+          <button type="button" id="pdf-find-prev-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Previous match" disabled>
+            &#8593;
+          </button>
+          <button type="button" id="pdf-find-next-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Next match" disabled>
+            &#8595;
+          </button>
+          <button type="button" id="pdf-find-close-btn" class="btn btn-subtle btn-sm btn-icon" aria-label="Close find bar">
+            &#10005;
+          </button>
+        </div>
         <main
           id="pdf-stage"
           class="pdf-stage"
@@ -301,6 +330,14 @@
 
             <button type="button" id="open-search-palette-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Search CS concepts (Ctrl+K)" title="Search Concepts (Ctrl+K)">
               Find
+            </button>
+
+            <button type="button" id="dock-find-pdf-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Find text inside PDF (Ctrl+F)" title="Find inside PDF (Ctrl+F)">
+              In-PDF
+            </button>
+
+            <button type="button" id="dock-inspect-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Inspect PDF Forensics &amp; Links (I)" title="PDF Forensic Inspector (I)">
+              Inspect
             </button>
 
             <button type="button" id="dock-vault-btn" class="btn btn-subtle btn-sm desktop-dock-only" aria-label="Open Portable Encrypted Vault" title="Portable Encrypted Vault">
@@ -677,6 +714,10 @@
           <dd>Toggle Focus (Zen) Mode (Esc exits)</dd>
           <dt><kbd>F</kbd></dt>
           <dd>Toggle Fullscreen</dd>
+          <dt><kbd>Ctrl</kbd>+<kbd>F</kbd></dt>
+          <dd>Find text &amp; highlight matches inside PDF</dd>
+          <dt><kbd>I</kbd></dt>
+          <dd>Open PDF Forensic Inspector (Security, Links, Hidden Text &amp; Metadata)</dd>
           <dt><kbd>A</kbd></dt>
           <dd>Open Accessibility &amp; Visual Comfort settings</dd>
           <dt><kbd>Ctrl</kbd>+<kbd>K</kbd> / <kbd>/</kbd></dt>

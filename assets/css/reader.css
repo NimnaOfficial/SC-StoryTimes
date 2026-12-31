@@ -1462,6 +1462,684 @@ span.dock-show-sm {
 }
 
 /* ==========================================================================
+   Next-Gen Interactive PDF Layers: TextLayer, Link Hotspots, Search & Outline
+   ========================================================================== */
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pdf-text-layer span,
+.pdf-text-layer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+}
+
+.pdf-text-layer ::selection {
+  background: rgba(29, 78, 216, 0.34);
+  color: transparent;
+}
+
+html[data-theme="dark"] .pdf-text-layer ::selection,
+html[data-theme="high-contrast"] .pdf-text-layer ::selection {
+  background: rgba(255, 238, 88, 0.42);
+}
+
+.pdf-search-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pdf-search-highlight {
+  position: absolute;
+  border-radius: 3px;
+  background: rgba(250, 204, 21, 0.42);
+  outline: 1.5px solid rgba(202, 138, 4, 0.8);
+  pointer-events: none;
+}
+
+.pdf-search-highlight.is-active {
+  background: rgba(249, 115, 22, 0.5);
+  outline: 2.5px solid #ea580c;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+
+.pdf-transcript-match-pill {
+  top: 10px;
+  left: 10px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border: 2px solid var(--border-ink);
+  box-shadow: 0 2px 0 var(--border-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+  max-width: calc(100% - 20px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdf-link-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.pdf-link-hotspot {
+  position: absolute;
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .pdf-link-hotspot:hover {
+    background: rgba(29, 78, 216, 0.14);
+    border-color: rgba(29, 78, 216, 0.55);
+  }
+}
+
+.pdf-link-hotspot:focus-visible {
+  outline: 2.5px solid var(--focus-ring);
+  outline-offset: 2px;
+  background: rgba(29, 78, 216, 0.16);
+}
+
+.pdf-link-hotspot.is-blocked,
+.pdf-link-hotspot.is-warning {
+  border: 2px dashed #dc2626;
+  background: rgba(220, 38, 38, 0.14);
+}
+
+@media (hover: hover) {
+  .pdf-link-hotspot.is-blocked:hover,
+  .pdf-link-hotspot.is-warning:hover {
+    background: rgba(220, 38, 38, 0.28);
+    border-color: #b91c1c;
+  }
+}
+
+/* Compact 3-tab left drawer (Pages | Outline | Saved) */
+.left-panel-tabs {
+  gap: 2px;
+}
+
+.left-panel-tabs .panel-tab {
+  padding: 0 7px;
+  font-size: 0.78rem;
+  min-height: 34px;
+}
+
+.outline-fallback-note {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.outline-tree,
+.outline-sublist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.outline-sublist {
+  padding-inline-start: 14px;
+  margin-top: 4px;
+  border-inline-start: 2px solid var(--border-subtle);
+}
+
+.outline-group > .outline-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.outline-group > .outline-summary::before {
+  content: "▸";
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.outline-group[open] > .outline-summary::before {
+  content: "▾";
+}
+
+.outline-item-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+@media (hover: hover) {
+  .outline-item-btn:hover {
+    border-color: var(--border-ink);
+    background: var(--accent-soft);
+  }
+}
+
+.outline-item-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outline-page-pill {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-muted);
+}
+
+/* Non-Modal In-PDF Find Bar (Ctrl+F / Cmd+F) */
+.pdf-find-bar {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 12px;
+  z-index: 46;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--comic-shadow);
+}
+
+.pdf-find-bar[hidden] {
+  display: none !important;
+}
+
+.pdf-find-input {
+  width: min(210px, 46vw);
+  min-width: 110px;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 1rem;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.pdf-find-input:focus-visible {
+  outline: 2.5px solid var(--focus-ring);
+  border-color: var(--border-ink);
+}
+
+.pdf-find-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .pdf-find-bar {
+    inset-inline: 8px;
+    max-width: calc(100% - 16px);
+    justify-content: space-between;
+  }
+
+  .pdf-find-input {
+    flex: 1 1 130px;
+    width: auto;
+  }
+}
+
+/* ==========================================================================
+   Deep PDF Forensic Inspector Modal (#inspector-dialog)
+   ========================================================================== */
+.inspector-dialog {
+  width: min(94vw, 840px);
+  max-width: 840px;
+  max-height: min(90dvh, 780px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.inspector-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.inspector-progress {
+  padding: 8px 16px;
+  background: var(--surface-alt);
+  border-bottom: 2px solid var(--border-subtle);
+}
+
+.inspector-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.inspector-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.inspector-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 160ms ease;
+}
+
+.inspector-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-bottom: 2px solid var(--border-ink);
+  background: var(--surface-alt);
+  flex-shrink: 0;
+}
+
+.inspector-tabs .panel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.insp-count {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink);
+}
+
+.inspector-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+
+.inspector-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 2px solid var(--border-ink);
+  background: var(--surface-alt);
+  flex-shrink: 0;
+}
+
+.insp-risk-banner {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 2.5px solid var(--border-ink);
+  background: var(--surface-alt);
+  margin-bottom: 14px;
+}
+
+.insp-risk-banner[data-variant="danger"] {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+}
+
+.insp-risk-banner[data-variant="warn"] {
+  border-color: #d97706;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.insp-risk-banner[data-variant="clean"] {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.insp-risk-pill,
+.insp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1.5px solid var(--border-ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.insp-risk-pill[data-variant="danger"],
+.insp-badge[data-severity="danger"],
+.insp-badge[data-severity="high"] {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #7f1d1d;
+}
+
+.insp-risk-pill[data-variant="warn"],
+.insp-badge[data-severity="warn"] {
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border-color: var(--border-ink);
+}
+
+.insp-risk-pill[data-variant="clean"],
+.insp-badge[data-severity="clean"],
+.insp-badge[data-severity="benign"] {
+  background: #15803d;
+  color: #ffffff;
+  border-color: #14532d;
+}
+
+.insp-reason-list {
+  margin: 8px 0 0;
+  padding-inline-start: 18px;
+  font-size: 0.84rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.insp-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.insp-stat-card {
+  padding: 10px 12px;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.insp-stat-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+
+.insp-stat-val {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.insp-stat-val[data-warn="true"] {
+  color: #b45309;
+}
+
+html[data-theme="dark"] .insp-stat-val[data-warn="true"],
+html[data-theme="high-contrast"] .insp-stat-val[data-warn="true"] {
+  color: #fde047;
+}
+
+.insp-section {
+  margin-bottom: 16px;
+}
+
+.insp-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  font-family: var(--font-display);
+}
+
+.insp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.insp-section-head h3 {
+  margin: 0;
+}
+
+.insp-hash-box {
+  display: block;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-alt);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  word-break: break-all;
+}
+
+.insp-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.insp-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-muted);
+}
+
+.insp-links-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.insp-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.insp-filter-btn[aria-pressed="true"] {
+  background: var(--comic-gold);
+  color: var(--comic-gold-ink);
+  border-color: var(--border-ink);
+}
+
+.insp-links-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.insp-search-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 1rem;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.insp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insp-card {
+  padding: 10px 12px;
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.insp-card[data-severity="danger"] {
+  border-color: #dc2626;
+}
+
+.insp-card[data-severity="warn"] {
+  border-color: #d97706;
+}
+
+.insp-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.insp-url-line {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.insp-warning-box {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(220, 38, 38, 0.12);
+  border: 1.5px solid #dc2626;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.insp-code-snippet {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.insp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.insp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.insp-table th,
+.insp-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: top;
+  word-break: break-word;
+}
+
+.insp-table th {
+  background: var(--surface-alt);
+  font-weight: 800;
+}
+
+.insp-details summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.insp-muted {
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  margin: 0;
+}
+
+/* ==========================================================================
    1-Click Printable A4 Exam Cheat Sheet (@media print)
    ========================================================================== */
 @media print {

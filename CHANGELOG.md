@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [1.1.0] — 2027-01-01 (Next-Gen Algorithmic PDF Reader & Deep Forensic Detector)
+
+### Added
+- **Interactive PDF Layers (`assets/js/reader/pdf-stage.js`):**
+  - Smart zero-overhead selectable text layer (`pdfjsLib.TextLayer`) automatically mounted on text/vector PDFs and skipped on pure-raster comic pages.
+  - Safety-classified interactive link & annotation hotspot layer (`.pdf-link-layer`) resolving internal destination jumps while blocking unsafe schemes (`javascript:`, `vbscript:`, `data:`, `file:`) and flagging spoofed domain mismatches.
+  - Native PDF Document Outline (Table of Contents) tab in `#sidebar-left` (`#panel-outline`) with automatic comic chapter-headings fallback.
+- **In-PDF Full-Text Search & Canvas Highlighter (`assets/js/reader/pdf-search.js`):**
+  - Non-modal `#pdf-find-bar` (`Ctrl+F` / `Cmd+F`, desktop dock `In-PDF`, mobile Menu `Find in PDF`) painting exact bounding-box `.pdf-search-highlight` overlays on canvas plus hybrid transcript-match fallback for pure-raster comics.
+- **Algorithmic Deep PDF Forensic Detector (`assets/js/reader/pdf-inspector.js`):**
+  - Accessible 5-tab `#inspector-dialog` (`I` shortcut, desktop dock `Inspect`, mobile Menu `Inspect PDF`): SHA-256 fingerprint, `%PDF` version, linearization, `%%EOF` incremental revision counter, bounded `/FlateDecode` active trigger scanner (`/JavaScript`, `/OpenAction`, `/Launch`, `/SubmitForm`, etc.), `PermissionFlag` decoding, 3-source Link/URL/DOI/Email/GitHub/QR extractor with spoof & homograph classifier, hidden data detector (`3 Tr` invisible text, `<2pt` micro-font, off-page text, white-on-white camouflage, and **AI Prompt-Injection Suspect** alerts), live **OCG Layer Visibility Toggles**, AcroForm fields, Metadata/XMP XML viewer, Embedded Attachments (with SHA-256 + UTF-8 preview + download), and `.json` / `.md` forensic report export.
+- **Service Worker (`sw.js`):** Precached `pdf-search.js` and `pdf-inspector.js` and bumped `SHELL_CACHE` to `sc-storytimes-shell-v18` (preserving persistent `OFFLINE_STORIES_CACHE`).
+
+---
+
 ## [1.0.0] — 2026-12-30 (First Production Release)
 
 First full production release of **SC-StoryTimes**, an illustrated weekly Computer Science comic library and accessibility-first Student PDF Study Studio hosted on GitHub Pages.

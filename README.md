@@ -142,7 +142,11 @@ Because SC-StoryTimes requires **zero accounts**, your study memory lives privat
 
 ### 7. Previewing Your Own Private PDFs, Searching & Joining Discussions
 
-- **Private Local PDF Studio ([`reader.html?mode=local`](https://nimnaofficial.github.io/SC-StoryTimes/reader.html?mode=local)):** Drag and drop any lecture slide PDF or textbook chapter from your device to read it with our dark-page filters, Reading Ruler, Pomodoro timer, and automatic text-extracted Read-Aloud audio. Your file stays **100% inside your browser** and is never uploaded.
+- **Private Local PDF Studio ([`reader.html?mode=local`](https://nimnaofficial.github.io/SC-StoryTimes/reader.html?mode=local)):** Drag and drop any lecture slide PDF or textbook chapter from your device to read it with selectable text, clickable safe links, document Outline (TOC), `Ctrl+F` on-canvas text highlighting, dark-page filters, Reading Ruler, Pomodoro timer, automatic text-extracted Read-Aloud audio, and the **Deep PDF Forensic Inspector (`I`)**. Your file stays **100% inside your browser** and is never uploaded.
+- **Next-Gen Interactive PDF Layers & Deep Forensic Inspector (`I`):**
+  - **Selectable Text & Clickable Safe Links:** Automatically mounts crisp selectable text (`TextLayer`) on vector/text PDFs (with zero overhead on pure-raster comic pages), resolves internal PDF page jumps, and blocks dangerous link protocols (`javascript:`, `vbscript:`, `data:`, `file:`) or spoofed display URLs before opening.
+  - **Native Outline & `Ctrl+F` In-PDF Find:** Browse embedded PDF bookmarks in the **Outline** tab (automatically falling back to comic chapter headings) and press `Ctrl+F` to highlight exact matched words on the canvas (or matching comic transcripts).
+  - **Deep Client-Side Forensic Inspector (`I` or `Inspect`):** Computes exact `SHA-256` fingerprint, detects incremental `%%EOF` revisions and active threat triggers (`/JavaScript`, `/OpenAction`, `/Launch`, `/SubmitForm`), extracts links/DOIs/emails across 3 sources (Annotations, Text, Raw Streams + optional Optical QR scan), flags **invisible `3 Tr` text, micro-font (`<2pt`), off-page, white-on-white camouflage, and AI Prompt-Injection suspects**, lets you toggle live **OCG PDF layers**, inspect **Metadata/XMP** & **Embedded Attachments (SHA-256 + download)**, and export `.json` / `.md` forensic reports.
 - **Global Concept Search (`Ctrl+K` or `/`):** Press `Ctrl+K` (or click **Search** in the desktop navbar / mobile **Menu**) to search any CS exam concept across all published issues and jump directly to the exact comic page.
 - **Issue Discussions (GitHub Discussions):** Click **Discuss** in the desktop bottom bar (or **Menu → Issue Discussion** on mobile) to ask questions and share exam tips per issue using your GitHub account.
 - **Public Feedback & Next-Topic Voting ([`#feedback`](https://nimnaofficial.github.io/SC-StoryTimes/#feedback)):** Vote on next week's CS topic or report a suggestion on the homepage. If your internet disconnects while submitting, the **Offline Outbox** safely saves your message locally and sends it automatically when you reconnect.
@@ -161,7 +165,8 @@ Because SC-StoryTimes requires **zero accounts**, your study memory lives privat
 | `0` | Reset zoom to Fit Page | `F` | Toggle Fullscreen |
 | `S` | Start / stop Read Aloud | `A` | Open Display & Accessibility Settings |
 | `T` | Toggle Study Studio drawer | `Ctrl+K` / `/` | Open Global Concept Search |
-| `G` | Toggle Pages & Bookmarks drawer | `?` | Open Keyboard Shortcuts dialog |
+| `G` | Toggle Pages, Outline & Bookmarks | `Ctrl+F` | Find & highlight text inside PDF |
+| `I` | Open PDF Forensic Inspector | `?` | Open Keyboard Shortcuts dialog |
 
 #### Shareable Deep Links
 | URL Pattern | Behavior |
@@ -240,7 +245,7 @@ If you also want automatic encrypted device-to-device Vault sync (in addition to
 - **Locally Vendored PDF Engine:** Mozilla **PDF.js v4.10.38** (`assets/vendor/pdfjs/pdf.min.mjs` + `pdf.worker.min.mjs`) for reliable offline-capable HiDPI rendering with zero external CDN runtime risk.
 - **Split Multi-Issue Data Layer:** Lightweight [`data/catalog.json`](data/catalog.json) (~2.4 KB) powers homepage search/cards, while per-issue `stories/<slug>/content.json` loads strictly on demand.
 - **Three-Tier Offline-First Service Worker ([`sw.js`](sw.js)):**
-  - `SHELL_CACHE` (`sc-storytimes-shell-v17`) — App shell HTML, CSS, JS modules, vendored PDF.js, PWA icons, shared cast avatars, and `catalog.json` (bumped cleanly on deploys).
+  - `SHELL_CACHE` (`sc-storytimes-shell-v18`) — App shell HTML, CSS, JS modules, vendored PDF.js, PWA icons, shared cast avatars, and `catalog.json` (bumped cleanly on deploys).
   - `RUNTIME_CACHE` (`sc-storytimes-runtime-v1`) — Cached Google Fonts and transient browsed covers.
   - `OFFLINE_STORIES_CACHE` (`sc-storytimes-offline-v1`) — **Persistent** storage for user-saved offline comics; never wiped on deploys.
 - **Client-Side Web Crypto & Native Web APIs:** `window.crypto.subtle` (`PBKDF2-SHA256` 310k + `AES-256-GCM` with AAD), `crypto.getRandomValues` quiz shuffling, Web Speech API narration, Canvas 2D Score Card PNG export, and native `<dialog closedby="any">` modals.
@@ -267,7 +272,7 @@ SC-StoryTimes/
 │   ├── icons/                        # Square & maskable PWA PNG icons (192px, 512px)
 │   ├── css/                          # tokens.css (4 themes), main.css (homepage), reader.css (PDF studio)
 │   ├── js/                           # Modular ES modules (library, reader, menu, memory, vault, net, prefs, notice, discussions, search-palette)
-│   │   └── reader/                   # Split reader modules (state, pdf-stage, voice-studio, study-tools)
+│   │   └── reader/                   # Split reader modules (state, pdf-stage, pdf-search, pdf-inspector, voice-studio, study-tools)
 │   └── vendor/pdfjs/                 # Locally vendored PDF.js v4.10.38 runtime & Web Worker
 ├── scripts/
 │   └── publish_story.py              # 1-command PDF optimizer, cover builder, catalog sync & RSS generator

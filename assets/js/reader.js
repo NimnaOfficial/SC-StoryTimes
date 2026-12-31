@@ -32,6 +32,8 @@ import {
 import { createPdfStage, pdfjsLib } from "./reader/pdf-stage.js";
 import { createVoiceStudio } from "./reader/voice-studio.js";
 import { createStudyTools } from "./reader/study-tools.js";
+import { createPdfSearch } from "./reader/pdf-search.js";
+import { createPdfInspector } from "./reader/pdf-inspector.js";
 
 initPersistentMemory();
 const a11yModal = initA11yDialog({ includeReaderControls: true });
@@ -42,6 +44,8 @@ let pdfStageCtrl;
 let voiceCtrl;
 let studyCtrl;
 let drawerCtrl;
+let pdfSearchCtrl;
+let pdfInspectorCtrl;
 
 const discussionsCtrl = createDiscussionsController();
 document.getElementById("dock-discuss-btn")?.addEventListener("click", (e) => {
@@ -107,24 +111,48 @@ async function openLocalFile(file) {
   if (!file) return;
   if (state.localObjectUrl) URL.revokeObjectURL(state.localObjectUrl);
   const buffer = await file.arrayBuffer();
+  const rawCopy = new Uint8Array(buffer.slice(0));
   state.localObjectUrl = URL.createObjectURL(file);
   const cleanTitle = file.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
   await loadPdfDocument(
     { data: new Uint8Array(buffer) },
-    { title: `${cleanTitle} (Local)`, startPage: 1, downloadUrl: "", storyMeta: null }
+    { title: `${cleanTitle} (Local)`, startPage: 1, downloadUrl: "", storyMeta: null, rawBytes: rawCopy }
   );
 }
 
 // Instantiate modular controllers
+pdfSearchCtrl = createPdfSearch({
+  onGoToPage: (num) => goToPage(num),
+});
+
+pdfInspectorCtrl = createPdfInspector({
+  onGoToPage: (num) => goToPage(num),
+  onRerenderPages: () => pdfStageCtrl?.buildPagesLayout({ preserveSlots: true }),
+  onScanComplete: (report) => {
+    const parts = [];
+    if (report.links.length) parts.push(`${report.links.length} Links`);
+    if (report.hiddenFindings.length) parts.push(`${report.hiddenFindings.length} Hidden`);
+    if (report.attachments.length) parts.push(`${report.attachments.length} Files`);
+    const badge = parts.length ? parts.slice(0, 2).join(" • ") : report.risk.level;
+    portableMenu?.syncState({ inspectBadgeText: badge });
+  },
+});
+
 pdfStageCtrl = createPdfStage({
   onCurrentPageVisible: (num) => setCurrentPageState(num, { announceChange: false }),
   onGoToPage: (num) => goToPage(num),
   onCloseLeft: () => drawerCtrl.setLeftOpen(false),
   onOpenLocalFile: (file) => openLocalFile(file),
+  onPageRendered: (pageNum, slot, cssVp) => pdfSearchCtrl?.renderHighlightsForPage(pageNum, slot, cssVp),
+  onInspectLinkWarning: (safety) => {
+    showToast(safety?.flags?.[0] || "Unsafe link blocked — opening Forensic Inspector.", { variant: "warn" });
+    pdfInspectorCtrl.openModal(null, { tab: "links" });
+  },
 });
 
 drawerCtrl = createDrawerController({
   onOpenThumbnails: () => pdfStageCtrl.renderThumbnails(),
+  onOpenOutline: () => pdfStageCtrl.renderOutline(),
   onRefit: () => pdfStageCtrl.scheduleRefit(),
   onShowBookmarks: () => studyCtrl.renderBookmarksList(),
 });
@@ -282,6 +310,8 @@ portableMenu = initPortableMenu({
     "toggle-offline": () => handleReaderOfflineToggle(),
     "open-local": () => dom.localPdfInput?.click(),
     share: () => shareCurrentPageLink(),
+    "find-pdf": () => pdfSearchCtrl.open(),
+    inspect: (trigger) => pdfInspectorCtrl.openModal(trigger),
     ruler: () => pdfStageCtrl.setRulerActive(!state.rulerActive),
     zen: () => pdfStageCtrl.setZenMode(document.body.getAttribute("data-zen") !== "true"),
     rotate: () => pdfStageCtrl.rotatePage(),
@@ -301,6 +331,12 @@ window.addEventListener("sc:ruler-changed", (e) => {
 
 document.getElementById("open-search-palette-btn")?.addEventListener("click", (e) => {
   searchPalette.openModal(e.currentTarget);
+});
+document.getElementById("dock-find-pdf-btn")?.addEventListener("click", () => {
+  pdfSearchCtrl.open();
+});
+document.getElementById("dock-inspect-btn")?.addEventListener("click", (e) => {
+  pdfInspectorCtrl.openModal(e.currentTarget);
 });
 document.getElementById("reader-studio-search-btn")?.addEventListener("click", (e) => {
   searchPalette.openModal(e.currentTarget);
@@ -361,7 +397,20 @@ document.addEventListener("keydown", (e) => {
   const modalOpen = Boolean(document.querySelector("dialog[open]")) || Boolean(portableMenu?.isOpen?.());
   if (modalOpen) return;
 
+  // Ctrl+F / Cmd+F opens In-PDF Full-Text Find Bar
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f") {
+    if (state.pdfDoc) {
+      e.preventDefault();
+      pdfSearchCtrl.open();
+    }
+    return;
+  }
+
   if (e.key === "Escape") {
+    if (pdfSearchCtrl.isOpen()) {
+      pdfSearchCtrl.close();
+      return;
+    }
     if (document.body.getAttribute("data-zen") === "true") {
       pdfStageCtrl.setZenMode(false);
       return;
@@ -446,6 +495,11 @@ document.addEventListener("keydown", (e) => {
       e.preventDefault();
       pdfStageCtrl.toggleFullscreen();
       break;
+    case "i":
+    case "I":
+      e.preventDefault();
+      pdfInspectorCtrl.openModal(document.activeElement);
+      break;
     case "a":
     case "A":
       e.preventDefault();
@@ -459,8 +513,11 @@ document.addEventListener("keydown", (e) => {
 });
 
 // Load Published Issue or Local PDF
-async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "", storyMeta = null }) {
+async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "", storyMeta = null, rawBytes = null }) {
   voiceCtrl.stopSpeech(true);
+  pdfSearchCtrl.resetForNewDocument();
+  pdfInspectorCtrl.resetForNewDocument();
+  portableMenu?.syncState({ inspectBadgeText: "I" });
 
   // Cancel any in-flight canvas renders & release previous PDF.js document/worker memory cleanly
   state.renderTasks.forEach((t) => {
@@ -469,6 +526,12 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
     } catch {}
   });
   state.renderTasks.clear();
+  state.textLayers.forEach((tl) => {
+    try {
+      tl.cancel();
+    } catch {}
+  });
+  state.textLayers.clear();
   state.renderedPages.clear();
   if (state.pdfDoc) {
     try {
@@ -478,11 +541,17 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
   }
 
   state.story = storyMeta;
+  state.rawPdfBytes = rawBytes || null;
   state.extractedTextCache.clear();
+  state.textContentCache.clear();
+  state.annotationsCache.clear();
+  state.pageViewports.clear();
+  state.optionalContentConfig = null;
   state.quizAnswers = {};
   state.activeQuiz = [];
   state.rotation = 0;
   state.thumbsRenderedForDoc = null;
+  state.outlineRenderedForDoc = null;
 
   dom.readerTitle.textContent = title;
   document.title = `${title} — SC-StoryTimes Studio`;
@@ -518,6 +587,7 @@ async function loadPdfDocument(source, { title, startPage = 1, downloadUrl = "",
     await pdfStageCtrl.buildPagesLayout({ scrollToCurrent: initialPage > 1, preserveSlots: false });
 
     if (dom.workspace.getAttribute("data-left-open") === "true") pdfStageCtrl.renderThumbnails();
+    pdfStageCtrl.renderOutline();
     syncReaderSaveOfflineBtn(storyMeta);
     discussionsCtrl.setStory(storyMeta?.slug || "", storyMeta?.title || title);
     announce(`Loaded ${title}, ${pdf.numPages} pages.`);

@@ -20,8 +20,10 @@ export const dom = {
   closeRightBtn: document.getElementById("close-right-btn"),
 
   tabThumbs: document.getElementById("tab-thumbs"),
+  tabOutline: document.getElementById("tab-outline"),
   tabBookmarks: document.getElementById("tab-bookmarks"),
   panelThumbs: document.getElementById("panel-thumbs"),
+  panelOutline: document.getElementById("panel-outline"),
   panelBookmarks: document.getElementById("panel-bookmarks"),
   bookmarkCountEl: document.getElementById("bookmark-count"),
 
@@ -106,9 +108,16 @@ export const state = {
   lastQuizSignature: "",
   quizAnswers: {},
   extractedTextCache: new Map(),
+  textContentCache: new Map(),
+  annotationsCache: new Map(),
+  pageViewports: new Map(),
+  textLayers: new Map(),
+  rawPdfBytes: null,
+  optionalContentConfig: null,
   renderTasks: new Map(),
   renderedPages: new Set(),
   thumbsRenderedForDoc: null,
+  outlineRenderedForDoc: null,
   observer: null,
   rulerActive: false,
   rulerTop: 240,
@@ -166,7 +175,7 @@ export function activateRightTab(key) {
   });
 }
 
-export function createDrawerController({ onOpenThumbnails, onRefit, onShowBookmarks }) {
+export function createDrawerController({ onOpenThumbnails, onOpenOutline, onRefit, onShowBookmarks }) {
   function setLeftOpen(open) {
     dom.workspace.setAttribute("data-left-open", String(open));
     dom.toggleLeftBtn.setAttribute("aria-pressed", String(open));
@@ -175,7 +184,10 @@ export function createDrawerController({ onOpenThumbnails, onRefit, onShowBookma
       dom.toggleRightBtn.setAttribute("aria-pressed", "false");
     }
     updateBackdrop();
-    if (open && state.pdfDoc) onOpenThumbnails?.();
+    if (open && state.pdfDoc) {
+      if (dom.tabOutline?.getAttribute("aria-selected") === "true") onOpenOutline?.();
+      else onOpenThumbnails?.();
+    }
   }
 
   function setRightOpen(open) {
@@ -191,12 +203,24 @@ export function createDrawerController({ onOpenThumbnails, onRefit, onShowBookma
     }
   }
 
-  function activateLeftTab(isThumbs) {
-    dom.tabThumbs.setAttribute("aria-selected", String(isThumbs));
-    dom.tabBookmarks.setAttribute("aria-selected", String(!isThumbs));
-    dom.panelThumbs.hidden = !isThumbs;
-    dom.panelBookmarks.hidden = isThumbs;
-    if (!isThumbs) onShowBookmarks?.();
+  function activateLeftTab(keyOrBool) {
+    const key =
+      typeof keyOrBool === "boolean" ? (keyOrBool ? "thumbs" : "bookmarks") : keyOrBool;
+    const isThumbs = key === "thumbs";
+    const isOutline = key === "outline";
+    const isBookmarks = key === "bookmarks";
+
+    dom.tabThumbs?.setAttribute("aria-selected", String(isThumbs));
+    dom.tabOutline?.setAttribute("aria-selected", String(isOutline));
+    dom.tabBookmarks?.setAttribute("aria-selected", String(isBookmarks));
+
+    if (dom.panelThumbs) dom.panelThumbs.hidden = !isThumbs;
+    if (dom.panelOutline) dom.panelOutline.hidden = !isOutline;
+    if (dom.panelBookmarks) dom.panelBookmarks.hidden = !isBookmarks;
+
+    if (isThumbs && state.pdfDoc) onOpenThumbnails?.();
+    if (isOutline && state.pdfDoc) onOpenOutline?.();
+    if (isBookmarks) onShowBookmarks?.();
   }
 
   // Collapse Study Studio by default on narrow/laptop screens so comic page gets 100% width
@@ -212,7 +236,7 @@ export function createDrawerController({ onOpenThumbnails, onRefit, onShowBookma
   dom.toggleLeftBtn.addEventListener("click", () => {
     const open = dom.workspace.getAttribute("data-left-open") === "true";
     setLeftOpen(!open);
-    announce(open ? "Closed pages drawer." : "Opened pages and bookmarks drawer.");
+    announce(open ? "Closed pages drawer." : "Opened pages, outline, and bookmarks drawer.");
   });
   dom.closeLeftBtn.addEventListener("click", () => setLeftOpen(false));
 
@@ -223,8 +247,9 @@ export function createDrawerController({ onOpenThumbnails, onRefit, onShowBookma
   });
   dom.closeRightBtn.addEventListener("click", () => setRightOpen(false));
 
-  dom.tabThumbs.addEventListener("click", () => activateLeftTab(true));
-  dom.tabBookmarks.addEventListener("click", () => activateLeftTab(false));
+  dom.tabThumbs?.addEventListener("click", () => activateLeftTab("thumbs"));
+  dom.tabOutline?.addEventListener("click", () => activateLeftTab("outline"));
+  dom.tabBookmarks?.addEventListener("click", () => activateLeftTab("bookmarks"));
 
   dom.rightTabs.forEach((item) => {
     item.tab.addEventListener("click", () => activateRightTab(item.key));

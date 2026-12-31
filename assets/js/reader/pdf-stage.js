@@ -4,7 +4,8 @@
 
 import * as pdfjsLib from "../../vendor/pdfjs/pdf.min.mjs";
 import { announce, attachSafariBackdropDismiss, loadPrefs, savePrefs } from "../prefs.js";
-import { dom, state, updateBackdrop } from "./state.js";
+import { dom, escapeHtml, state, updateBackdrop } from "./state.js";
+import { classifyLinkSafety } from "./pdf-inspector.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "../../vendor/pdfjs/pdf.worker.min.mjs",
@@ -18,6 +19,8 @@ export function createPdfStage({
   onGoToPage,
   onCloseLeft,
   onOpenLocalFile,
+  onPageRendered,
+  onInspectLinkWarning,
 }) {
   // Visual Comfort Filters Sync
   function applyReaderVisualPrefs(prefs) {
@@ -28,13 +31,20 @@ export function createPdfStage({
   applyReaderVisualPrefs(loadPrefs());
   window.addEventListener("sc:prefs-changed", (e) => applyReaderVisualPrefs(e.detail));
 
+  async function getCachedTextContent(page, pageNum) {
+    if (state.textContentCache.has(pageNum)) return state.textContentCache.get(pageNum);
+    const content = await page.getTextContent({ includeMarkedContent: true }).catch(() => ({ items: [], styles: {} }));
+    state.textContentCache.set(pageNum, content);
+    return content;
+  }
+
   async function extractPdfPageText(pageNum) {
     if (!state.pdfDoc) return "";
     if (state.extractedTextCache.has(pageNum)) return state.extractedTextCache.get(pageNum);
     try {
       const page = await state.pdfDoc.getPage(pageNum);
-      const content = await page.getTextContent();
-      const text = content.items
+      const content = await getCachedTextContent(page, pageNum);
+      const text = (content.items || [])
         .map((i) => i.str || "")
         .join(" ")
         .replace(/\s+/g, " ")
@@ -43,6 +53,173 @@ export function createPdfStage({
       return text;
     } catch {
       return "";
+    }
+  }
+
+  function cleanupPageInteractiveLayers(pageNum, slot) {
+    const prevTextLayer = state.textLayers.get(pageNum);
+    if (prevTextLayer) {
+      try {
+        prevTextLayer.cancel();
+      } catch {}
+      state.textLayers.delete(pageNum);
+    }
+    if (slot) {
+      slot.querySelector(".pdf-text-layer")?.remove();
+      slot.querySelector(".pdf-link-layer")?.remove();
+      slot.querySelector(".pdf-search-layer")?.remove();
+    }
+  }
+
+  function findOverlappingTextForRect(annRect, textItems = []) {
+    if (!annRect || !textItems.length) return "";
+    const hits = [];
+    for (const it of textItems) {
+      if (!it.str || !it.str.trim()) continue;
+      const t = it.transform || [12, 0, 0, 12, 0, 0];
+      const h = Math.max(Math.hypot(t[0], t[1]), Math.hypot(t[2], t[3]), 10);
+      const w = it.width || Math.max(10, it.str.length * h * 0.5);
+      const bx0 = t[4];
+      const by0 = t[5] - h * 0.25;
+      const bx1 = t[4] + w;
+      const by1 = t[5] + h;
+      if (!(annRect[2] + 6 < bx0 || annRect[0] - 6 > bx1 || annRect[3] + 6 < by0 || annRect[1] - 6 > by1)) {
+        hits.push(it.str);
+      }
+    }
+    return hits.join(" ").replace(/\s+/g, " ").trim();
+  }
+
+  async function resolveDestToPage(dest) {
+    if (!state.pdfDoc || !dest) return null;
+    try {
+      const destArr = typeof dest === "string" ? await state.pdfDoc.getDestination(dest) : dest;
+      if (!Array.isArray(destArr) || !destArr.length) return null;
+      const ref = destArr[0];
+      if (typeof ref === "number") return ref + 1;
+      if (ref && typeof ref === "object") {
+        const idx = await state.pdfDoc.getPageIndex(ref);
+        return idx + 1;
+      }
+    } catch {}
+    return null;
+  }
+
+  async function mountInteractiveLayers(page, pageNum, slot, cssVp) {
+    if (!slot || !state.pdfDoc) return;
+    cleanupPageInteractiveLayers(pageNum, slot);
+
+    const textContent = await getCachedTextContent(page, pageNum);
+    const nonEmptyTextItems = (textContent.items || []).filter((i) => typeof i.str === "string" && i.str.trim().length > 0);
+
+    // 1.1 Smart Zero-Overhead Selectable TextLayer (skipped completely on pure-raster comic pages!)
+    if (nonEmptyTextItems.length > 0 && typeof pdfjsLib.TextLayer === "function") {
+      const textLayerDiv = document.createElement("div");
+      textLayerDiv.className = "pdf-text-layer textLayer";
+      if (typeof pdfjsLib.setLayerDimensions === "function") {
+        pdfjsLib.setLayerDimensions(textLayerDiv, cssVp);
+      } else {
+        textLayerDiv.style.width = `${Math.floor(cssVp.width)}px`;
+        textLayerDiv.style.height = `${Math.floor(cssVp.height)}px`;
+      }
+      slot.appendChild(textLayerDiv);
+      try {
+        const tl = new pdfjsLib.TextLayer({
+          textContentSource: textContent,
+          container: textLayerDiv,
+          viewport: cssVp,
+        });
+        state.textLayers.set(pageNum, tl);
+        await tl.render();
+      } catch (err) {
+        if (err?.name !== "AbortException" && err?.name !== "RenderingCancelledException") {
+          textLayerDiv.remove();
+        }
+      }
+    }
+
+    // 1.2 Interactive Clickable Link & Annotation Hotspot Layer
+    let annotations = state.annotationsCache.get(pageNum);
+    if (!annotations) {
+      annotations = await page.getAnnotations({ intent: "display" }).catch(() => []);
+      state.annotationsCache.set(pageNum, annotations);
+    }
+    const linkAnns = (annotations || []).filter((a) => a.subtype === "Link" && Array.isArray(a.rect) && a.rect.length === 4);
+    if (linkAnns.length > 0) {
+      const linkLayer = document.createElement("div");
+      linkLayer.className = "pdf-link-layer";
+
+      for (const ann of linkAnns) {
+        const rect = cssVp.convertToViewportRectangle(ann.rect);
+        const left = Math.min(rect[0], rect[2]);
+        const top = Math.min(rect[1], rect[3]);
+        const width = Math.max(10, Math.abs(rect[2] - rect[0]));
+        const height = Math.max(10, Math.abs(rect[3] - rect[1]));
+
+        const rawUri = ann.url || ann.unsafeUrl || "";
+        let el;
+
+        if (rawUri) {
+          const visibleText = findOverlappingTextForRect(ann.rect, nonEmptyTextItems);
+          const safety = classifyLinkSafety(rawUri, { visibleText });
+
+          if (safety.blocked) {
+            el = document.createElement("button");
+            el.type = "button";
+            el.className = "pdf-link-hotspot is-blocked";
+            el.setAttribute("aria-label", `Blocked unsafe link (${safety.protocol || "script"}) — click to inspect`);
+            el.title = `BLOCKED UNSAFE LINK: ${rawUri} — click to open Forensic Inspector`;
+            el.addEventListener("click", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onInspectLinkWarning?.(safety);
+            });
+          } else if (safety.severity === "danger") {
+            el = document.createElement("button");
+            el.type = "button";
+            el.className = "pdf-link-hotspot is-warning";
+            el.setAttribute("aria-label", `Suspicious mismatched link to ${safety.host || rawUri} — click to inspect`);
+            el.title = `${safety.flags.join(" | ")} — click to inspect`;
+            el.addEventListener("click", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onInspectLinkWarning?.(safety);
+            });
+          } else {
+            el = document.createElement("a");
+            el.className = "pdf-link-hotspot";
+            el.href = safety.url;
+            el.target = "_blank";
+            el.rel = "noopener noreferrer";
+            el.title = `Open external link: ${safety.url}`;
+            el.setAttribute("aria-label", `Open external link ${safety.host || safety.url}`);
+          }
+        } else if (ann.dest) {
+          el = document.createElement("button");
+          el.type = "button";
+          el.className = "pdf-link-hotspot is-internal";
+          el.title = "Jump to linked page in document";
+          el.setAttribute("aria-label", "Jump to internal document destination");
+          el.addEventListener("click", async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const targetPage = await resolveDestToPage(ann.dest);
+            if (targetPage) onGoToPage?.(targetPage);
+          });
+        } else {
+          continue;
+        }
+
+        el.style.left = `${left}px`;
+        el.style.top = `${top}px`;
+        el.style.width = `${width}px`;
+        el.style.height = `${height}px`;
+        linkLayer.appendChild(el);
+      }
+
+      if (linkLayer.childElementCount > 0) {
+        slot.appendChild(linkLayer);
+      }
     }
   }
 
@@ -134,9 +311,15 @@ export function createPdfStage({
       }
 
       const ctx = canvas.getContext("2d", { alpha: false });
-      const task = page.render({ canvasContext: ctx, viewport: hiVp });
+      const renderParams = { canvasContext: ctx, viewport: hiVp };
+      if (state.optionalContentConfig) {
+        renderParams.optionalContentConfigPromise = Promise.resolve(state.optionalContentConfig);
+      }
+      const task = page.render(renderParams);
       state.renderTasks.set(pageNum, task);
       await task.promise;
+
+      state.pageViewports.set(pageNum, cssVp);
 
       slot.style.width = `${Math.floor(cssVp.width)}px`;
       slot.style.height = `${Math.floor(cssVp.height)}px`;
@@ -150,6 +333,9 @@ export function createPdfStage({
       if (loadingEl) loadingEl.remove();
       if (oldCanvas) oldCanvas.replaceWith(canvas);
       else slot.appendChild(canvas);
+
+      await mountInteractiveLayers(page, pageNum, slot, cssVp);
+      onPageRendered?.(pageNum, slot, cssVp);
 
       if (state.layoutMode === "webtoon") {
         virtualizeWebtoonCanvases(state.currentPage);
@@ -176,6 +362,7 @@ export function createPdfStage({
           canvas.width = 0;
           canvas.height = 0;
           canvas.remove();
+          cleanupPageInteractiveLayers(num, slot);
           state.renderedPages.delete(num);
           if (!slot.querySelector(".pdf-page-loading")) {
             const ph = document.createElement("div");
@@ -250,6 +437,12 @@ export function createPdfStage({
       } catch {}
     });
     state.renderTasks.clear();
+    state.textLayers.forEach((tl) => {
+      try {
+        tl.cancel();
+      } catch {}
+    });
+    state.textLayers.clear();
     state.renderedPages.clear();
 
     dom.pagesContainer.setAttribute("data-layout", state.layoutMode);
@@ -427,6 +620,7 @@ export function createPdfStage({
   let panStart = null;
   dom.pdfStage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || dom.pdfStage.getAttribute("data-pannable") !== "true") return;
+    if (e.target.closest(".pdf-text-layer span, .pdf-link-hotspot, a, button, input")) return;
     panStart = { x: e.clientX, y: e.clientY, left: dom.pdfStage.scrollLeft, top: dom.pdfStage.scrollTop };
     dom.pdfStage.setAttribute("data-panning", "true");
   });
@@ -719,6 +913,106 @@ export function createPdfStage({
     });
   }
 
+  // ---- Native PDF Document Outline (Table of Contents) with Story Headings Fallback ----
+  async function renderOutline() {
+    if (!dom.panelOutline || !state.pdfDoc) return;
+    if (state.outlineRenderedForDoc === state.pdfDoc) return;
+    state.outlineRenderedForDoc = state.pdfDoc;
+    dom.panelOutline.replaceChildren();
+
+    let outline = null;
+    try {
+      outline = await state.pdfDoc.getOutline();
+    } catch {
+      outline = null;
+    }
+
+    if (Array.isArray(outline) && outline.length > 0) {
+      const renderTree = async (items, depth = 0) => {
+        const list = document.createElement("ul");
+        list.className = depth === 0 ? "outline-tree" : "outline-sublist";
+        for (const item of items) {
+          const li = document.createElement("li");
+          const pageNum = await resolveDestToPage(item.dest);
+          const hasChildren = Array.isArray(item.items) && item.items.length > 0;
+
+          if (hasChildren) {
+            const det = document.createElement("details");
+            det.className = "outline-group";
+            det.open = depth < 1;
+            const summary = document.createElement("summary");
+            summary.className = "outline-summary";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "outline-item-btn";
+            btn.innerHTML = `<span class="outline-item-title">${escapeHtml(item.title || "Untitled section")}</span>${pageNum ? `<span class="outline-page-pill">P.${pageNum}</span>` : ""}`;
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (pageNum) {
+                onGoToPage?.(pageNum);
+                onCloseLeft?.();
+              }
+            });
+            summary.appendChild(btn);
+            det.appendChild(summary);
+            det.appendChild(await renderTree(item.items, depth + 1));
+            li.appendChild(det);
+          } else {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "outline-item-btn";
+            btn.innerHTML = `<span class="outline-item-title">${escapeHtml(item.title || "Untitled section")}</span>${pageNum ? `<span class="outline-page-pill">P.${pageNum}</span>` : ""}`;
+            btn.addEventListener("click", () => {
+              if (pageNum) {
+                onGoToPage?.(pageNum);
+                onCloseLeft?.();
+              }
+            });
+            li.appendChild(btn);
+          }
+          list.appendChild(li);
+        }
+        return list;
+      };
+
+      const tree = await renderTree(outline, 0);
+      dom.panelOutline.appendChild(tree);
+      return;
+    }
+
+    // Fallback: populate Outline from published issue story.pages[] chapter headings!
+    const storyPages = state.story?.pages || [];
+    if (storyPages.length > 0) {
+      const note = document.createElement("p");
+      note.className = "outline-fallback-note";
+      note.textContent = "Issue Chapters (from story guide)";
+      dom.panelOutline.appendChild(note);
+
+      const list = document.createElement("ul");
+      list.className = "outline-tree";
+      storyPages.forEach((pg) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "outline-item-btn";
+        btn.innerHTML = `<span class="outline-item-title">${escapeHtml(pg.heading || `Page ${pg.page}`)}</span><span class="outline-page-pill">P.${pg.page}</span>`;
+        btn.addEventListener("click", () => {
+          onGoToPage?.(pg.page);
+          onCloseLeft?.();
+        });
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+      dom.panelOutline.appendChild(list);
+      return;
+    }
+
+    const empty = document.createElement("p");
+    empty.className = "outline-fallback-note";
+    empty.textContent = "This PDF does not include an embedded table of contents.";
+    dom.panelOutline.appendChild(empty);
+  }
+
   return {
     extractPdfPageText,
     buildPagesLayout,
@@ -728,6 +1022,7 @@ export function createPdfStage({
     stepZoom,
     rotatePage,
     renderThumbnails,
+    renderOutline,
     setRulerActive,
     setZenMode,
     toggleFullscreen,

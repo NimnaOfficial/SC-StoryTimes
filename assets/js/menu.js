@@ -132,6 +132,17 @@ export function initPortableMenu({
 
     <div class="pm-group" style="--pm-stagger: 1">
       <div class="pm-group-label">Reading Tools</div>
+      <button type="button" class="pm-item" data-pm-action="find-pdf">
+        <span class="pm-item-main"><strong>Find in PDF</strong><small>Highlight exact text or comic transcripts</small></span>
+        <span class="pm-kbd">Ctrl+F</span>
+      </button>
+      <button type="button" class="pm-item" id="pm-inspect-btn" data-pm-action="inspect">
+        <span class="pm-item-main">
+          <strong>Inspect PDF (Forensics &amp; Links)</strong>
+          <small>Security, SHA-256, spoofed URLs, hidden text &amp; layers</small>
+        </span>
+        <span id="pm-inspect-badge" class="pm-kbd">I</span>
+      </button>
       <button type="button" class="pm-item" id="pm-ruler-btn" data-pm-action="ruler" aria-pressed="false">
         <span class="pm-item-main"><strong>Reading Spotlight Ruler</strong><small>Highlight current panels for focus</small></span>
         <span class="pm-kbd">R</span>
@@ -215,6 +226,7 @@ export function initPortableMenu({
   const offlineBadge = panel.querySelector("#pm-offline-badge");
   const downloadLink = panel.querySelector("#pm-download-pdf-link");
   const rulerBtn = panel.querySelector("#pm-ruler-btn");
+  const inspectBadge = panel.querySelector("#pm-inspect-badge");
 
   let isOpen = false;
   let closeTimer = null;
@@ -237,9 +249,13 @@ export function initPortableMenu({
     netPill.textContent = online ? "Online & ready" : "Offline mode";
   }
 
-  function syncState({ offlineSaved, hasIssue, downloadUrl, rulerActive } = {}) {
+  function syncState({ offlineSaved, hasIssue, downloadUrl, rulerActive, inspectBadgeText } = {}) {
     syncThemeChip();
     syncOnlinePill();
+
+    if (inspectBadge && typeof inspectBadgeText === "string") {
+      inspectBadge.textContent = inspectBadgeText || "I";
+    }
 
     if (offlineBtn && typeof hasIssue === "boolean") {
       offlineBtn.hidden = !hasIssue;
